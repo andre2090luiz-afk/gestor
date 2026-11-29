@@ -1268,7 +1268,7 @@ const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.split("
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-const APP_VERSION = "5.5";
+const APP_VERSION = "5.6";
 const APP_UPDATED = "24/11/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";        // copia de seguranca interna (so rotaciona de vez em quando)
@@ -7207,7 +7207,8 @@ function App() {
       </div>
     );
 
-    const salvar = async () => {
+    const salvar = async (withQuote) => {
+      if (withQuote === true && (!(receita > 0) || !f.clientId)) { notify("Para gerar o orçamento informe o valor da venda e o cliente."); return; }
       if (!f.name.trim()) { notify("Dê um nome para a impressão."); return; }
       if (!(gramasTotais > 0)) { notify("Informe os gramas de pelo menos um filamento."); return; }
       if (!(horasPeca > 0)) { notify("Informe o tempo para entrar na fila da impressora."); return; }
@@ -7219,10 +7220,19 @@ function App() {
         + `${resumoFil}\nTotal: ${fmtN(gramasTotais * q)}g · ${fmtN(horasPeca * q, 1)}h${emPartes ? ` de máquina (${f.parts.length} partes)` : ""}\n\n`
         + `Custo total: ${fmt(custoTotal)}\n`
         + (receita > 0 ? `Venda: ${fmt(receita)}${cli ? ` · ${cli.name}` : ""}\nLucro: ${fmt(receita - custoTotal)}\n` : `Sem venda registrada.\n`)
-        + `\nVai para Pendências → Produção e para a fila da impressora. O material de cada parte é baixado quando você registrar a impressão. Confirmar?`;
+        + `\nVai para Pendências → Produção e para a fila da impressora. O material de cada parte é baixado quando você registrar a impressão.`
+        + (withQuote === true ? `\n\nTambém salva o ORÇAMENTO (Aprovado) em Orçamentos e abre o PDF para enviar ao cliente.` : "") + ` Confirmar?`;
       if (!await askConfirm(txt)) return;
-      logAs(`Impressão avulsa para a produção: ${f.name.trim()}`);
-      setData((d) => ({ ...d, orders: [...d.orders, {
+      /* v5.6: orcamento junto (salvo como Aprovado, ligado ao pedido) */
+      const quote = withQuote === true ? {
+        id: uid(), code: nextQuoteCode(f.date), date: f.date || todayISO(), clientId: f.clientId,
+        validUntil: addDays(f.date || todayISO(), num(data.settings.quoteValidityDays) || 7),
+        items: [{ id: uid(), projectId: "", desc: f.name.trim(), qty: q, unitPrice: (receita / q).toFixed(2), quickFils: linhas.filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId })) }],
+        discount: 0, notes: f.note || "", deadline: f.dueDate || "", status: "Aprovado", pix: f.pixPdf !== false && pixReady(storePix()), quick: true,
+        events: [{ d: todayISO(), t: "approved" }],
+      } : null;
+      logAs(`Impressão avulsa para a produção: ${f.name.trim()}${quote ? ` + orçamento ${quote.code}` : ""}`);
+      setData((d) => ({ ...d, ...(quote ? { quotes: [...(d.quotes || []), quote] } : {}), orders: [...d.orders, {
         id: uid(), projectId: "", projectName: f.name.trim(), clientId: f.clientId || "", qty: q,
         date: f.date, dueDate: f.dueDate || "", price: receita > 0 ? receita.toFixed(2) : "", cost: custoTotal.toFixed(2),
         status: "Aprovado", quickHours: horasPeca * q, printerId: emPartes ? "" : f.printerId, paid: receita > 0 ? !!f.paid : false,
@@ -7231,8 +7241,10 @@ function App() {
         ...(emPartes ? { quickParts: f.parts.map((pt) => ({ name: pt.name, printerId: pt.printerId, hours: num(pt.hours) * q, fils: (pt.fils || []).filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId, grams: num(l.grams) * q })) })) } : {}),
         quickFils: linhas.filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId, grams: num(l.grams) * q })),
         quickExtras: (f.extras || []).filter((ex) => ex.materialId && num(ex.qty) > 0).map((ex) => ({ materialId: ex.materialId, qty: num(ex.qty) * q })),
+        ...(quote ? { quoteCode: quote.code } : {}),
         ts: nowStamp(),
       }] }));
+      if (quote) { setModal({ type: "printQuote", quote }); notify(`Impressão avulsa na produção + orçamento ${quote.code} salvo`); return; }
       setModal(null);
       notify(`Impressão avulsa na produção: ${f.name.trim()} — material baixa quando terminar`);
     };
@@ -7345,10 +7357,13 @@ function App() {
             </div>
           )}
         </div>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          {pixReady(storePix()) && <label className="qp-pix" style={{ display: "flex", gap: 7, alignItems: "center", font: "500 12.5px Inter,sans-serif", color: "var(--t53)", marginRight: "auto", cursor: "pointer" }}><input type="checkbox" checked={f.pixPdf !== false} onChange={(e) => setF({ ...f, pixPdf: e.target.checked })} />PIX no PDF</label>}
           <Btn kind="ghost" onClick={() => setModal(null)}>Cancelar</Btn>
-          <Btn className="qp-save" onClick={salvar} disabled={!f.name.trim() || !(gramasTotais > 0)}>Mandar para a produção</Btn>
+          <Btn kind="ghost" className="qp-save" onClick={() => salvar(false)} disabled={!f.name.trim() || !(gramasTotais > 0)}>Mandar para a produção</Btn>
+          <Btn className="qp-quote" onClick={() => salvar(true)} disabled={!f.name.trim() || !(gramasTotais > 0) || !(receita > 0) || !f.clientId} title={!(receita > 0) || !f.clientId ? "Informe o valor da venda e o cliente" : "Manda para a produção, salva o orçamento (Aprovado) e abre o PDF"}><FileTextIc size={15} />Produção + orçamento em PDF</Btn>
         </div>
+        {(!(receita > 0) || !f.clientId) && <div className="qp-quote-hint" style={{ textAlign: "right", font: "400 11.5px Inter,sans-serif", color: "var(--t53)", marginTop: 6 }}>Para gerar o orçamento em PDF informe o valor da venda e o cliente.</div>}
       </Modal>
     );
   }
@@ -10714,6 +10729,7 @@ SC,
                       )}
                       <div><span>{it.desc || (p ? p.name : "Item")}{it.kitName && <span style={{ font: "500 10.5px Inter,sans-serif", color: "var(--t257)" }}> · Kit {it.kitName}</span>}{it.fromStock && <span style={{ background: "#F47A20", color: "#fff", borderRadius: 999, padding: "1.5px 8px", font: "700 9.5px Inter,sans-serif", marginLeft: 7, letterSpacing: ".04em", verticalAlign: "middle" }}>{stockTxt(it).toUpperCase()}</span>}</span>
                         {p && itemColorsLine(p, it.filChoices, true)}
+                        {!p && (it.quickFils || []).length > 0 && <div className="q-qcolors" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 3, font: "500 11px Inter,sans-serif", color: "#45565A" }}>{(it.quickFils.length > 1 ? "Cores: " : "Cor: ")}{it.quickFils.map((x, i) => { const fl = filMap[x.filamentId]; return <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><ColorDot hex={fl && fl.colorHex} size={10} />{colorName(fl)}</span>; })}</div>}
                       </div>
                     </div>
                   </td>

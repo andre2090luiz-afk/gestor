@@ -1336,7 +1336,7 @@ const addDays = (iso, n) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const APP_VERSION = "5.6";
+const APP_VERSION = "5.7";
 const APP_UPDATED = "24/11/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -7038,7 +7038,7 @@ function App() {
         if (o.quick) {
           const qp = x.partId ? (o.quickParts || [])[num(String(x.partId).slice(1))] : null;
           const hours = qp ? num(qp.hours) : num(o.quickHours);
-          const fls = (o.quickFils || []).map(y => filMap[y.filamentId]).filter(Boolean);
+          const fls = (qp && (qp.fils || []).length ? qp.fils : o.quickFils || []).map(y => filMap[y.filamentId]).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
           const uniq = fls.filter((fl, k) => fls.findIndex(z => z.id === fl.id) === k);
           const mins = Math.max(0, (Date.now() - new Date(x.at).getTime()) / 60000);
           const pct = hours > 0 ? Math.min(1, mins / (hours * 60)) : 0;

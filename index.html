@@ -1336,7 +1336,7 @@ const addDays = (iso, n) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const APP_VERSION = "5.4";
+const APP_VERSION = "5.5";
 const APP_UPDATED = "24/11/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -6627,6 +6627,56 @@ function App() {
   };
   const failCostOf = o => (o && o.fails || []).filter(x => x.applied).reduce((s, x) => s + num(x.cost), 0);
   const filPerG = fl => fl ? num(fl.price) / Math.max(1, num(fl.qtyG)) : 0;
+  const qKeys = o => (o.quickParts || []).length ? o.quickParts.map((_, i) => "q" + i) : [""];
+  const qDone = (o, k) => num((o.qdone || {})[k]);
+  const qPart = (o, k) => k ? (o.quickParts || [])[num(k.slice(1))] || {} : null;
+  const qName = (o, k) => k ? qPart(o, k).name || "Parte " + (num(k.slice(1)) + 1) : "Peça";
+  const qPrinter = (o, k) => k ? qPart(o, k).printerId || "" : o.printerId || "";
+  const qComplete = o => qKeys(o).every(k => qDone(o, k) >= num(o.qty));
+  const qUse = (o, k, qty) => {
+    const fr = num(qty) / Math.max(1, num(o.qty)),
+      fils = {},
+      hours = {};
+    const add = list => (list || []).forEach(x => {
+      if (x.filamentId) fils[x.filamentId] = (fils[x.filamentId] || 0) + num(x.grams) * fr;
+    });
+    if (k) {
+      const pt = qPart(o, k);
+      add(pt.fils);
+      hours[pt.printerId || ""] = num(pt.hours) * fr;
+    } else {
+      add(o.quickFils);
+      hours[o.printerId || ""] = num(o.quickHours) * fr;
+    }
+    return {
+      fils,
+      hours
+    };
+  };
+  const qRemain = o => {
+    const fils = {},
+      hours = {};
+    const plus = u => {
+      Object.entries(u.fils).forEach(([k, g]) => fils[k] = (fils[k] || 0) + g);
+      Object.entries(u.hours).forEach(([k, h]) => hours[k] = (hours[k] || 0) + h);
+    };
+    qKeys(o).forEach(k => plus(qUse(o, k, Math.max(0, num(o.qty) - qDone(o, k)))));
+    if ((o.quickParts || []).length && !o.quickParts.some(pt => (pt.fils || []).length)) (o.quickFils || []).forEach(x => fils[x.filamentId] = (fils[x.filamentId] || 0) + num(x.grams));
+    return {
+      fils,
+      hours
+    };
+  };
+  const applyUse = (filaments, printers, u, sign) => ({
+    filaments: filaments.map(x => u.fils[x.id] ? {
+      ...x,
+      stockG: Math.max(0, +(num(x.stockG) - sign * u.fils[x.id]).toFixed(2))
+    } : x),
+    printers: printers.map(x => u.hours[x.id] ? {
+      ...x,
+      hoursUsed: Math.max(0, +(num(x.hoursUsed) + sign * u.hours[x.id]).toFixed(4))
+    } : x)
+  });
   const prodQty = projectId => {
     const e = data.products.find(x => x.projectId === projectId);
     return e ? num(e.qty) : 0;
@@ -7046,24 +7096,34 @@ function App() {
   const finishQuick = (order, prId, cancel) => {
     logAs(`${cancel ? "Cancelou" : "Terminou"} impressão avulsa: ${order.projectName || "—"}`);
     if (order.quickQ) {
-      const rest = prId ? (order.printing || []).filter(x => x.printerId !== prId) : [];
-      setData(d => {
-        const cur = d.orders.find(x => x.id === order.id) || order;
-        if (rest.length && !cancel) return {
-          ...d,
-          orders: d.orders.map(o => o.id === order.id ? {
-            ...o,
-            printing: rest
-          } : o)
-        };
-        const base = cancel ? {
-          ...cur,
-          note: [cur.note, "impressão cancelada no meio (material contado como perda)"].filter(Boolean).join(" · ")
-        } : cur;
-        return applyOrderStatus(d, base, "Concluído");
-      });
+      if (cancel) {
+        setData(d => {
+          const cur = d.orders.find(x => x.id === order.id) || order;
+          return applyOrderStatus(d, {
+            ...cur,
+            note: [cur.note, "impressão cancelada no meio (material contado como perda)"].filter(Boolean).join(" · ")
+          }, "Concluído");
+        });
+        setModal(null);
+        notify("Impressão cancelada — o que faltava baixar foi contado como perda");
+        return;
+      }
+      const rows = (order.printing || []).filter(x => !prId || x.printerId === prId).map(x => ({
+        k: x.partId || "",
+        qty: Math.max(0, num(order.qty) - qDone(order, x.partId || "")),
+        printerId: x.printerId
+      })).filter(r => r.qty > 0);
+      if (rows.length) registerQuick(order, {
+        date: todayISO(),
+        rows
+      }, true);else setData(d => ({
+        ...d,
+        orders: d.orders.map(o => o.id === order.id ? {
+          ...o,
+          printing: (o.printing || []).filter(x => x.printerId !== prId)
+        } : o)
+      }));
       setModal(null);
-      notify(cancel ? "Impressão cancelada — o material foi baixado como perda" : rest.length ? "Parte terminada — falta a outra impressora" : "Impressão avulsa concluída — material baixado do estoque");
       return;
     }
     setData(d => ({
@@ -7086,34 +7146,121 @@ function App() {
     setModal(null);
     notify(cancel ? "Impressão cancelada — o material fica como perda" : "Impressão avulsa concluída");
   };
-  const startQuick = order => {
-    const at = new Date().toISOString();
-    const pl = (order.quickParts || []).length ? order.quickParts.map((pt, i) => ({
-      partId: "q" + i,
-      printerId: pt.printerId,
-      qty: num(order.qty) || 1,
-      at
-    })).filter((x, i, a) => x.printerId && a.findIndex(y => y.printerId === x.printerId) === i) : order.printerId ? [{
-      partId: "",
-      printerId: order.printerId,
-      qty: num(order.qty) || 1,
-      at
-    }] : [];
-    if (!pl.length) {
-      notify("Escolha a impressora da impressão avulsa (edite o pedido).");
+  const registerQuick = (order, {
+    date,
+    rows
+  }, quiet) => {
+    rows = rows.filter(r => num(r.qty) > 0);
+    if (!rows.length) return;
+    const willDone = qKeys(order).every(k => qDone(order, k) + rows.filter(r => r.k === k).reduce((a, r) => a + num(r.qty), 0) >= num(order.qty));
+    logAs(`Registrou impressão avulsa: ${order.projectName} — ${rows.map(r => `${r.k ? qName(order, r.k) + " " : ""}${fmtN(r.qty)}×`).join(", ")}`);
+    setData(d => {
+      const cur = d.orders.find(x => x.id === order.id);
+      if (!cur) return d;
+      let o = {
+        ...cur,
+        qdone: {
+          ...(cur.qdone || {})
+        },
+        qprints: [...(cur.qprints || [])]
+      };
+      rows.forEach(r => {
+        if (r.printerId && r.printerId !== qPrinter(o, r.k)) {
+          if (r.k) o.quickParts = o.quickParts.map((pt, i) => "q" + i === r.k ? {
+            ...pt,
+            printerId: r.printerId
+          } : pt);else o.printerId = r.printerId;
+        }
+      });
+      let filaments = d.filaments,
+        printers = d.printers;
+      rows.forEach(r => {
+        const u = qUse(o, r.k, num(r.qty));
+        const ap = applyUse(filaments, printers, u, 1);
+        filaments = ap.filaments;
+        printers = ap.printers;
+        o.qdone[r.k] = qDone(o, r.k) + num(r.qty);
+        o.qprints.push({
+          id: uid(),
+          date: date || todayISO(),
+          k: r.k,
+          qty: num(r.qty),
+          printerId: qPrinter(o, r.k),
+          use: u
+        });
+      });
+      o.printing = (o.printing || []).filter(x => !rows.some(r => (x.partId || "") === r.k));
+      if (["Orçamento", "Aprovado"].includes(o.status)) o.status = "Em produção";
+      let nd = {
+        ...d,
+        filaments,
+        printers,
+        orders: d.orders.map(x => x.id === o.id ? o : x)
+      };
+      if (qComplete(o)) nd = applyOrderStatus(nd, o, "Concluído");
+      return nd;
+    });
+    if (!quiet || willDone) notify(willDone ? `Impressão avulsa concluída: ${order.projectName}` : "Impressão registrada — material baixado do estoque");
+  };
+  const removeQPrint = (order, id) => {
+    const pr = (order.qprints || []).find(x => x.id === id);
+    if (!pr || order.processed) return;
+    logAs(`Apagou registro da impressão avulsa: ${order.projectName}`);
+    setData(d => {
+      const cur = d.orders.find(x => x.id === order.id);
+      if (!cur) return d;
+      const ap = applyUse(d.filaments, d.printers, pr.use || {
+        fils: {},
+        hours: {}
+      }, -1);
+      return {
+        ...d,
+        filaments: ap.filaments,
+        printers: ap.printers,
+        orders: d.orders.map(x => x.id === cur.id ? {
+          ...cur,
+          qdone: {
+            ...(cur.qdone || {}),
+            [pr.k]: Math.max(0, qDone(cur, pr.k) - num(pr.qty))
+          },
+          qprints: (cur.qprints || []).filter(y => y.id !== id)
+        } : x)
+      };
+    });
+  };
+  const startQuickPart = (order, k, printerId) => {
+    if (!printerId) {
+      notify("Escolha a impressora.");
       return;
     }
-    const freed = new Set(pl.map(x => x.printerId));
-    logAs(`Começou a imprimir: ${order.projectName || "avulsa"} (avulsa)`);
+    const at = new Date().toISOString();
+    logAs(`Começou a imprimir: ${k ? qName(order, k) + " de " : ""}${order.projectName} (avulsa)`);
     setData(d => ({
       ...d,
       orders: d.orders.map(o => {
-        if (o.id === order.id) return {
-          ...o,
-          printing: pl,
-          status: "Em produção"
-        };
-        const keep = (o.printing || []).filter(x => !freed.has(x.printerId));
+        if (o.id === order.id) {
+          const keep = (o.printing || []).filter(x => x.printerId !== printerId && (x.partId || "") !== k);
+          let n = {
+            ...o,
+            printing: [...keep, {
+              partId: k,
+              printerId,
+              qty: num(o.qty) || 1,
+              at
+            }],
+            ...(["Orçamento", "Aprovado"].includes(o.status) ? {
+              status: "Em produção"
+            } : {})
+          };
+          if (printerId !== qPrinter(o, k)) {
+            if (k) n.quickParts = o.quickParts.map((pt, i) => "q" + i === k ? {
+              ...pt,
+              printerId
+            } : pt);else n.printerId = printerId;
+          }
+          return n;
+        }
+        const keep = (o.printing || []).filter(x => x.printerId !== printerId);
         return keep.length !== (o.printing || []).length ? {
           ...o,
           printing: keep,
@@ -7123,8 +7270,14 @@ function App() {
         } : o;
       })
     }));
-    notify(`Comando avisado: ${order.projectName} imprimindo`);
   };
+  const stopQuickPart = (order, k) => setData(d => ({
+    ...d,
+    orders: d.orders.map(o => o.id === order.id ? {
+      ...o,
+      printing: (o.printing || []).filter(x => (x.partId || "") !== k)
+    } : o)
+  }));
   const isPrintingNow = (o, partId) => (o.printing || []).find(x => (x.partId || "") === (partId || ""));
   const startPrinting = (order, {
     partId,
@@ -7301,22 +7454,9 @@ function App() {
           o.processed = true;
         }
         if (order.quickQ) {
-          const qf = order.quickFils || [];
-          filaments = filaments.map(x => {
-            const g = qf.filter(y => y.filamentId === x.id).reduce((a, y) => a + num(y.grams), 0);
-            return g > 0 ? {
-              ...x,
-              stockG: Math.max(0, +(num(x.stockG) - g).toFixed(2))
-            } : x;
-          });
-          const hb = {};
-          if ((order.quickParts || []).length) order.quickParts.forEach(pt => {
-            if (pt.printerId) hb[pt.printerId] = (hb[pt.printerId] || 0) + num(pt.hours);
-          });else if (order.printerId) hb[order.printerId] = num(order.quickHours);
-          printers = printers.map(x => hb[x.id] > 0 ? {
-            ...x,
-            hoursUsed: num(x.hoursUsed) + hb[x.id]
-          } : x);
+          const u = applyUse(filaments, printers, qRemain(order), 1);
+          filaments = u.filaments;
+          printers = u.printers;
           materials = materials.map(m => {
             const ex = (order.quickExtras || []).find(e => e.materialId === m.id);
             if (!ex || !(num(ex.qty) > 0)) return m;
@@ -15228,6 +15368,255 @@ function App() {
       }
     }, "Salvar pedido")));
   }
+  function QuickRegModal() {
+    const o = data.orders.find(x => x.id === modal.orderId);
+    const [f, setF] = useState(() => {
+      if (!o) return {};
+      const ks = qKeys(o);
+      const firstOpen = ks.find(k => qDone(o, k) < num(o.qty));
+      return {
+        date: todayISO(),
+        regs: Object.fromEntries(ks.map(k => {
+          const lp = Math.max(0, num(o.qty) - qDone(o, k));
+          return [k || "_", {
+            on: ks.length === 1 ? true : k === firstOpen,
+            qty: String(lp || 1),
+            printerId: qPrinter(o, k)
+          }];
+        }))
+      };
+    });
+    if (!o) return null;
+    const Q = num(o.qty),
+      ks = qKeys(o),
+      regs = f.regs || {};
+    const setReg = (k, patch) => setF({
+      ...f,
+      regs: {
+        ...regs,
+        [k || "_"]: {
+          ...regs[k || "_"],
+          ...patch
+        }
+      }
+    });
+    const chosen = ks.filter(k => {
+      const r = regs[k || "_"] || {};
+      return r.on && num(r.qty) > 0 && qDone(o, k) < Q;
+    }).map(k => {
+      const r = regs[k || "_"];
+      return {
+        k,
+        qty: Math.min(Math.round(num(r.qty)), Q - qDone(o, k)),
+        printerId: r.printerId
+      };
+    });
+    const sim = {
+      ...o,
+      qdone: {
+        ...(o.qdone || {})
+      }
+    };
+    chosen.forEach(r => sim.qdone[r.k] = qDone(o, r.k) + r.qty);
+    const gramsNow = chosen.reduce((a, r) => a + Object.values(qUse({
+      ...o,
+      ...(r.k ? {} : {
+        printerId: r.printerId
+      })
+    }, r.k, r.qty).fils).reduce((x, g) => x + g, 0), 0);
+    const legacy = ks[0] && !o.quickParts.some(pt => (pt.fils || []).length);
+    return React.createElement(Modal, {
+      title: `Registrar impressão — ${o.projectName} (avulsa)`,
+      code: "PRODU\xC7\xC3O",
+      onClose: () => setModal(null),
+      wide: true
+    }, React.createElement("div", {
+      style: {
+        font: "500 13px Inter,sans-serif",
+        color: "var(--t6)",
+        marginBottom: 10
+      }
+    }, o.projectName, " \xD7 ", fmtN(Q), o.clientId && cliMap[o.clientId] ? ` · ${cliMap[o.clientId].name}` : ""), React.createElement(L, null, ks[0] ? "Qual parte saiu da impressora?" : "Quantas saíram da impressora?"), React.createElement("div", {
+      className: "part-regs qq-regs",
+      style: {
+        border: "1px solid var(--t5)",
+        borderRadius: 10,
+        background: "var(--t68)",
+        padding: "6px 12px",
+        marginBottom: 12
+      }
+    }, ks.map(k => {
+      const r = regs[k || "_"] || {};
+      const n = qDone(o, k);
+      const full = n >= Q;
+      const fs = k ? qPart(o, k).fils || [] : o.quickFils || [];
+      const pn = (o.printing || []).find(x => (x.partId || "") === k);
+      return React.createElement("div", {
+        key: k || "_",
+        className: "part-reg qq-row",
+        "data-k": k,
+        style: {
+          display: "grid",
+          gap: 10,
+          alignItems: "center",
+          padding: "7px 0",
+          borderTop: "1px dashed var(--t5)",
+          opacity: full ? .55 : 1
+        }
+      }, React.createElement("label", {
+        style: {
+          display: "flex",
+          gap: 8,
+          alignItems: "center",
+          cursor: full ? "default" : "pointer",
+          minWidth: 0
+        }
+      }, React.createElement("input", {
+        className: "part-on",
+        type: "checkbox",
+        disabled: full,
+        checked: !!r.on && !full,
+        onChange: e => setReg(k, {
+          on: e.target.checked
+        }),
+        style: {
+          width: 16,
+          height: 16,
+          accentColor: "#14A6A4",
+          flexShrink: 0
+        }
+      }), React.createElement("span", {
+        style: {
+          minWidth: 0
+        }
+      }, React.createElement("span", {
+        style: {
+          display: "block",
+          font: "600 13px Inter,sans-serif",
+          color: "var(--t6)"
+        }
+      }, qName(o, k)), React.createElement("span", {
+        style: {
+          display: "flex",
+          gap: 4,
+          flexWrap: "wrap",
+          alignItems: "center",
+          font: "400 11px Inter,sans-serif",
+          color: "var(--t243)"
+        }
+      }, fs.map((x, i) => {
+        const fl = filMap[x.filamentId];
+        return React.createElement("span", {
+          key: i,
+          style: {
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 3
+          }
+        }, React.createElement(ColorDot, {
+          hex: fl && fl.colorHex,
+          size: 10
+        }), colorName(fl));
+      })))), React.createElement(In, {
+        className: "part-qty",
+        type: "number",
+        min: "1",
+        value: r.qty,
+        onChange: e => setReg(k, {
+          qty: e.target.value
+        }),
+        title: "Quantas"
+      }), React.createElement("select", {
+        className: "part-printer",
+        value: r.printerId || "",
+        onChange: e => setReg(k, {
+          printerId: e.target.value
+        }),
+        style: {
+          ...inputStyle,
+          height: 36,
+          padding: "0 8px"
+        }
+      }, React.createElement("option", {
+        value: ""
+      }, "\u2014 impressora \u2014"), data.printers.map(x => React.createElement("option", {
+        key: x.id,
+        value: x.id
+      }, x.name))), React.createElement("span", {
+        style: {
+          font: "600 12px 'JetBrains Mono',monospace",
+          color: full ? "var(--t7)" : "var(--t243)",
+          textAlign: "right"
+        }
+      }, fmtN(n), "/", fmtN(Q), full ? " ✔" : ""), full ? React.createElement("span", null) : React.createElement("button", {
+        type: "button",
+        className: "prt-go" + (pn ? " on" : ""),
+        disabled: !pn && !r.printerId,
+        title: pn ? "Toque para desmarcar" : "Avisa o Comando que começou a imprimir (não dá baixa)",
+        onClick: () => pn ? stopQuickPart(o, k) : startQuickPart(o, k, r.printerId)
+      }, pn ? "● IMPRIMINDO" : "▶ Comecei a imprimir"));
+    })), React.createElement("div", {
+      className: "prt-hint",
+      style: {
+        font: "400 11.5px Inter,sans-serif",
+        color: "var(--t53)",
+        margin: "-4px 0 12px"
+      }
+    }, "\u2713 marcar = ", React.createElement("b", {
+      style: {
+        color: "var(--t6)"
+      }
+    }, "saiu da impressora"), " (d\xE1 baixa) \xB7 \u25B6 = ", React.createElement("b", {
+      style: {
+        color: "var(--t6)"
+      }
+    }, "come\xE7ou agora"), " (s\xF3 avisa o Comando)"), React.createElement(Row, {
+      cols: 3
+    }, React.createElement("div", null, React.createElement(L, null, "Data"), React.createElement(In, {
+      type: "date",
+      value: f.date,
+      onChange: e => setF({
+        ...f,
+        date: e.target.value
+      })
+    })), React.createElement("div", null), React.createElement("div", null)), React.createElement("div", {
+      className: "print-preview qq-preview",
+      style: {
+        background: "var(--t68)",
+        border: "1px solid var(--t85)",
+        borderRadius: 10,
+        padding: "10px 14px",
+        font: "400 13px Inter,sans-serif",
+        color: "var(--t6)",
+        marginBottom: 12
+      }
+    }, !chosen.length ? ks[0] ? "Marque a parte que você imprimiu." : "Informe quantas saíram." : qComplete(sim) ? React.createElement("span", null, "\u2714 Tudo impresso \u2014 o pedido vai para ", React.createElement("b", null, "Conclu\xEDdo"), o.quickExtras && o.quickExtras.length ? " (materiais extras baixam agora)" : "", ".") : React.createElement("span", null, "Fica ", ks.map(k => `${ks[0] ? qName(o, k) + " " : ""}${fmtN(qDone(sim, k))}/${fmtN(Q)}${qDone(sim, k) >= Q ? " ✔" : ""}`).join(" · ")), chosen.length > 0 && React.createElement("div", {
+      style: {
+        font: "400 11.5px Inter,sans-serif",
+        color: "var(--t53)",
+        marginTop: 4
+      }
+    }, legacy ? "Esta avulsa é antiga (sem filamento por parte): o filamento baixa todo quando terminar." : `Baixa agora: ${fmtN(gramsNow)}g de filamento`)), React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 10,
+        justifyContent: "flex-end"
+      }
+    }, React.createElement(Btn, {
+      kind: "ghost",
+      onClick: () => setModal(null)
+    }, "Cancelar"), React.createElement(Btn, {
+      className: "qq-save",
+      disabled: !chosen.length,
+      onClick: () => {
+        registerQuick(o, {
+          date: f.date,
+          rows: chosen
+        });
+        setModal(null);
+      }
+    }, "Registrar impress\xE3o")));
+  }
   function FailModal() {
     const o = data.orders.find(x => x.id === modal.orderId);
     const p = o ? projMap[o.projectId] : null;
@@ -15402,7 +15791,7 @@ function App() {
         color: "var(--t54)",
         marginBottom: 16
       }
-    }, fmtN(pj.pct * 100, 0), "% \xB7 ", pj.left > 0 ? `faltam ~${fmtDur(pj.left)}` : "já passou do tempo previsto", " \xB7 ", o.quickQ ? "o material é baixado quando terminar (ou cancelar)." : "o material já foi baixado quando você lançou."), React.createElement("div", {
+    }, fmtN(pj.pct * 100, 0), "% \xB7 ", pj.left > 0 ? `faltam ~${fmtDur(pj.left)}` : "já passou do tempo previsto", " \xB7 ", o.quickQ ? "Terminou registra o que está nesta impressora e baixa o material." : "o material já foi baixado quando você lançou."), React.createElement("div", {
       style: {
         display: "flex",
         gap: 10,
@@ -15543,7 +15932,7 @@ function App() {
       }
       const cli = cliMap[f.clientId];
       const resumoFil = linhas.filter(l => l.filamentId && num(l.grams) > 0).map(l => `${filMap[l.filamentId] ? filMap[l.filamentId].name : "—"}: ${fmtN(num(l.grams) * q)}g`).join("\n");
-      const txt = `MANDAR IMPRESSÃO AVULSA PARA A PRODUÇÃO\n\n${f.name.trim()} · ${fmtN(q)} un\n` + `${resumoFil}\nTotal: ${fmtN(gramasTotais * q)}g · ${fmtN(horasPeca * q, 1)}h${emPartes ? ` de máquina (${f.parts.length} partes)` : ""}\n\n` + `Custo total: ${fmt(custoTotal)}\n` + (receita > 0 ? `Venda: ${fmt(receita)}${cli ? ` · ${cli.name}` : ""}\nLucro: ${fmt(receita - custoTotal)}\n` : `Sem venda registrada.\n`) + `\nVai para Pendências → Produção e para a fila da impressora. O material é baixado quando você marcar Terminou. Confirmar?`;
+      const txt = `MANDAR IMPRESSÃO AVULSA PARA A PRODUÇÃO\n\n${f.name.trim()} · ${fmtN(q)} un\n` + `${resumoFil}\nTotal: ${fmtN(gramasTotais * q)}g · ${fmtN(horasPeca * q, 1)}h${emPartes ? ` de máquina (${f.parts.length} partes)` : ""}\n\n` + `Custo total: ${fmt(custoTotal)}\n` + (receita > 0 ? `Venda: ${fmt(receita)}${cli ? ` · ${cli.name}` : ""}\nLucro: ${fmt(receita - custoTotal)}\n` : `Sem venda registrada.\n`) + `\nVai para Pendências → Produção e para a fila da impressora. O material de cada parte é baixado quando você registrar a impressão. Confirmar?`;
       if (!(await askConfirm(txt))) return;
       logAs(`Impressão avulsa para a produção: ${f.name.trim()}`);
       setData(d => ({
@@ -15572,7 +15961,11 @@ function App() {
             quickParts: f.parts.map(pt => ({
               name: pt.name,
               printerId: pt.printerId,
-              hours: num(pt.hours) * q
+              hours: num(pt.hours) * q,
+              fils: (pt.fils || []).filter(l => l.filamentId && num(l.grams) > 0).map(l => ({
+                filamentId: l.filamentId,
+                grams: num(l.grams) * q
+              }))
             }))
           } : {}),
           quickFils: linhas.filter(l => l.filamentId && num(l.grams) > 0).map(l => ({
@@ -15639,7 +16032,7 @@ function App() {
         color: "var(--t53)",
         paddingBottom: 10
       }
-    }, "\u23F3 Vai para ", React.createElement("b", null, "Pend\xEAncias \u2192 Produ\xE7\xE3o"), " e para a fila da impressora. L\xE1 voc\xEA marca ", React.createElement("b", null, "Comecei a imprimir"), " e ", React.createElement("b", null, "Terminou"), " \u2014 o material \xE9 baixado ao terminar.")), React.createElement("div", {
+    }, "\u23F3 Vai para ", React.createElement("b", null, "Pend\xEAncias \u2192 Produ\xE7\xE3o"), " e para a fila da impressora. L\xE1 voc\xEA usa ", React.createElement("b", null, "Registrar impress\xE3o"), " (parte por parte, como nos projetos) \u2014 o material de cada parte \xE9 baixado quando voc\xEA registra.")), React.createElement("div", {
       style: {
         display: "flex",
         gap: 8,
@@ -19267,23 +19660,13 @@ function App() {
         }));
       } else if (o.quickQ) {
         const run = (o.printing || []).length > 0;
-        if ((o.quickParts || []).length) {
-          const hb = {};
-          o.quickParts.forEach(pt => {
-            hb[pt.printerId || ""] = (hb[pt.printerId || ""] || 0) + num(pt.hours);
-          });
-          Object.entries(hb).forEach(([pid, h]) => colOf(pid).items.push({
-            o,
-            p,
-            hours: h,
-            run
-          }));
-        } else colOf(o.printerId).items.push({
+        const hb = qRemain(o).hours;
+        Object.entries(hb).filter(([, h]) => h > 0).forEach(([pid, h]) => colOf(pid).items.push({
           o,
           p,
-          hours: num(o.quickHours),
+          hours: h,
           run
-        });
+        }));
       } else {
         const run = (o.printing || []).find(x => data.printers.some(y => y.id === x.printerId));
         colOf(run ? run.printerId : o.printerId).items.push({
@@ -20187,9 +20570,41 @@ function App() {
           className: "neo-held",
           title: "Pe\xE7as do mesmo pedido que j\xE1 sa\xEDram do estoque \u2014 a cobran\xE7a espera esta produ\xE7\xE3o"
         }, "+ ", hl.length, " ", hl.length > 1 ? "itens prontos" : "item pronto", " do mesmo pedido aguardando: ", hl.map(x => `${projName(x)}${num(x.qty) > 1 ? " ×" + fmtN(x.qty) : ""}`).join(", "));
-      })()), !o.fromStock ? progress(o) : o.quickQ ? React.createElement("div", {
-        className: "neo-prog-t mut qq-info"
-      }, "Impress\xE3o avulsa \xB7 ~", fmtDur(num(o.quickHours) * 60), " \xB7 ", (o.printing || []).length ? `imprimindo na ${(data.printers.find(x => x.id === o.printing[0].printerId) || {}).name || "impressora"}` : `na fila${o.printerId ? " da " + ((data.printers.find(x => x.id === o.printerId) || {}).name || "impressora") : ""}`, " \xB7 material baixa ao terminar") : React.createElement("div", {
+      })()), !o.fromStock ? progress(o) : o.quickQ ? (() => {
+        const ks = qKeys(o),
+          Q = num(o.qty),
+          tot = ks.length * Q,
+          dn = ks.reduce((a, k) => a + Math.min(Q, qDone(o, k)), 0);
+        const pctQ = tot ? dn / tot : 0;
+        const pcs = Math.min(...ks.map(k => qDone(o, k)));
+        return React.createElement("div", {
+          className: "qq-prog"
+        }, React.createElement("div", {
+          className: "neo-pbar",
+          style: {
+            height: 6,
+            borderRadius: 4,
+            background: "var(--t49)",
+            overflow: "hidden",
+            marginBottom: 6
+          }
+        }, React.createElement("div", {
+          style: {
+            width: pctQ * 100 + "%",
+            height: "100%",
+            background: "linear-gradient(90deg,#F5821F,#FFB067)"
+          }
+        })), React.createElement("div", {
+          className: "neo-prog-t mut qq-info"
+        }, "Impress\xE3o avulsa \xB7 ", fmtN(Math.min(pcs, Q)), " de ", fmtN(Q), " pronta(s) \xB7 faltam ~", fmtDur(Object.values(qRemain(o).hours).reduce((a, h) => a + h, 0) * 60), " \xB7 ", (o.printing || []).length ? `imprimindo na ${(data.printers.find(x => x.id === o.printing[0].printerId) || {}).name || "impressora"}` : "na fila"), ks[0] && React.createElement("div", {
+          className: "qq-parts",
+          style: {
+            font: "500 11.5px Inter,sans-serif",
+            color: "var(--t86)",
+            marginTop: 3
+          }
+        }, ks.map(k => `${qName(o, k)} ${fmtN(qDone(o, k))}/${fmtN(Q)}${qDone(o, k) >= Q ? " ✓" : ""}`).join(" · ")));
+      })() : React.createElement("div", {
         className: "neo-prog-t mut"
       }, o.quick ? (o.printing || []).length ? `Impressão avulsa · imprimindo na ${(data.printers.find(x => x.id === o.printing[0].printerId) || {}).name || "impressora"} · material já baixado` : "Impressão avulsa · material já baixado" : "Sai do estoque de produtos"), dueBox(o), React.createElement("div", {
         className: "neo-oacts",
@@ -20202,19 +20617,15 @@ function App() {
         })
       }, React.createElement(Plus, {
         size: 13
-      }), "Registrar impress\xE3o"), o.quickQ && !(o.printing || []).length && React.createElement("button", {
-        className: "neo-bg2 qq-start",
-        onClick: () => startQuick(o)
-      }, "\u25B6 Comecei a imprimir"), o.quickQ && React.createElement("button", {
-        className: "neo-bp qq-done",
-        onClick: async () => {
-          if (await askConfirm(`Terminou a impressão avulsa ${o.projectName}?\n\nO material é baixado do estoque e o pedido vai para Concluído.`, {
-            ok: "Terminou"
-          })) finishQuick(o, null, false);
-        }
-      }, React.createElement(CheckCircle2, {
+      }), "Registrar impress\xE3o"), o.quickQ && React.createElement("button", {
+        className: "neo-bp qq-reg",
+        onClick: () => setModal({
+          type: "quickReg",
+          orderId: o.id
+        })
+      }, React.createElement(Plus, {
         size: 13
-      }), "Terminou"), React.createElement("button", {
+      }), "Registrar impress\xE3o"), React.createElement("button", {
         className: "neo-bg2",
         title: open === o.id ? "Fechar" : "Abrir detalhes",
         onClick: () => setOpen(open === o.id ? null : o.id)
@@ -20258,7 +20669,65 @@ function App() {
         onClick: () => waOpen(c.phone, statusMsg(o, finOf[o.id]))
       }, React.createElement(WaIc, {
         size: 13
-      }), "WhatsApp do cliente"))), !o.fromStock && React.createElement("div", {
+      }), "WhatsApp do cliente"))), o.quickQ && React.createElement("div", {
+        className: "prod-stages neo-prints qq-prints"
+      }, React.createElement("div", {
+        className: "neo-mini"
+      }, "IMPRESS\xD5ES REGISTRADAS"), !(o.qprints || []).length && !(o.fails || []).length && React.createElement("div", {
+        className: "neo-prog-t mut"
+      }, "Nenhuma ainda \u2014 use \"Registrar impress\xE3o\"."), React.createElement("div", {
+        className: "neo-tline"
+      }, (o.qprints || []).map(pr => React.createElement("div", {
+        key: pr.id,
+        className: "print-row"
+      }, React.createElement("span", {
+        className: "d"
+      }, fmtDate(pr.date).slice(0, 5)), React.createElement("b", null, fmtN(pr.qty), " p\xE7"), pr.k && React.createElement("span", {
+        className: "pt"
+      }, qName(o, pr.k)), React.createElement("span", {
+        className: "pr"
+      }, pr.printerId ? (data.printers.find(x => x.id === pr.printerId) || {}).name || "impressora" : "—"), React.createElement("button", {
+        title: "Apagar este registro (devolve filamento e horas)",
+        onClick: async () => {
+          if (await askConfirm(`Apagar o registro de ${fmtN(pr.qty)} peça(s) de ${fmtDate(pr.date)}?\nO filamento e as horas voltam.`)) removeQPrint(o, pr.id);
+        }
+      }, React.createElement(Trash2, {
+        size: 12
+      })))), (o.fails || []).map(x => {
+        const fl = filMap[x.filamentId];
+        return React.createElement("div", {
+          key: x.id,
+          className: "print-row fail-row"
+        }, React.createElement("span", {
+          className: "d"
+        }, fmtDate(x.date).slice(0, 5)), React.createElement("b", {
+          className: "fx"
+        }, "\u2715 FALHA"), React.createElement("span", {
+          className: "pr"
+        }, React.createElement("i", {
+          style: {
+            color: fl && fl.colorHex || "var(--t18)",
+            fontStyle: "normal"
+          }
+        }, "\u25CF"), " ", fl ? fl.name : "filamento", " \xB7 ", React.createElement("b", null, fmtN(x.grams), " g"), " \xB7 ", fmt(x.cost), x.applied ? "" : " · baixa ao concluir"), !x.applied && React.createElement("button", {
+          title: "Apagar esta falha",
+          onClick: async () => {
+            if (await askConfirm(`Apagar a falha de ${fmtN(x.grams)} g?`)) removeFail(o, x.id);
+          }
+        }, React.createElement(Trash2, {
+          size: 12
+        })));
+      })), React.createElement("div", {
+        className: "fail-bar"
+      }, React.createElement("button", {
+        className: "neo-bfail",
+        onClick: () => setModal({
+          type: "fail",
+          orderId: o.id
+        })
+      }, React.createElement(AlertTriangle, {
+        size: 13
+      }), "Lan\xE7ar falha"))), !o.fromStock && React.createElement("div", {
         className: "prod-stages neo-prints"
       }, React.createElement("div", {
         className: "neo-mini"
@@ -27051,6 +27520,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   QuickPrintModal = stableComponent("QuickPrintModal", QuickPrintModal);
   QuickDoneModal = stableComponent("QuickDoneModal", QuickDoneModal);
   FailModal = stableComponent("FailModal", FailModal);
+  QuickRegModal = stableComponent("QuickRegModal", QuickRegModal);
   CalibrationModal = stableComponent("CalibrationModal", CalibrationModal);
   Clients = stableComponent("Clients", Clients);
   ClientModal = stableComponent("ClientModal", ClientModal);
@@ -27454,6 +27924,8 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   }), modal && modal.type === "quickDone" && React.createElement(QuickDoneModal, {
     key: modalKey
   }), modal && modal.type === "fail" && React.createElement(FailModal, {
+    key: modalKey
+  }), modal && modal.type === "quickReg" && React.createElement(QuickRegModal, {
     key: modalKey
   }), modal && modal.type === "client" && React.createElement(ClientModal, {
     key: modalKey,

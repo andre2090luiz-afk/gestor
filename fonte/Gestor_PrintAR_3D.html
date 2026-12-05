@@ -1124,6 +1124,25 @@
   html[data-theme=light] .neo-k.clk:hover{box-shadow:0 10px 24px rgba(20,40,42,.08);border-color:rgba(14,140,138,.4);}
   html[data-theme=light] ::-webkit-scrollbar-thumb{background:rgba(14,120,118,.3);}
 
+  /* v5.9: forma de pagamento */
+  .pay-box{margin:2px 0 14px;}
+  .pay-ms{display:flex;gap:8px;flex-wrap:wrap;}
+  .pay-m{flex:1;min-width:92px;border:1px solid var(--t51);background:transparent;color:var(--t53);border-radius:20px;padding:8px 10px;font:600 12.5px Inter,sans-serif;cursor:pointer;}
+  .pay-m.on{border-color:#F5821F;background:rgba(245,130,31,.14);color:#F5821F;}
+  .pay-sum{margin-top:10px;border:1px dashed #3FD1CE;border-radius:9px;padding:10px 12px;background:rgba(63,209,206,.07);font:400 13px/1.65 Inter,sans-serif;color:var(--t6);}
+  .pay-sum b{color:var(--t7);} .pay-sum .fee{color:#F5821F;}
+  .pay-warn{margin-top:8px;font:500 12px Inter,sans-serif;color:#F5821F;}
+  .pay-hint{font:400 11.5px Inter,sans-serif;color:var(--t4);margin-top:6px;}
+  .pay-wait{margin-top:14px;}
+  .pay-wait .neo-finbig span{color:#6FA0EA;}
+  .pay-wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--t5);}
+  .pay-wrow:last-child{border-bottom:0;}
+  .pay-wrow small{display:block;font:400 11.5px Inter,sans-serif;color:var(--t4);}
+  .pay-wrow .rt{text-align:right;} .pay-wrow .rt b{font:700 14px 'JetBrains Mono',monospace;color:var(--t6);} .pay-wrow .rt small{color:#3FD1CE;}
+  .pay-cfgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px;}
+  .pay-cfgrid small{display:block;font:600 11px Inter,sans-serif;color:var(--t4);margin-bottom:4px;}
+  .pay-cfgrid em{display:block;font:400 10.5px Inter,sans-serif;color:var(--t4);font-style:normal;margin-top:3px;}
+  @media (max-width:700px){.pay-cfgrid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 </style>
 </head>
 <body>
@@ -1305,8 +1324,8 @@ const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.split("
 const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-const APP_VERSION = "5.8";
-const APP_UPDATED = "24/11/2026";
+const APP_VERSION = "5.9";
+const APP_UPDATED = "05/12/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";        // copia de seguranca interna (so rotaciona de vez em quando)
 const BACKUP_STAMP = "gestor3d-data-v1__bakts";    // quando a copia interna foi gravada
@@ -1689,6 +1708,9 @@ const DEFAULTS = {
     maintMarginPct: 5,
     resaleMultiplier: 3, finalMultiplier: 5,
     shopeeFeePct: 20, mlClassicFeePct: 17, mlPremiumFeePct: 22, tiktokFeePct: 13,
+    /* v5.9: cartão de crédito via link (Mercado Pago) — taxa por venda + taxa do parcelamento; cai na conta em X dias corridos */
+    cardName: "Mercado Pago", cardDays: 7, cardSaleFee: 2.99,
+    cardRate1: 4.98, cardRate2: 6.58, cardRate3: 7.96, cardRate4: 9.32, cardRate5: "", cardRate6: "", cardRate7: "", cardRate8: "", cardRate9: "", cardRate10: "", cardRate11: "", cardRate12: "",
     niches: ["Pesca", "Plantas", "Times de futebol", "Infantil / Brinquedos", "Geek", "Decoração", "Pets", "Utilidades"],
     ecats: DEFAULT_ECATS, ftypes: DEFAULT_FTYPES,
   },
@@ -3686,6 +3708,60 @@ function App() {
   const heldFor = (o) => { const k = groupKey(o); return k && !o.fromStock && !isDone(o) ? data.orders.filter((x) => groupKey(x) === k && isHeld(x)) : []; };
   const heldSales = data.orders.filter((o) => isSale(o) && isHeld(o));
   const unpaidSales = data.orders.filter((o) => isDone(o) && isSale(o) && !o.paid && !isHeld(o));
+  /* v5.9: forma de pagamento — order.pay = { m: "pix"|"dinheiro"|"cartao", n (parcelas), rate (taxa total %), days, at (dia do pagamento) } */
+  const PAY_M = [["pix", "PIX"], ["dinheiro", "Dinheiro"], ["cartao", "💳 Cartão via link"]];
+  const cardCfg = () => { const st = data.settings || {}; const rates = {}; for (let k = 1; k <= 12; k++) rates[k] = st["cardRate" + k]; return { name: st.cardName || "Mercado Pago", days: st.cardDays === "" || st.cardDays == null ? 7 : num(st.cardDays), sale: num(st.cardSaleFee), rates }; };
+  const cardRateFor = (n) => { const c = cardCfg(); const r = c.rates[n]; return r === "" || r == null ? null : Math.round((c.sale + num(r)) * 100) / 100; };
+  const newPay = (m, n) => { if (m !== "cartao") return { m }; const r = cardRateFor(n || 1); return { m, n: n || 1, rate: r == null ? "" : r, days: cardCfg().days }; };
+  const payFinal = (pay, paid, at) => {
+    if (!pay || !pay.m) return undefined;
+    if (pay.m !== "cartao") return { m: pay.m, ...(paid ? { at: pay.at || at } : {}) };
+    return { m: "cartao", n: num(pay.n) || 1, rate: pay.rate === "" ? "" : num(pay.rate), days: pay.days == null || pay.days === "" ? cardCfg().days : num(pay.days), ...(paid ? { at: pay.at || at } : {}) };
+  };
+  const isCard = (o) => !!(o && o.pay && o.pay.m === "cartao");
+  const cardFee = (o) => (isCard(o) && o.paid ? Math.round(num(o.price) * num(o.pay.rate)) / 100 : 0);
+  const cardNet = (o) => num(o.price) - cardFee(o);
+  const cardDue = (o) => addDays((o.pay && o.pay.at) || o.date || todayISO(), o.pay && o.pay.days != null && o.pay.days !== "" ? num(o.pay.days) : cardCfg().days);
+  const cardWaiting = (o) => isCard(o) && !!o.paid && cardDue(o) > todayISO();
+  const payLabel = (pay) => (!pay || !pay.m ? "" : pay.m === "cartao" ? `cartão ${num(pay.n) || 1}x` : pay.m === "pix" ? "PIX" : "dinheiro");
+  const cardWaitList = data.orders.filter((o) => isSale(o) && cardWaiting(o)).sort((a, b) => (cardDue(a) < cardDue(b) ? -1 : 1));
+  const cardWaitTotal = cardWaitList.reduce((s, o) => s + cardNet(o), 0);
+  /* caixinha da forma de pagamento (função, não componente — usada em várias janelas) */
+  const payBox = (pay, setPay, price, at) => {
+    const pp = pay || {};
+    const c = cardCfg();
+    const card = pp.m === "cartao";
+    const n = num(pp.n) || 1;
+    const rate = pp.rate === "" || pp.rate == null ? null : num(pp.rate);
+    const fee = card && rate != null ? Math.round(num(price) * rate) / 100 : 0;
+    const days = pp.days == null || pp.days === "" ? c.days : num(pp.days);
+    const due = addDays(pp.at || at || todayISO(), days);
+    const def = cardRateFor(n);
+    const split = card && rate != null && def != null && Math.abs(def - rate) < 0.001 && c.sale > 0;
+    const feeSale = split ? Math.round(num(price) * c.sale) / 100 : 0;
+    return (
+      <div className="pay-box">
+        <L>Forma de pagamento</L>
+        <div className="pay-ms">{PAY_M.map(([k, lb]) => <button type="button" key={k} data-m={k} className={"pay-m" + (pp.m === k ? " on" : "")} onClick={() => setPay(pp.m === k ? null : newPay(k, n))}>{lb}</button>)}</div>
+        {card && <React.Fragment>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, marginTop: 10 }}>
+            <div><L>Parcelas</L><Sel className="pay-n" value={n} onChange={(e) => { const nn = +e.target.value; const r = cardRateFor(nn); setPay({ ...pp, n: nn, rate: r == null ? "" : r }); }}>
+              {Array.from({ length: 12 }).map((_, i) => { const r = cardRateFor(i + 1); return <option key={i} value={i + 1}>{`${i + 1}x${r == null ? "" : " · " + fmtN(r, 2) + "%"}`}</option>; })}
+            </Sel></div>
+            <div><L>Taxa total (%)</L><In className="pay-rate" type="number" step="0.01" value={pp.rate == null ? "" : pp.rate} placeholder="digite" onChange={(e) => setPay({ ...pp, rate: e.target.value === "" ? "" : e.target.value })} /></div>
+          </div>
+          <div className="pay-hint">{c.name}{def != null && c.sale > 0 ? ` · ${fmtN(c.sale, 2)}% da venda + ${fmtN(def - c.sale, 2)}% do ${n}x` : ""} · a taxa é sua: o cliente paga o preço normal.</div>
+          {rate == null && <div className="pay-warn">Sem taxa cadastrada para {n}x — digite a taxa aqui ou cadastre em Configurações → Pagamentos.</div>}
+          {num(price) > 0 && <div className="pay-sum">
+            Cliente paga <b>{n}x de {fmt(num(price) / n)} = {fmt(num(price))}</b><br />
+            {split ? <React.Fragment>Taxa da venda ({fmtN(c.sale, 2)}%): <span className="fee">− {fmt(feeSale)}</span><br />Parcelamento {n}x ({fmtN(rate - c.sale, 2)}%): <span className="fee">− {fmt(fee - feeSale)}</span><br /></React.Fragment>
+              : <React.Fragment>Taxa ({fmtN(rate || 0, 2)}%): <span className="fee">− {fmt(fee)}</span><br /></React.Fragment>}
+            Você recebe <b className="pay-net">{fmt(num(price) - fee)}</b> em <b>{fmtDate(due).slice(0, 5)}</b> <span style={{ color: "var(--t4)" }}>({days} dias)</span>
+          </div>}
+        </React.Fragment>}
+      </div>
+    );
+  };
   const backlogHours = pendingOrdersList.filter((o) => !o.fromStock)
     .reduce((s, o) => s + (projMap[o.projectId] ? projWallHours(projMap[o.projectId], o.partPrinters) : 0) * num(o.qty), 0);
   const monthFixedTotal = (data.fixedCosts || []).reduce((s, c) => s + num(c.value), 0);
@@ -3704,7 +3780,8 @@ function App() {
     const months = a <= b ? monthsIn(a, b) : 0;
     const fixed = monthFixedTotal * months;
     const desg = (data.expenses.filter(isEq).reduce((s, e) => s + num(e.value), 0) / 36) * months;
-    return { rev, cpv, op, fixed, desg, profit: rev - cpv - op - fixed - desg, months };
+    const card = sales.reduce((s, o) => s + cardFee(o), 0);
+    return { rev, cpv, op, fixed, desg, card, profit: rev - cpv - op - fixed - desg - card, months };
   };
   const openQuotes = (data.quotes || []).filter((q) => q.status === "Pendente");
 
@@ -4185,6 +4262,7 @@ function App() {
           id: uid(), projectId: form.projectId, projectName: p.name, clientId: form.clientId || "", qty: q,
           date: form.date, dueDate: "", price: gift ? "" : price, cost: cost.toFixed(2),
           status: "Entregue", printerId: "", paid: gift ? false : !!form.paid, processed: true, fromStock: true,
+          ...(!gift && form.pay ? { pay: payFinal(form.pay, !!form.paid, form.date) } : {}),
           dest: gift ? "brinde" : "venda", ts: nowStamp(),
           ...(gift ? { giftNote: (form.giftNote || "").trim() } : {}),
         }],
@@ -4216,7 +4294,7 @@ function App() {
     const days = Math.max(1, Math.ceil(h / perDay) + 1);
     return { days, date: addDays(todayISO(), days), hours: h };
   };
-  const setQuoteStatus = (quote, status) => {
+  const setQuoteStatus = (quote, status, pay) => {
     if (status === "Aprovado" && quote.status !== "Aprovado") {
       setData((d) => {
         let products = d.products;
@@ -4227,7 +4305,7 @@ function App() {
           const mk = (qty, fromStock) => ({
             id: uid(), projectId: it.projectId, clientId: quote.clientId || "", qty,
             date: todayISO(), dueDate: fromStock ? todayISO() : (quote.deadline || ""), price: (qty * unitPrice).toFixed(2),
-            cost: (orderUnitCost(p, it.filChoices) * qty).toFixed(2), status: fromStock ? "Concluído" : "Aprovado", printerId: "", paid: false,
+            cost: (orderUnitCost(p, it.filChoices) * qty).toFixed(2), status: fromStock ? "Concluído" : "Aprovado", printerId: "", paid: !!pay, ...(pay ? { pay: { ...pay } } : {}),
             processed: fromStock, fromStock, dest: "venda", quoteCode: quote.code, ts: fromStock ? nowStamp() : undefined,
             ...(it.filChoices && Object.keys(it.filChoices).length ? { filChoices: { ...it.filChoices } } : {}),
           });
@@ -4476,7 +4554,7 @@ function App() {
       /* mês atual: custos fixos do mês inteiro, igual ao Financeiro → Resultado */
       const fullMonth = from === thisMonth + "-01" && to === today;
       const rp = realProfit(from, fullMonth ? `${thisMonth}-${String(new Date(+thisMonth.slice(0, 4), +thisMonth.slice(5, 7), 0).getDate()).padStart(2, "0")}` : to);
-      const exp = rp.op + rp.fixed + rp.desg;
+      const exp = rp.op + rp.fixed + rp.desg + rp.card;
       const profit = rp.profit;
       return { sales, produced, rev, cost, exp, profit, margin: rev > 0 ? (profit / rev) * 100 : null, ticket: sales.length ? rev / sales.length : 0,
         pieces: produced.reduce((s, o) => s + num(o.qty), 0), hours: produced.reduce((s, o) => s + num(projMap[o.projectId] ? projMap[o.projectId].hours : 0) * num(o.qty), 0) };
@@ -6028,6 +6106,7 @@ function App() {
           </div>
           )}
         </Row>
+        {!gift && payBox(f.pay, (v) => setF({ ...f, pay: v }), f.price, f.date)}
         {p && resv > 0 && <div style={{ font: "600 12px Inter,sans-serif", color: "var(--t86)", marginBottom: 10 }}>{fmtN(resv)} un deste produto estão reservadas em orçamento pendente — disponível para venda: {fmtN(max)} un.</div>}
         {p && num(f.qty) > max && <div style={{ font: "600 12px Inter,sans-serif", color: "var(--t251)", marginBottom: 10 }}>Quantidade maior que o disponível ({fmtN(max)} un).</div>}
         <div style={{ font: "400 12px Inter,sans-serif", color: "var(--t4)", marginBottom: 12 }}>
@@ -6658,7 +6737,7 @@ function App() {
           <td className="neo-opaid">
             {vendaveis.length === 0 ? <span className="mut">—</span> : (
               <Switch on={todosPagos} mixed={algunsPagos && !todosPagos} title={todosPagos ? "Kit pago — clique para desmarcar" : "Marcar o kit inteiro como pago"}
-                onChange={(v) => { setData((d) => ({ ...d, orders: d.orders.map((x) => x.quoteCode === kit && isSale(x) ? { ...x, paid: v } : x) })); notify(v ? "Kit marcado como pago" : "Kit marcado como não pago"); }} />
+                onChange={(v) => { if (v) { setModal({ type: "pay", ids: data.orders.filter((x) => x.quoteCode === kit && isSale(x) && !x.paid).map((x) => x.id) }); return; } setData((d) => ({ ...d, orders: d.orders.map((x) => x.quoteCode === kit && isSale(x) ? { ...x, paid: v } : x) })); notify("Kit marcado como não pago"); }} />
             )}
           </td>
           <td>{statusSel(statusComum, (e) => { const v = e.target.value; if (!v) return; orders.forEach((o) => { if (o.status !== v) setOrderStatus(o, v); }); }, !statusComum ? <option value="">misto ({sts.length})</option> : null)}</td>
@@ -6844,7 +6923,7 @@ function App() {
           <td className="neo-on">{fmtN(o.qty)}</td>
           <td className="neo-ov2">{noSale ? <span className="mut">—</span> : fmt(o.price)}</td>
           <td className="neo-oc">{fmt(o.cost)}{!noSale && !dentroDoKit && profitLine(num(o.price), num(o.cost))}</td>
-          <td className="neo-opaid">{noSale ? <span className="mut">—</span> : <Switch on={!!o.paid} title={o.paid ? "Pago — clique para desmarcar" : "Marcar como pago"} onChange={(v) => saveItem("orders", { ...o, paid: v })} />}</td>
+          <td className="neo-opaid">{noSale ? <span className="mut">—</span> : <Switch on={!!o.paid} title={o.paid ? "Pago — clique para desmarcar" : "Marcar como pago"} onChange={(v) => (v ? setModal({ type: "pay", ids: [o.id] }) : saveItem("orders", { ...o, paid: v }))} />}</td>
           <td>{statusSel(o.status, (e) => setOrderStatus(o, e.target.value))}</td>
           <td>
             <div className="neo-oico">
@@ -6993,6 +7072,7 @@ function App() {
             </div>
           ) : <div />}
         </Row>
+        {!noSale && payBox(f.pay, (v) => setF({ ...f, pay: v }), f.price, item ? todayISO() : f.date)}
         {p && !f.fromStock && (() => {
           const slots = projSlots(p);
           if (!slots.length) return null;
@@ -7056,7 +7136,7 @@ function App() {
               const q = Math.max(0, num(f.qty)), take = Math.min(q, availableQty(p.id)), rest = q - take;
               if (take > 0) {
                 const unitP = q > 0 ? num(f.price) / q : 0, unitC = orderUnitCost(p, f.filChoices);
-                const base = { ...f, projectName: p.name, clientId: f.clientId, groupId: rest > 0 ? uid() : undefined };
+                const base = { ...f, pay: payFinal(f.pay, f.paid, f.date), projectName: p.name, clientId: f.clientId, groupId: rest > 0 ? uid() : undefined };
                 delete base.useStock;
                 const stk = { ...base, id: uid(), qty: take, price: f.price === "" ? "" : (unitP * take).toFixed(2), cost: (unitC * take).toFixed(2), status: "Concluído", dueDate: f.dueDate || todayISO(), printerId: "", partPrinters: {}, processed: true, fromStock: true, ts: nowStamp() };
                 const prod = rest > 0 ? { ...base, qty: rest, price: f.price === "" ? "" : (num(f.price) - unitP * take).toFixed(2), cost: (unitC * rest).toFixed(2), processed: false } : null;
@@ -7067,7 +7147,7 @@ function App() {
                 return;
               }
             }
-            const rec = { ...f, useStock: undefined, cost: (autoCost ? (num(autoCost) + failCostOf(f)).toFixed(2) : "") || f.cost, price: noSale ? "" : f.price, clientId: isStk ? "" : f.clientId, paid: noSale ? false : f.paid, projectName: (projMap[f.projectId] || {}).name || f.projectName || "" };
+            const rec = { ...f, useStock: undefined, cost: (autoCost ? (num(autoCost) + failCostOf(f)).toFixed(2) : "") || f.cost, price: noSale ? "" : f.price, clientId: isStk ? "" : f.clientId, paid: noSale ? false : f.paid, pay: noSale ? undefined : payFinal(f.pay, f.paid, isNew ? f.date : todayISO()), projectName: (projMap[f.projectId] || {}).name || f.projectName || "" };
             saveItem("orders", rec);
             if (["Concluído", "Entregue"].includes(rec.status) && !rec.processed) {
               setOrderStatus(rec, rec.status);
@@ -7174,6 +7254,42 @@ function App() {
       </Modal>
     );
   }
+  /* v5.9: Recebi / Aprovar orçamento — pergunta como o cliente pagou */
+  function PayModal() {
+    const approve = modal.mode === "approve";
+    const q = approve ? (data.quotes || []).find((x) => x.id === modal.quoteId) : null;
+    const os = approve ? [] : (modal.ids || []).map((id) => data.orders.find((x) => x.id === id)).filter(Boolean);
+    const first = os[0];
+    const [pay, setPay] = useState(() => (first && first.pay && first.pay.m ? newPay(first.pay.m, first.pay.n) : approve ? null : { m: "pix" }));
+    if (approve ? !q : !os.length) return <Modal title="Pagamento" onClose={() => setModal(null)}><div style={{ color: "var(--t243)" }}>Nada para registrar.</div></Modal>;
+    const cli = cliMap[approve ? q.clientId : first.clientId];
+    const total = approve ? quoteTotal(q) : os.reduce((s, o) => s + num(o.price), 0);
+    const ok = approve || (pay && pay.m);
+    const confirm = () => {
+      const today = todayISO();
+      const fin = pay && pay.m ? payFinal(pay, true, today) : null;
+      if (approve) { setQuoteStatus(q, "Aprovado", fin); setModal(null); if (fin && fin.m === "cartao") notify(`Orçamento aprovado · cartão ${fin.n}x — cai na conta em ${fmtDate(addDays(today, fin.days)).slice(0, 5)}`); return; }
+      const ids = new Set(os.map((o) => o.id));
+      logAs(`Recebeu pagamento (${payLabel(fin)}): ${os.length === 1 ? `${projName(first)} × ${fmtN(first.qty)}` : `${os.length} vendas`} · ${fmt(total)}${cli ? ` · ${cli.name}` : ""}`);
+      setData((d) => ({ ...d, orders: d.orders.map((o) => (ids.has(o.id) ? { ...o, paid: true, pay: fin } : o)) }));
+      setModal(null);
+      notify(fin.m === "cartao" ? `Cartão ${fin.n}x registrado — ${fmt(os.reduce((s, o) => s + num(o.price) - Math.round(num(o.price) * num(fin.rate)) / 100, 0))} cai na conta em ${fmtDate(addDays(today, fin.days)).slice(0, 5)}` : `Recebimento de ${fmt(total)} confirmado ✓`);
+    };
+    return (
+      <Modal title={approve ? `Aprovar orçamento ${q.code || ""}` : `Recebimento${cli ? " — " + cli.name : ""}`} code={approve ? "ORÇAMENTOS" : "FINANCEIRO"} onClose={() => setModal(null)}>
+        <div style={{ font: "400 13px Inter,sans-serif", color: "var(--t243)", marginBottom: 12 }}>
+          {approve ? <React.Fragment>Aprovar e criar os pedidos ({fmt(total)})? Se o cliente <b>já pagou</b>, escolha como. Se ainda não pagou, deixe sem escolher — você registra depois no <b>Recebi</b>.</React.Fragment>
+            : <React.Fragment>Como {cli ? cli.name.split(" ")[0] : "o cliente"} pagou? · {os.length === 1 ? `${projName(first)} × ${fmtN(first.qty)}` : `${os.length} vendas`} · <b>{fmt(total)}</b></React.Fragment>}
+        </div>
+        {payBox(pay, setPay, total, todayISO())}
+        {pay && pay.m && pay.m !== "cartao" && !approve && <div className="pay-hint" style={{ marginTop: -6, marginBottom: 12 }}>PIX ou dinheiro = recebido hoje, como já era.</div>}
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+          <Btn kind="ghost" onClick={() => setModal(null)}>Cancelar</Btn>
+          <Btn className="pay-ok" disabled={!ok} kind="orange" onClick={confirm}><CheckCircle2 size={15} />{approve ? (pay && pay.m ? "Aprovar · já pagou" : "Aprovar") : "Confirmar"}</Btn>
+        </div>
+      </Modal>
+    );
+  }
   function QuickDoneModal() {
     const o = data.orders.find((x) => x.id === modal.orderId);
     const pj = o ? printingJob(modal.printerId) : null;
@@ -7273,7 +7389,7 @@ function App() {
       setData((d) => ({ ...d, ...(quote ? { quotes: [...(d.quotes || []), quote] } : {}), orders: [...d.orders, {
         id: uid(), projectId: "", projectName: f.name.trim(), clientId: f.clientId || "", qty: q,
         date: f.date, dueDate: f.dueDate || "", price: receita > 0 ? receita.toFixed(2) : "", cost: custoTotal.toFixed(2),
-        status: "Aprovado", quickHours: horasPeca * q, printerId: emPartes ? "" : f.printerId, paid: receita > 0 ? !!f.paid : false,
+        status: "Aprovado", quickHours: horasPeca * q, printerId: emPartes ? "" : f.printerId, paid: receita > 0 ? !!f.paid : false, pay: receita > 0 ? payFinal(f.pay, !!f.paid, f.date) : undefined,
         processed: false, fromStock: true, dest: receita > 0 ? "venda" : "avulso",
         note: f.note, quick: true, quickQ: true,
         ...(emPartes ? { quickParts: f.parts.map((pt) => ({ name: pt.name, printerId: pt.printerId, hours: num(pt.hours) * q, fils: (pt.fils || []).filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId, grams: num(l.grams) * q })) })) } : {}),
@@ -7372,6 +7488,7 @@ function App() {
               <label htmlFor="qpaid" style={{ font: "500 13px Inter,sans-serif", color: receita > 0 ? "var(--t6)" : "var(--t4)", cursor: "pointer" }}>Pagamento recebido</label>
             </div>
           </Row>
+          {receita > 0 && payBox(f.pay, (v) => setF({ ...f, pay: v }), receita, f.date)}
         </div>
         {faltando.length > 0 && (
           <div style={{ font: "400 12.5px Inter,sans-serif", color: "var(--t86)", background: "var(--t238)", borderRadius: 9, padding: "8px 12px", marginBottom: 12 }}>
@@ -8656,7 +8773,7 @@ function App() {
             <div className="neo-stats">
               <div onClick={() => setTab("pen")}>EM PRODUÇÃO<b>{fmtN(inProd)} pedido{inProd === 1 ? "" : "s"}</b></div>
               <div onClick={() => setTab("pen")}>NA FILA<b>{fmtN(queueH, 1)} h</b><small>{queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia"}</small></div>
-              <div className="o" onClick={() => setTab("pen")}>A RECEBER<b>{fmt(toReceive)}</b></div>
+              <div className="o" onClick={() => setTab("pen")}>A RECEBER<b>{fmt(toReceive)}</b>{cardWaitTotal > 0 && <small className="cc-card">💳 + {fmt(cardWaitTotal)} no cartão</small>}</div>
               <div onClick={() => setTab("fin")}>FATURADO NO MÊS<b>{fmt(monthRevenue)}</b></div>
             </div>
           </div>
@@ -8984,10 +9101,7 @@ function App() {
     const aging = [0, 0, 0];
     unpaidSales.forEach((o) => { const a = daysSince(o.date); aging[a <= 7 ? 0 : a <= 30 ? 1 : 2] += num(o.price); });
     const receiveAll = (g) => {
-      logAs(`Recebeu ${fmt(g.total)} de ${g.c ? g.c.name : "venda sem cliente"} (${g.list.length} venda${g.list.length > 1 ? "s" : ""})`);
-      const ids = new Set(g.list.map((o) => o.id));
-      setData((d) => ({ ...d, orders: d.orders.map((o) => (ids.has(o.id) ? { ...o, paid: true } : o)) }));
-      notify(`Recebimento de ${fmt(g.total)} confirmado`);
+      setModal({ type: "pay", ids: g.list.map((o) => o.id) });
     };
     const filters = [["todos", "Todos", all.length], ["atrasados", "⚠ Atrasados", lateN], ["semana", "Esta semana", weekN], ["sempr", "Sem impressora", noPrN]];
 
@@ -9189,7 +9303,7 @@ function App() {
                         <div key={o.id} className="ar-line">
                           <span>{projName(o)} × {fmtN(o.qty)} · {fmtDate(o.date).slice(0, 5)}</span>
                           <b>{fmt(o.price)}</b>
-                          <button className="neo-ok" title="Recebi esta venda" onClick={() => { saveItem("orders", { ...o, paid: true }); notify("Recebimento confirmado"); }}>✓</button>
+                          <button className="neo-ok" title="Recebi esta venda" onClick={() => setModal({ type: "pay", ids: [o.id] })}>✓</button>
                         </div>
                       ))}
                     </div>
@@ -9540,7 +9654,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
                     <div className="neo-qtot">{fmt(quoteTotal(q))}{disc > 0 && <small>−{fmt(disc)} desc.</small>}</div>
                     <div><span className="neo-qpill" style={{ color: Q_TONE[st] }}>{st}</span>{valBox(q, st)}</div>
                     <div className="neo-oacts" onClick={(e) => e.stopPropagation()}>
-                      {st === "Pendente" && <button className="neo-bp q-approve" title="Aprovar e criar os pedidos" onClick={async () => { if (await askConfirm("Aprovar este orçamento e criar os pedidos correspondentes?")) setQuoteStatus(q, "Aprovado"); }}><CheckCircle2 size={13} />Aprovar</button>}
+                      {st === "Pendente" && <button className="neo-bp q-approve" title="Aprovar e criar os pedidos" onClick={() => setModal({ type: "pay", mode: "approve", quoteId: q.id })}><CheckCircle2 size={13} />Aprovar</button>}
                       {st === "Expirado" && <button className="neo-bg2 q-renew" title={`Reabrir com validade de ${num(data.settings.quoteValidityDays) || 7} dias`} onClick={() => renew(q)}>↻ Renovar</button>}
                       {st === "Aprovado" && <button className="neo-bg2" onClick={() => setTab(nOrders.some((o) => !isDone(o)) ? "pen" : "ped")}>Ver pedido →</button>}
                       <button className="neo-bg2 ic" title="Gerar PDF" onClick={() => { quoteEvent(q, "pdf"); setModal({ type: "printQuote", quote: q }); }}><PrintIc size={14} /></button>
@@ -9733,7 +9847,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   }
 
   /* =============================== FINANCEIRO ============================== */
-  const FIN_SRC = { sale: { l: "VENDA", c: "#3FD1CE", ic: "↑" }, recv: { l: "A RECEBER", c: "#FFAA5C", ic: "↑" }, exp: { l: "GASTO", c: "#8FA0AC", ic: "↓" }, fix: { l: "FIXO", c: "#FFD166", ic: "🗓" }, man: { l: "AVULSO", c: "#A88AF0", ic: "✍" } };
+  const FIN_SRC = { card: { l: "CARTÃO", c: "#6FA0EA", ic: "💳" }, sale: { l: "VENDA", c: "#3FD1CE", ic: "↑" }, recv: { l: "A RECEBER", c: "#FFAA5C", ic: "↑" }, exp: { l: "GASTO", c: "#8FA0AC", ic: "↓" }, fix: { l: "FIXO", c: "#FFD166", ic: "🗓" }, man: { l: "AVULSO", c: "#A88AF0", ic: "✍" } };
   const monthDays = (mk) => new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
   const fixDue = (c, mk) => `${mk}-${String(Math.min(monthDays(mk), num(c.day) || 1)).padStart(2, "0")}`;
   const fixPaid = (c, mk) => (c.paidMonths || []).includes(mk);
@@ -9750,8 +9864,16 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   };
   const monthStatement = (mk) => {
     const rows = [];
-    salesOrders.filter((o) => monthKey(o.date) === mk).forEach((o) => {
+    salesOrders.forEach((o) => {
       const c = cliMap[o.clientId];
+      /* v5.9: cartão via link entra no dia em que cai na conta, já sem a taxa */
+      if (isCard(o) && o.paid) {
+        const due = cardDue(o);
+        if (monthKey(due) !== mk) return;
+        rows.push({ date: due, kind: "in", desc: `Cartão: ${projName(o)} × ${fmtN(o.qty)} · ${num(o.pay.n) || 1}x`, value: cardNet(o), cat: "Vendas", src: "card", title: `${projName(o)} × ${fmtN(o.qty)}${c ? " · " + c.name : ""} · ${num(o.pay.n) || 1}x`, sub: `bruto ${fmt(num(o.price))} · taxa − ${fmt(cardFee(o))} · venda ${fmtDate(o.date).slice(0, 5)}${due > todayISO() ? " · previsto" : ""}` });
+        return;
+      }
+      if (monthKey(o.date) !== mk) return;
       rows.push({ date: o.date, kind: "in", desc: `Venda: ${projName(o)} × ${fmtN(o.qty)}${o.paid ? "" : " (a receber)"}`, value: num(o.price), cat: "Vendas", src: o.paid ? "sale" : "recv", sub: c ? c.name : "Venda sem cliente" });
     });
     data.expenses.filter((e) => monthKey(e.date) === mk).forEach((e) => {
@@ -9895,7 +10017,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
             </Reveal>
             <div className="neo-penbar">
               <div className="neo-fchips">
-                {[["all", "Tudo"], ["sale", "🛒 Vendas"], ["exp", "🧾 Gastos"], ["fix", "🗓 Fixos"], ["man", "✍ Avulsos"], ["in", "↑ só entradas"], ["out", "↓ só saídas"]].map(([k, l]) => <button key={k} className={"neo-fchip fin-src" + (src === k ? " on" : "")} data-s={k} onClick={() => setSrc(k)}>{l}{k === "in" || k === "out" ? "" : ` ${k === "all" ? st.rows.length : srcCount(k)}`}</button>)}
+                {[["all", "Tudo"], ["sale", "🛒 Vendas"], ["card", "💳 Cartão"], ["exp", "🧾 Gastos"], ["fix", "🗓 Fixos"], ["man", "✍ Avulsos"], ["in", "↑ só entradas"], ["out", "↓ só saídas"]].map(([k, l]) => <button key={k} className={"neo-fchip fin-src" + (src === k ? " on" : "")} data-s={k} onClick={() => setSrc(k)}>{l}{k === "in" || k === "out" ? "" : ` ${k === "all" ? st.rows.length : srcCount(k)}`}</button>)}
               </div>
               <div className="neo-search"><SearchIc size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Descrição…" />{q && <button onClick={() => setQ("")}>×</button>}</div>
             </div>
@@ -9909,7 +10031,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
                       <div className="neo-expday">{new Date(g.d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", weekday: "short" }).replace(".", "").toUpperCase()}<span style={{ color: ds >= 0 ? "var(--t7)" : "var(--t102)" }}>{sCode(ds)}</span></div>
                       {g.items.map((r, i) => {
                         const S = FIN_SRC[r.src] || FIN_SRC.man;
-                        const icCol = r.src === "sale" || r.src === "recv" ? "#3FD1CE" : r.src === "exp" ? "#FF6B6B" : S.c;
+                        const icCol = r.src === "card" ? "#6FA0EA" : r.src === "sale" || r.src === "recv" ? "#3FD1CE" : r.src === "exp" ? "#FF6B6B" : S.c;
                         const id = r.manual ? r.manual.id : `${g.d}-${i}`;
                         return (
                           <div key={id} className="neo-finrow" data-src={r.src} style={menu === id ? { zIndex: 30, position: "relative" } : undefined}>
@@ -9975,15 +10097,16 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
           const equipTotal = data.expenses.filter(isEquip).reduce((s, e) => s + num(e.value), 0);
           const desgaste = equipTotal / 36;
           const gastosOp = data.expenses.filter((e) => monthKey(e.date) === mk && !isEquip(e) && !STOCK_CATS.includes(e.category || e.cat)).reduce((s, e) => s + num(e.value), 0);
-          const lucro = receita - cpv - monthFixedTotal - gastosOp - desgaste;
+          const taxasCartao = mSales.reduce((s, o) => s + cardFee(o), 0);
+          const lucro = receita - cpv - monthFixedTotal - gastosOp - desgaste - taxasCartao;
           const margem = receita > 0 ? lucro / receita : 0;
-          const margContrib = receita > 0 ? 1 - cpv / receita : 0;
+          const margContrib = receita > 0 ? 1 - (cpv + taxasCartao) / receita : 0;
           const custoMes = monthFixedTotal + gastosOp + desgaste;
           const be = margContrib > 0 ? custoMes / margContrib : 0;
           const ticket = pecas > 0 ? receita / pecas : 0;
           let beDay = null; if (be > 0) { let acc = 0; for (let d = 1; d <= nDays; d++) { const dk = `${mk}-${String(d).padStart(2, "0")}`; acc += mSales.filter((o) => o.date === dk).reduce((s, o) => s + num(o.price), 0); if (acc >= be) { beDay = d; break; } } }
           // patrimônio
-          const caixa = data.orders.filter((o) => isDone(o) && isSale(o) && o.paid).reduce((s, o) => s + num(o.price), 0) - data.expenses.reduce((s, e) => s + num(e.value), 0) + (data.cashflow || []).reduce((s, e) => s + (e.kind === "in" ? 1 : -1) * num(e.value), 0);
+          const caixa = data.orders.filter((o) => isDone(o) && isSale(o) && o.paid && !cardWaiting(o)).reduce((s, o) => s + num(o.price) - cardFee(o), 0) - data.expenses.reduce((s, e) => s + num(e.value), 0) + (data.cashflow || []).reduce((s, e) => s + (e.kind === "in" ? 1 : -1) * num(e.value), 0);
           const estFil = data.filaments.reduce((s, f) => s + (num(f.stockG) / 1000) * ((num(f.price) / Math.max(1, num(f.qtyG))) * 1000), 0);
           const estProd = data.products.reduce((s, p) => { const pr = projMap[p.projectId]; return s + num(p.qty) * (pr ? num(pr.cost) : 0); }, 0);
           const firstEquip = data.expenses.filter(isEquip).map((e) => e.date).sort()[0];
@@ -9992,7 +10115,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
           const equipLiq = equipTotal - Math.min(equipTotal, desgaste * monthsSince);
           const patr = caixa + estFil + estProd + equipLiq;
           // cascata
-          const steps = [["Vendas", receita, "in"], ["Custo das peças", cpv, "out"], ["Custos fixos", monthFixedTotal, "out"], ["Gastos operac.", gastosOp, "out"], ["Desgaste", desgaste, "out"]];
+          const steps = [["Vendas", receita, "in"], ["Custo das peças", cpv, "out"], ["Custos fixos", monthFixedTotal, "out"], ["Gastos operac.", gastosOp, "out"], ["Desgaste", desgaste, "out"], ...(taxasCartao > 0 ? [["Taxas cartão", taxasCartao, "out"]] : [])];
           let top = 0; const wf = steps.map(([l, v, k]) => { const hi = k === "in" ? v : top; const lo = k === "in" ? 0 : top - v; top = k === "in" ? v : top - v; return { l, v, k, lo, hi }; });
           wf.push({ l: "Lucro real", v: lucro, k: lucro >= 0 ? "res" : "neg", lo: Math.min(0, lucro), hi: Math.max(0, lucro) });
           const wMin = Math.min(0, ...wf.map((x) => x.lo)); const wMax = Math.max(1, receita); const wSpan = wMax - wMin;
@@ -10060,12 +10183,24 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
                     <div className="neo-oacts">
                       <button className="neo-bg2" title="Imagem com QR e chave PIX" onClick={() => openPix(`Venda ${fmtDate(o.date)} · ${projName(o)}`, o.clientId)}>PIX</button>
                       {c && c.phone && <button className="neo-bg2 wa fin-wa" title="Cobrar no WhatsApp" onClick={() => waOpen(c.phone, cobrarMsg(c, [o]))}><WhatsIc size={13} />Cobrar</button>}
-                      <button className="neo-bp fin-recv" onClick={() => { logAs(`Recebeu pagamento: ${projName(o)} × ${fmtN(o.qty)}${c ? ` · ${c.name}` : ""}`); saveItem("orders", { ...o, paid: true }); notify("Recebimento registrado ✓"); }}><CheckCircle2 size={13} />Recebi</button>
+                      <button className="neo-bp fin-recv" onClick={() => setModal({ type: "pay", ids: [o.id] })}><CheckCircle2 size={13} />Recebi</button>
                     </div>
                   </div>
                 </div>
               );
             })}
+          </div>
+        )}
+        {sub === "receber" && cardWaitList.length > 0 && (
+          <div className="neo-hud pay-wait">
+            <span className="neo-code" style={{ color: "#6FA0EA" }}>💳 CARTÃO A CAIR NA CONTA</span>
+            <div className="neo-finbig"><span><CountUp value={cardWaitTotal} format={fmt} /></span><small>{cardWaitList.length} venda(s) · já pagas pelo cliente, aguardando o {cardCfg().name} <InfoTip text="Vendas pagas no cartão via link. O dinheiro cai na conta alguns dias depois (já sem a taxa). No dia, a venda sai daqui sozinha e conta como recebida no Fluxo." /></small></div>
+            {cardWaitList.map((o) => { const c = cliMap[o.clientId]; const due = cardDue(o); const left = Math.round((new Date(due + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000); return (
+              <div key={o.id} className="pay-wrow" data-id={o.id}>
+                <div style={{ minWidth: 0 }}><b>{c ? c.name : "Venda sem cliente"}</b><small>{projName(o)} × {fmtN(o.qty)} · {num(o.pay.n) || 1}x · taxa {fmt(cardFee(o))}</small></div>
+                <div className="rt"><b>{fmt(cardNet(o))}</b><small>cai {fmtDate(due).slice(0, 5)} · {left === 1 ? "falta 1 dia" : `faltam ${left} dias`}</small></div>
+              </div>
+            ); })}
           </div>
         )}
 
@@ -10504,7 +10639,7 @@ SC,
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 18 }}>
             {kpi("Faturamento", fmt(rev), "#0E8C88")}
             {kpi("Custo de produção", fmt(pcost), "#D9650A")}
-            {kpi("Fixos, gastos e desgaste", fmt(rpR.fixed + rpR.op + rpR.desg), "#D33A3A")}
+            {kpi(rpR.card > 0 ? "Fixos, gastos, desgaste e taxas" : "Fixos, gastos e desgaste", fmt(rpR.fixed + rpR.op + rpR.desg + rpR.card), "#D33A3A")}
             {kpi("Lucro real", fmt(lucro), lucro >= 0 ? "#0E8C88" : "#D33A3A")}
             {kpi("Recebido", fmt(recebido), "#2F6FD0")}
             {kpi("Vendas concluídas", fmtN(sales.length), "#1A2A2C")}
@@ -11247,12 +11382,12 @@ SC,
   }
 
   const CFG_SECS = [
-    ["empresa", "🏢", "Empresa e PIX"], ["usuarios", "👥", "Usuários e acesso"], ["impressoras", "🖨", "Impressoras"], ["comando", "🎛", "Central de Comando"], ["aparencia", "🌗", "Aparência"], ["custos", "💲", "Custos e preços"],
+    ["empresa", "🏢", "Empresa e PIX"], ["pagamentos", "💳", "Pagamentos"], ["usuarios", "👥", "Usuários e acesso"], ["impressoras", "🖨", "Impressoras"], ["comando", "🎛", "Central de Comando"], ["aparencia", "🌗", "Aparência"], ["custos", "💲", "Custos e preços"],
     ["canais", "🛒", "Canais de venda"], ["alertas", "🔔", "Alertas e prazos"], ["listas", "🏷", "Listas"], ["backup", "💾", "Backup e dados"], ["perigo", "⚠", "Zona de perigo"], ["sobre", "ℹ", "Sobre"],
   ];
   const CFG_INDEX = [
     ["Nome da empresa", "empresa"], ["Slogan", "empresa"], ["CNPJ / CPF", "empresa"], ["WhatsApp / Telefone", "empresa"], ["E-mail", "empresa"], ["Instagram", "empresa"], ["Endereço", "empresa"], ["Cidade / UF", "empresa"],
-    ["PIX · chave, tipo, favorecido", "empresa"], ["Usuários e acesso · aprovar esposa, sócio, funcionário", "usuarios"], ["Impressoras · cadastrar, editar, manutenção", "impressoras"], ["Aparência · tema escuro ou claro", "aparencia"], ["Seu nome (saudação)", "comando", "ownerName"], ["Meta de faturamento do mês", "comando", "monthlyGoal"],
+    ["PIX · chave, tipo, favorecido", "empresa"], ["Cartão via link · maquininha (Mercado Pago)", "pagamentos", "cardName"], ["Cartão · dias para cair na conta", "pagamentos", "cardDays"], ["Cartão · taxa por venda", "pagamentos", "cardSaleFee"], ["Cartão · taxas do parcelamento 1x a 12x", "pagamentos", "cardRate1"], ["Usuários e acesso · aprovar esposa, sócio, funcionário", "usuarios"], ["Impressoras · cadastrar, editar, manutenção", "impressoras"], ["Aparência · tema escuro ou claro", "aparencia"], ["Seu nome (saudação)", "comando", "ownerName"], ["Meta de faturamento do mês", "comando", "monthlyGoal"],
     ["Valor do kWh (energia)", "custos", "kwhPrice"], ["Taxa de falha", "custos", "failureRate"], ["Valor da sua hora de trabalho", "custos", "laborRate"], ["Margem de lucro padrão", "custos", "defaultMargin"], ["Margem de manutenção", "custos", "maintMarginPct"], ["Vida útil padrão da impressora", "custos", "printerLifeH"],
     ["Margem revendedor (%)", "canais", "resaleMultiplier"], ["Margem consumidor final (%) · preço FINAL", "canais", "finalMultiplier"], ["Taxa Shopee", "canais", "shopeeFeePct"], ["Taxa Mercado Livre clássico", "canais", "mlClassicFeePct"], ["Taxa Mercado Livre premium", "canais", "mlPremiumFeePct"], ["Taxa TikTok Shop", "canais", "tiktokFeePct"],
     ["Alerta de estoque baixo (filamento)", "alertas", "lowStockG"], ["Manutenção a cada (h)", "alertas", "maintEveryH"], ["Horas de impressão por dia", "alertas", "prodHoursPerDay"], ["Validade padrão do orçamento", "alertas", "quoteValidityDays"],
@@ -11274,7 +11409,7 @@ SC,
     const s = ls;
     const set = (k) => (e) => setLs({ ...ls, [k]: e.target.value });
     const KSEC = {}; CFG_INDEX.forEach((x) => { if (x[2]) KSEC[x[2]] = x[1]; });
-    const commitS = (e) => { const changed = Object.keys(ls).some((k) => String(ls[k]) !== String(data.settings[k])); up({ settings: { ...data.settings, ...ls } }); if (changed) { const k = e && e.target && e.target.closest && e.target.closest("[data-k]"); markSaved(k ? KSEC[k.dataset.k] || "custos" : "comando"); } };
+    const commitS = (e) => { const changed = Object.keys(ls).some((k) => String(ls[k]) !== String(data.settings[k])); up({ settings: { ...data.settings, ...ls } }); if (changed) { const k = e && e.target && e.target.closest && e.target.closest("[data-k]"); markSaved(k ? KSEC[k.dataset.k] || (/^card/.test(k.dataset.k) ? "pagamentos" : "custos") : "comando"); } };
     const setList = (k, list) => { setLs({ ...ls, [k]: list }); up({ settings: { ...data.settings, ...ls, [k]: list } }); markSaved("listas"); };
     const F = ({ label, k, hint, step }) => (
       <div id={"cfg-f-" + k} data-k={k} className={"neo-cff" + (flash === "cfg-f-" + k ? " flash" : "")}>
@@ -11393,6 +11528,28 @@ SC,
               </div>
             );
           })()}
+            </div>
+            <div id="cfg-s-pagamentos" data-sec="pagamentos" className="neo-hud neo-cfsec">
+              {Head({ id: "pagamentos", title: "Cartão de crédito via link", desc: "Taxas e prazo do link de pagamento. O app preenche sozinho no pedido, ao aprovar orçamento e no Recebi — dá para mudar na hora da venda." })}
+              <Row>
+                <div id="cfg-f-cardName" data-k="cardName" className={"neo-cff" + (flash === "cfg-f-cardName" ? " flash" : "")}>
+                  <L>Maquininha / link</L>
+                  <In value={s.cardName || ""} onChange={set("cardName")} onBlur={commitS} placeholder="ex: Mercado Pago" />
+                </div>
+                {F({ label: "Cai na conta em (dias corridos)", k: "cardDays", step: "1", hint: "Contados a partir do dia em que o cliente pagou." })}
+              </Row>
+              <div style={{ maxWidth: 260 }}>{F({ label: "Taxa por venda (%)", k: "cardSaleFee", hint: "Cobrada em toda venda no cartão, somada à taxa do parcelamento." })}</div>
+              <div style={{ marginTop: 12 }}><L>+ Taxa do parcelamento (%)</L></div>
+              <div className="pay-cfgrid">
+                {Array.from({ length: 12 }).map((_, i) => { const k = "cardRate" + (i + 1); const v = s[k]; return (
+                  <div key={k} id={"cfg-f-" + k} data-k={k} className={"neo-cff" + (flash === "cfg-f-" + k ? " flash" : "")}>
+                    <small>{i + 1}x</small>
+                    <In type="number" step="0.01" value={v == null ? "" : v} placeholder="—" onChange={set(k)} onBlur={commitS} />
+                    {v !== "" && v != null && <em>total {fmtN(num(s.cardSaleFee) + num(v), 2)}%</em>}
+                  </div>
+                ); })}
+              </div>
+              <div className="hint" style={{ font: "400 11.5px Inter,sans-serif", color: "var(--t4)" }}>Vazio = você digita a taxa na hora da venda. {s.cardRate3 !== "" && s.cardRate3 != null ? `Exemplo: venda de R$ 100,00 em 3x → você recebe ${fmt(100 - (num(s.cardSaleFee) + num(s.cardRate3)))} em ${num(s.cardDays) || 7} dias.` : ""}</div>
             </div>
             {isAdm && <div id="cfg-s-usuarios" data-sec="usuarios" className="neo-hud neo-cfsec"><UsersAdminPanel /></div>}
             <div id="cfg-s-impressoras" data-sec="impressoras" className="neo-hud neo-cfsec"><Printers /></div>
@@ -11661,6 +11818,7 @@ SC,
   QuickPrintModal = stableComponent("QuickPrintModal", QuickPrintModal);
   QuickDoneModal = stableComponent("QuickDoneModal", QuickDoneModal);
   FailModal = stableComponent("FailModal", FailModal);
+  PayModal = stableComponent("PayModal", PayModal);
   QuickRegModal = stableComponent("QuickRegModal", QuickRegModal);
   CalibrationModal = stableComponent("CalibrationModal", CalibrationModal);
   Clients = stableComponent("Clients", Clients);
@@ -11835,6 +11993,7 @@ SC,
       {modal && modal.type === "quick" && <QuickPrintModal key={modalKey} />}
       {modal && modal.type === "quickDone" && <QuickDoneModal key={modalKey} />}
       {modal && modal.type === "fail" && <FailModal key={modalKey} />}
+      {modal && modal.type === "pay" && <PayModal key={modalKey} />}
       {modal && modal.type === "quickReg" && <QuickRegModal key={modalKey} />}
       {modal && modal.type === "client" && <ClientModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "clientDetail" && <ClientDetailModal key={modalKey} item={modal.item} />}

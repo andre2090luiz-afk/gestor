@@ -1123,6 +1123,25 @@
   html[data-theme=light] .neo-k.clk:hover{box-shadow:0 10px 24px rgba(20,40,42,.08);border-color:rgba(14,140,138,.4);}
   html[data-theme=light] ::-webkit-scrollbar-thumb{background:rgba(14,120,118,.3);}
 
+  /* v5.9: forma de pagamento */
+  .pay-box{margin:2px 0 14px;}
+  .pay-ms{display:flex;gap:8px;flex-wrap:wrap;}
+  .pay-m{flex:1;min-width:92px;border:1px solid var(--t51);background:transparent;color:var(--t53);border-radius:20px;padding:8px 10px;font:600 12.5px Inter,sans-serif;cursor:pointer;}
+  .pay-m.on{border-color:#F5821F;background:rgba(245,130,31,.14);color:#F5821F;}
+  .pay-sum{margin-top:10px;border:1px dashed #3FD1CE;border-radius:9px;padding:10px 12px;background:rgba(63,209,206,.07);font:400 13px/1.65 Inter,sans-serif;color:var(--t6);}
+  .pay-sum b{color:var(--t7);} .pay-sum .fee{color:#F5821F;}
+  .pay-warn{margin-top:8px;font:500 12px Inter,sans-serif;color:#F5821F;}
+  .pay-hint{font:400 11.5px Inter,sans-serif;color:var(--t4);margin-top:6px;}
+  .pay-wait{margin-top:14px;}
+  .pay-wait .neo-finbig span{color:#6FA0EA;}
+  .pay-wrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--t5);}
+  .pay-wrow:last-child{border-bottom:0;}
+  .pay-wrow small{display:block;font:400 11.5px Inter,sans-serif;color:var(--t4);}
+  .pay-wrow .rt{text-align:right;} .pay-wrow .rt b{font:700 14px 'JetBrains Mono',monospace;color:var(--t6);} .pay-wrow .rt small{color:#3FD1CE;}
+  .pay-cfgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:8px;}
+  .pay-cfgrid small{display:block;font:600 11px Inter,sans-serif;color:var(--t4);margin-bottom:4px;}
+  .pay-cfgrid em{display:block;font:400 10.5px Inter,sans-serif;color:var(--t4);font-style:normal;margin-top:3px;}
+  @media (max-width:700px){.pay-cfgrid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 </style>
 </head>
 <body>
@@ -1373,8 +1392,8 @@ const addDays = (iso, n) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const APP_VERSION = "5.8";
-const APP_UPDATED = "24/11/2026";
+const APP_VERSION = "5.9";
+const APP_UPDATED = "05/12/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";
 const BACKUP_STAMP = "gestor3d-data-v1__bakts";
@@ -2209,6 +2228,21 @@ const DEFAULTS = {
     mlClassicFeePct: 17,
     mlPremiumFeePct: 22,
     tiktokFeePct: 13,
+    cardName: "Mercado Pago",
+    cardDays: 7,
+    cardSaleFee: 2.99,
+    cardRate1: 4.98,
+    cardRate2: 6.58,
+    cardRate3: 7.96,
+    cardRate4: 9.32,
+    cardRate5: "",
+    cardRate6: "",
+    cardRate7: "",
+    cardRate8: "",
+    cardRate9: "",
+    cardRate10: "",
+    cardRate11: "",
+    cardRate12: "",
     niches: ["Pesca", "Plantas", "Times de futebol", "Infantil / Brinquedos", "Geek", "Decoração", "Pets", "Utilidades"],
     ecats: DEFAULT_ECATS,
     ftypes: DEFAULT_FTYPES
@@ -6856,6 +6890,140 @@ function App() {
   };
   const heldSales = data.orders.filter(o => isSale(o) && isHeld(o));
   const unpaidSales = data.orders.filter(o => isDone(o) && isSale(o) && !o.paid && !isHeld(o));
+  const PAY_M = [["pix", "PIX"], ["dinheiro", "Dinheiro"], ["cartao", "💳 Cartão via link"]];
+  const cardCfg = () => {
+    const st = data.settings || {};
+    const rates = {};
+    for (let k = 1; k <= 12; k++) rates[k] = st["cardRate" + k];
+    return {
+      name: st.cardName || "Mercado Pago",
+      days: st.cardDays === "" || st.cardDays == null ? 7 : num(st.cardDays),
+      sale: num(st.cardSaleFee),
+      rates
+    };
+  };
+  const cardRateFor = n => {
+    const c = cardCfg();
+    const r = c.rates[n];
+    return r === "" || r == null ? null : Math.round((c.sale + num(r)) * 100) / 100;
+  };
+  const newPay = (m, n) => {
+    if (m !== "cartao") return {
+      m
+    };
+    const r = cardRateFor(n || 1);
+    return {
+      m,
+      n: n || 1,
+      rate: r == null ? "" : r,
+      days: cardCfg().days
+    };
+  };
+  const payFinal = (pay, paid, at) => {
+    if (!pay || !pay.m) return undefined;
+    if (pay.m !== "cartao") return {
+      m: pay.m,
+      ...(paid ? {
+        at: pay.at || at
+      } : {})
+    };
+    return {
+      m: "cartao",
+      n: num(pay.n) || 1,
+      rate: pay.rate === "" ? "" : num(pay.rate),
+      days: pay.days == null || pay.days === "" ? cardCfg().days : num(pay.days),
+      ...(paid ? {
+        at: pay.at || at
+      } : {})
+    };
+  };
+  const isCard = o => !!(o && o.pay && o.pay.m === "cartao");
+  const cardFee = o => isCard(o) && o.paid ? Math.round(num(o.price) * num(o.pay.rate)) / 100 : 0;
+  const cardNet = o => num(o.price) - cardFee(o);
+  const cardDue = o => addDays(o.pay && o.pay.at || o.date || todayISO(), o.pay && o.pay.days != null && o.pay.days !== "" ? num(o.pay.days) : cardCfg().days);
+  const cardWaiting = o => isCard(o) && !!o.paid && cardDue(o) > todayISO();
+  const payLabel = pay => !pay || !pay.m ? "" : pay.m === "cartao" ? `cartão ${num(pay.n) || 1}x` : pay.m === "pix" ? "PIX" : "dinheiro";
+  const cardWaitList = data.orders.filter(o => isSale(o) && cardWaiting(o)).sort((a, b) => cardDue(a) < cardDue(b) ? -1 : 1);
+  const cardWaitTotal = cardWaitList.reduce((s, o) => s + cardNet(o), 0);
+  const payBox = (pay, setPay, price, at) => {
+    const pp = pay || {};
+    const c = cardCfg();
+    const card = pp.m === "cartao";
+    const n = num(pp.n) || 1;
+    const rate = pp.rate === "" || pp.rate == null ? null : num(pp.rate);
+    const fee = card && rate != null ? Math.round(num(price) * rate) / 100 : 0;
+    const days = pp.days == null || pp.days === "" ? c.days : num(pp.days);
+    const due = addDays(pp.at || at || todayISO(), days);
+    const def = cardRateFor(n);
+    const split = card && rate != null && def != null && Math.abs(def - rate) < 0.001 && c.sale > 0;
+    const feeSale = split ? Math.round(num(price) * c.sale) / 100 : 0;
+    return React.createElement("div", {
+      className: "pay-box"
+    }, React.createElement(L, null, "Forma de pagamento"), React.createElement("div", {
+      className: "pay-ms"
+    }, PAY_M.map(([k, lb]) => React.createElement("button", {
+      type: "button",
+      key: k,
+      "data-m": k,
+      className: "pay-m" + (pp.m === k ? " on" : ""),
+      onClick: () => setPay(pp.m === k ? null : newPay(k, n))
+    }, lb))), card && React.createElement(React.Fragment, null, React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)",
+        gap: 12,
+        marginTop: 10
+      }
+    }, React.createElement("div", null, React.createElement(L, null, "Parcelas"), React.createElement(Sel, {
+      className: "pay-n",
+      value: n,
+      onChange: e => {
+        const nn = +e.target.value;
+        const r = cardRateFor(nn);
+        setPay({
+          ...pp,
+          n: nn,
+          rate: r == null ? "" : r
+        });
+      }
+    }, Array.from({
+      length: 12
+    }).map((_, i) => {
+      const r = cardRateFor(i + 1);
+      return React.createElement("option", {
+        key: i,
+        value: i + 1
+      }, `${i + 1}x${r == null ? "" : " · " + fmtN(r, 2) + "%"}`);
+    }))), React.createElement("div", null, React.createElement(L, null, "Taxa total (%)"), React.createElement(In, {
+      className: "pay-rate",
+      type: "number",
+      step: "0.01",
+      value: pp.rate == null ? "" : pp.rate,
+      placeholder: "digite",
+      onChange: e => setPay({
+        ...pp,
+        rate: e.target.value === "" ? "" : e.target.value
+      })
+    }))), React.createElement("div", {
+      className: "pay-hint"
+    }, c.name, def != null && c.sale > 0 ? ` · ${fmtN(c.sale, 2)}% da venda + ${fmtN(def - c.sale, 2)}% do ${n}x` : "", " \xB7 a taxa \xE9 sua: o cliente paga o pre\xE7o normal."), rate == null && React.createElement("div", {
+      className: "pay-warn"
+    }, "Sem taxa cadastrada para ", n, "x \u2014 digite a taxa aqui ou cadastre em Configura\xE7\xF5es \u2192 Pagamentos."), num(price) > 0 && React.createElement("div", {
+      className: "pay-sum"
+    }, "Cliente paga ", React.createElement("b", null, n, "x de ", fmt(num(price) / n), " = ", fmt(num(price))), React.createElement("br", null), split ? React.createElement(React.Fragment, null, "Taxa da venda (", fmtN(c.sale, 2), "%): ", React.createElement("span", {
+      className: "fee"
+    }, "\u2212 ", fmt(feeSale)), React.createElement("br", null), "Parcelamento ", n, "x (", fmtN(rate - c.sale, 2), "%): ", React.createElement("span", {
+      className: "fee"
+    }, "\u2212 ", fmt(fee - feeSale)), React.createElement("br", null)) : React.createElement(React.Fragment, null, "Taxa (", fmtN(rate || 0, 2), "%): ", React.createElement("span", {
+      className: "fee"
+    }, "\u2212 ", fmt(fee)), React.createElement("br", null)), "Voc\xEA recebe ", React.createElement("b", {
+      className: "pay-net"
+    }, fmt(num(price) - fee)), " em ", React.createElement("b", null, fmtDate(due).slice(0, 5)), " ", React.createElement("span", {
+      style: {
+        color: "var(--t4)"
+      }
+    }, "(", days, " dias)"))));
+  };
   const backlogHours = pendingOrdersList.filter(o => !o.fromStock).reduce((s, o) => s + (projMap[o.projectId] ? projWallHours(projMap[o.projectId], o.partPrinters) : 0) * num(o.qty), 0);
   const monthFixedTotal = (data.fixedCosts || []).reduce((s, c) => s + num(c.value), 0);
   const RP_STOCK_CATS = ["Filamento", "Material", "Embalagem"];
@@ -6884,13 +7052,15 @@ function App() {
     const months = a <= b ? monthsIn(a, b) : 0;
     const fixed = monthFixedTotal * months;
     const desg = data.expenses.filter(isEq).reduce((s, e) => s + num(e.value), 0) / 36 * months;
+    const card = sales.reduce((s, o) => s + cardFee(o), 0);
     return {
       rev,
       cpv,
       op,
       fixed,
       desg,
-      profit: rev - cpv - op - fixed - desg,
+      card,
+      profit: rev - cpv - op - fixed - desg - card,
       months
     };
   };
@@ -7843,6 +8013,9 @@ function App() {
           paid: gift ? false : !!form.paid,
           processed: true,
           fromStock: true,
+          ...(!gift && form.pay ? {
+            pay: payFinal(form.pay, !!form.paid, form.date)
+          } : {}),
           dest: gift ? "brinde" : "venda",
           ts: nowStamp(),
           ...(gift ? {
@@ -7875,7 +8048,7 @@ function App() {
       hours: h
     };
   };
-  const setQuoteStatus = (quote, status) => {
+  const setQuoteStatus = (quote, status, pay) => {
     if (status === "Aprovado" && quote.status !== "Aprovado") {
       setData(d => {
         let products = d.products;
@@ -7894,7 +8067,12 @@ function App() {
             cost: (orderUnitCost(p, it.filChoices) * qty).toFixed(2),
             status: fromStock ? "Concluído" : "Aprovado",
             printerId: "",
-            paid: false,
+            paid: !!pay,
+            ...(pay ? {
+              pay: {
+                ...pay
+              }
+            } : {}),
             processed: fromStock,
             fromStock,
             dest: "venda",
@@ -8323,7 +8501,7 @@ function App() {
       const cost = sales.reduce((s, o) => s + num(o.cost), 0);
       const fullMonth = from === thisMonth + "-01" && to === today;
       const rp = realProfit(from, fullMonth ? `${thisMonth}-${String(new Date(+thisMonth.slice(0, 4), +thisMonth.slice(5, 7), 0).getDate()).padStart(2, "0")}` : to);
-      const exp = rp.op + rp.fixed + rp.desg;
+      const exp = rp.op + rp.fixed + rp.desg + rp.card;
       const profit = rp.profit;
       return {
         sales,
@@ -12793,7 +12971,10 @@ function App() {
         color: "var(--t6)",
         cursor: "pointer"
       }
-    }, "Pagamento recebido"))), p && resv > 0 && React.createElement("div", {
+    }, "Pagamento recebido"))), !gift && payBox(f.pay, v => setF({
+      ...f,
+      pay: v
+    }), f.price, f.date), p && resv > 0 && React.createElement("div", {
       style: {
         font: "600 12px Inter,sans-serif",
         color: "var(--t86)",
@@ -14274,6 +14455,13 @@ function App() {
       mixed: algunsPagos && !todosPagos,
       title: todosPagos ? "Kit pago — clique para desmarcar" : "Marcar o kit inteiro como pago",
       onChange: v => {
+        if (v) {
+          setModal({
+            type: "pay",
+            ids: data.orders.filter(x => x.quoteCode === kit && isSale(x) && !x.paid).map(x => x.id)
+          });
+          return;
+        }
         setData(d => ({
           ...d,
           orders: d.orders.map(x => x.quoteCode === kit && isSale(x) ? {
@@ -14281,7 +14469,7 @@ function App() {
             paid: v
           } : x)
         }));
-        notify(v ? "Kit marcado como pago" : "Kit marcado como não pago");
+        notify("Kit marcado como não pago");
       }
     })), React.createElement("td", null, statusSel(statusComum, e => {
       const v = e.target.value;
@@ -14771,7 +14959,10 @@ function App() {
       }, "\u2014") : React.createElement(Switch, {
         on: !!o.paid,
         title: o.paid ? "Pago — clique para desmarcar" : "Marcar como pago",
-        onChange: v => saveItem("orders", {
+        onChange: v => v ? setModal({
+          type: "pay",
+          ids: [o.id]
+        }) : saveItem("orders", {
           ...o,
           paid: v
         })
@@ -15207,7 +15398,10 @@ function App() {
         color: "var(--t6)",
         cursor: "pointer"
       }
-    }, "Pagamento recebido")) : React.createElement("div", null)), p && !f.fromStock && (() => {
+    }, "Pagamento recebido")) : React.createElement("div", null)), !noSale && payBox(f.pay, v => setF({
+      ...f,
+      pay: v
+    }), f.price, item ? todayISO() : f.date), p && !f.fromStock && (() => {
       const slots = projSlots(p);
       if (!slots.length) return null;
       const escolha = f.filChoices || {};
@@ -15350,6 +15544,7 @@ function App() {
               unitC = orderUnitCost(p, f.filChoices);
             const base = {
               ...f,
+              pay: payFinal(f.pay, f.paid, f.date),
               projectName: p.name,
               clientId: f.clientId,
               groupId: rest > 0 ? uid() : undefined
@@ -15395,6 +15590,7 @@ function App() {
           price: noSale ? "" : f.price,
           clientId: isStk ? "" : f.clientId,
           paid: noSale ? false : f.paid,
+          pay: noSale ? undefined : payFinal(f.pay, f.paid, isNew ? f.date : todayISO()),
           projectName: (projMap[f.projectId] || {}).name || f.projectName || ""
         };
         saveItem("orders", rec);
@@ -15779,6 +15975,81 @@ function App() {
       size: 15
     }), "Lan\xE7ar falha")));
   }
+  function PayModal() {
+    const approve = modal.mode === "approve";
+    const q = approve ? (data.quotes || []).find(x => x.id === modal.quoteId) : null;
+    const os = approve ? [] : (modal.ids || []).map(id => data.orders.find(x => x.id === id)).filter(Boolean);
+    const first = os[0];
+    const [pay, setPay] = useState(() => first && first.pay && first.pay.m ? newPay(first.pay.m, first.pay.n) : approve ? null : {
+      m: "pix"
+    });
+    if (approve ? !q : !os.length) return React.createElement(Modal, {
+      title: "Pagamento",
+      onClose: () => setModal(null)
+    }, React.createElement("div", {
+      style: {
+        color: "var(--t243)"
+      }
+    }, "Nada para registrar."));
+    const cli = cliMap[approve ? q.clientId : first.clientId];
+    const total = approve ? quoteTotal(q) : os.reduce((s, o) => s + num(o.price), 0);
+    const ok = approve || pay && pay.m;
+    const confirm = () => {
+      const today = todayISO();
+      const fin = pay && pay.m ? payFinal(pay, true, today) : null;
+      if (approve) {
+        setQuoteStatus(q, "Aprovado", fin);
+        setModal(null);
+        if (fin && fin.m === "cartao") notify(`Orçamento aprovado · cartão ${fin.n}x — cai na conta em ${fmtDate(addDays(today, fin.days)).slice(0, 5)}`);
+        return;
+      }
+      const ids = new Set(os.map(o => o.id));
+      logAs(`Recebeu pagamento (${payLabel(fin)}): ${os.length === 1 ? `${projName(first)} × ${fmtN(first.qty)}` : `${os.length} vendas`} · ${fmt(total)}${cli ? ` · ${cli.name}` : ""}`);
+      setData(d => ({
+        ...d,
+        orders: d.orders.map(o => ids.has(o.id) ? {
+          ...o,
+          paid: true,
+          pay: fin
+        } : o)
+      }));
+      setModal(null);
+      notify(fin.m === "cartao" ? `Cartão ${fin.n}x registrado — ${fmt(os.reduce((s, o) => s + num(o.price) - Math.round(num(o.price) * num(fin.rate)) / 100, 0))} cai na conta em ${fmtDate(addDays(today, fin.days)).slice(0, 5)}` : `Recebimento de ${fmt(total)} confirmado ✓`);
+    };
+    return React.createElement(Modal, {
+      title: approve ? `Aprovar orçamento ${q.code || ""}` : `Recebimento${cli ? " — " + cli.name : ""}`,
+      code: approve ? "ORÇAMENTOS" : "FINANCEIRO",
+      onClose: () => setModal(null)
+    }, React.createElement("div", {
+      style: {
+        font: "400 13px Inter,sans-serif",
+        color: "var(--t243)",
+        marginBottom: 12
+      }
+    }, approve ? React.createElement(React.Fragment, null, "Aprovar e criar os pedidos (", fmt(total), ")? Se o cliente ", React.createElement("b", null, "j\xE1 pagou"), ", escolha como. Se ainda n\xE3o pagou, deixe sem escolher \u2014 voc\xEA registra depois no ", React.createElement("b", null, "Recebi"), ".") : React.createElement(React.Fragment, null, "Como ", cli ? cli.name.split(" ")[0] : "o cliente", " pagou? \xB7 ", os.length === 1 ? `${projName(first)} × ${fmtN(first.qty)}` : `${os.length} vendas`, " \xB7 ", React.createElement("b", null, fmt(total)))), payBox(pay, setPay, total, todayISO()), pay && pay.m && pay.m !== "cartao" && !approve && React.createElement("div", {
+      className: "pay-hint",
+      style: {
+        marginTop: -6,
+        marginBottom: 12
+      }
+    }, "PIX ou dinheiro = recebido hoje, como j\xE1 era."), React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 10,
+        justifyContent: "flex-end"
+      }
+    }, React.createElement(Btn, {
+      kind: "ghost",
+      onClick: () => setModal(null)
+    }, "Cancelar"), React.createElement(Btn, {
+      className: "pay-ok",
+      disabled: !ok,
+      kind: "orange",
+      onClick: confirm
+    }, React.createElement(CheckCircle2, {
+      size: 15
+    }), approve ? pay && pay.m ? "Aprovar · já pagou" : "Aprovar" : "Confirmar")));
+  }
   function QuickDoneModal() {
     const o = data.orders.find(x => x.id === modal.orderId);
     const pj = o ? printingJob(modal.printerId) : null;
@@ -16023,6 +16294,7 @@ function App() {
           quickHours: horasPeca * q,
           printerId: emPartes ? "" : f.printerId,
           paid: receita > 0 ? !!f.paid : false,
+          pay: receita > 0 ? payFinal(f.pay, !!f.paid, f.date) : undefined,
           processed: false,
           fromStock: true,
           dest: receita > 0 ? "venda" : "avulso",
@@ -16348,7 +16620,10 @@ function App() {
         color: receita > 0 ? "var(--t6)" : "var(--t4)",
         cursor: "pointer"
       }
-    }, "Pagamento recebido")))), faltando.length > 0 && React.createElement("div", {
+    }, "Pagamento recebido"))), receita > 0 && payBox(f.pay, v => setF({
+      ...f,
+      pay: v
+    }), receita, f.date)), faltando.length > 0 && React.createElement("div", {
       style: {
         font: "400 12.5px Inter,sans-serif",
         color: "var(--t86)",
@@ -20122,7 +20397,9 @@ function App() {
     }, "NA FILA", React.createElement("b", null, fmtN(queueH, 1), " h"), React.createElement("small", null, queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia")), React.createElement("div", {
       className: "o",
       onClick: () => setTab("pen")
-    }, "A RECEBER", React.createElement("b", null, fmt(toReceive))), React.createElement("div", {
+    }, "A RECEBER", React.createElement("b", null, fmt(toReceive)), cardWaitTotal > 0 && React.createElement("small", {
+      className: "cc-card"
+    }, "\uD83D\uDCB3 + ", fmt(cardWaitTotal), " no cart\xE3o")), React.createElement("div", {
       onClick: () => setTab("fin")
     }, "FATURADO NO M\xCAS", React.createElement("b", null, fmt(monthRevenue))))), React.createElement("div", {
       className: "neo-asst " + (tipCur ? tipCur.tone || "" : "ok")
@@ -20869,16 +21146,10 @@ function App() {
       aging[a <= 7 ? 0 : a <= 30 ? 1 : 2] += num(o.price);
     });
     const receiveAll = g => {
-      logAs(`Recebeu ${fmt(g.total)} de ${g.c ? g.c.name : "venda sem cliente"} (${g.list.length} venda${g.list.length > 1 ? "s" : ""})`);
-      const ids = new Set(g.list.map(o => o.id));
-      setData(d => ({
-        ...d,
-        orders: d.orders.map(o => ids.has(o.id) ? {
-          ...o,
-          paid: true
-        } : o)
-      }));
-      notify(`Recebimento de ${fmt(g.total)} confirmado`);
+      setModal({
+        type: "pay",
+        ids: g.list.map(o => o.id)
+      });
     };
     const filters = [["todos", "Todos", all.length], ["atrasados", "⚠ Atrasados", lateN], ["semana", "Esta semana", weekN], ["sempr", "Sem impressora", noPrN]];
     return React.createElement("div", {
@@ -21359,13 +21630,10 @@ function App() {
     }, React.createElement("span", null, projName(o), " \xD7 ", fmtN(o.qty), " \xB7 ", fmtDate(o.date).slice(0, 5)), React.createElement("b", null, fmt(o.price)), React.createElement("button", {
       className: "neo-ok",
       title: "Recebi esta venda",
-      onClick: () => {
-        saveItem("orders", {
-          ...o,
-          paid: true
-        });
-        notify("Recebimento confirmado");
-      }
+      onClick: () => setModal({
+        type: "pay",
+        ids: [o.id]
+      })
     }, "\u2713")))), React.createElement("div", {
       className: "neo-oacts left"
     }, React.createElement("button", {
@@ -22267,9 +22535,11 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       }, st === "Pendente" && React.createElement("button", {
         className: "neo-bp q-approve",
         title: "Aprovar e criar os pedidos",
-        onClick: async () => {
-          if (await askConfirm("Aprovar este orçamento e criar os pedidos correspondentes?")) setQuoteStatus(q, "Aprovado");
-        }
+        onClick: () => setModal({
+          type: "pay",
+          mode: "approve",
+          quoteId: q.id
+        })
       }, React.createElement(CheckCircle2, {
         size: 13
       }), "Aprovar"), st === "Expirado" && React.createElement("button", {
@@ -22926,6 +23196,11 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
     }, "Salvar or\xE7amento")));
   }
   const FIN_SRC = {
+    card: {
+      l: "CARTÃO",
+      c: "#6FA0EA",
+      ic: "💳"
+    },
     sale: {
       l: "VENDA",
       c: "#3FD1CE",
@@ -22983,8 +23258,24 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   };
   const monthStatement = mk => {
     const rows = [];
-    salesOrders.filter(o => monthKey(o.date) === mk).forEach(o => {
+    salesOrders.forEach(o => {
       const c = cliMap[o.clientId];
+      if (isCard(o) && o.paid) {
+        const due = cardDue(o);
+        if (monthKey(due) !== mk) return;
+        rows.push({
+          date: due,
+          kind: "in",
+          desc: `Cartão: ${projName(o)} × ${fmtN(o.qty)} · ${num(o.pay.n) || 1}x`,
+          value: cardNet(o),
+          cat: "Vendas",
+          src: "card",
+          title: `${projName(o)} × ${fmtN(o.qty)}${c ? " · " + c.name : ""} · ${num(o.pay.n) || 1}x`,
+          sub: `bruto ${fmt(num(o.price))} · taxa − ${fmt(cardFee(o))} · venda ${fmtDate(o.date).slice(0, 5)}${due > todayISO() ? " · previsto" : ""}`
+        });
+        return;
+      }
+      if (monthKey(o.date) !== mk) return;
       rows.push({
         date: o.date,
         kind: "in",
@@ -23434,7 +23725,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       className: "neo-penbar"
     }, React.createElement("div", {
       className: "neo-fchips"
-    }, [["all", "Tudo"], ["sale", "🛒 Vendas"], ["exp", "🧾 Gastos"], ["fix", "🗓 Fixos"], ["man", "✍ Avulsos"], ["in", "↑ só entradas"], ["out", "↓ só saídas"]].map(([k, l]) => React.createElement("button", {
+    }, [["all", "Tudo"], ["sale", "🛒 Vendas"], ["card", "💳 Cartão"], ["exp", "🧾 Gastos"], ["fix", "🗓 Fixos"], ["man", "✍ Avulsos"], ["in", "↑ só entradas"], ["out", "↓ só saídas"]].map(([k, l]) => React.createElement("button", {
       key: k,
       className: "neo-fchip fin-src" + (src === k ? " on" : ""),
       "data-s": k,
@@ -23475,7 +23766,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
         }
       }, sCode(ds))), g.items.map((r, i) => {
         const S = FIN_SRC[r.src] || FIN_SRC.man;
-        const icCol = r.src === "sale" || r.src === "recv" ? "#3FD1CE" : r.src === "exp" ? "#FF6B6B" : S.c;
+        const icCol = r.src === "card" ? "#6FA0EA" : r.src === "sale" || r.src === "recv" ? "#3FD1CE" : r.src === "exp" ? "#FF6B6B" : S.c;
         const id = r.manual ? r.manual.id : `${g.d}-${i}`;
         return React.createElement("div", {
           key: id,
@@ -23643,9 +23934,10 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       const equipTotal = data.expenses.filter(isEquip).reduce((s, e) => s + num(e.value), 0);
       const desgaste = equipTotal / 36;
       const gastosOp = data.expenses.filter(e => monthKey(e.date) === mk && !isEquip(e) && !STOCK_CATS.includes(e.category || e.cat)).reduce((s, e) => s + num(e.value), 0);
-      const lucro = receita - cpv - monthFixedTotal - gastosOp - desgaste;
+      const taxasCartao = mSales.reduce((s, o) => s + cardFee(o), 0);
+      const lucro = receita - cpv - monthFixedTotal - gastosOp - desgaste - taxasCartao;
       const margem = receita > 0 ? lucro / receita : 0;
-      const margContrib = receita > 0 ? 1 - cpv / receita : 0;
+      const margContrib = receita > 0 ? 1 - (cpv + taxasCartao) / receita : 0;
       const custoMes = monthFixedTotal + gastosOp + desgaste;
       const be = margContrib > 0 ? custoMes / margContrib : 0;
       const ticket = pecas > 0 ? receita / pecas : 0;
@@ -23661,7 +23953,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
           }
         }
       }
-      const caixa = data.orders.filter(o => isDone(o) && isSale(o) && o.paid).reduce((s, o) => s + num(o.price), 0) - data.expenses.reduce((s, e) => s + num(e.value), 0) + (data.cashflow || []).reduce((s, e) => s + (e.kind === "in" ? 1 : -1) * num(e.value), 0);
+      const caixa = data.orders.filter(o => isDone(o) && isSale(o) && o.paid && !cardWaiting(o)).reduce((s, o) => s + num(o.price) - cardFee(o), 0) - data.expenses.reduce((s, e) => s + num(e.value), 0) + (data.cashflow || []).reduce((s, e) => s + (e.kind === "in" ? 1 : -1) * num(e.value), 0);
       const estFil = data.filaments.reduce((s, f) => s + num(f.stockG) / 1000 * (num(f.price) / Math.max(1, num(f.qtyG)) * 1000), 0);
       const estProd = data.products.reduce((s, p) => {
         const pr = projMap[p.projectId];
@@ -23672,7 +23964,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       const monthsSince = firstEquip ? Math.max(0, (now.getFullYear() - +firstEquip.slice(0, 4)) * 12 + (now.getMonth() + 1 - +firstEquip.slice(5, 7))) : 0;
       const equipLiq = equipTotal - Math.min(equipTotal, desgaste * monthsSince);
       const patr = caixa + estFil + estProd + equipLiq;
-      const steps = [["Vendas", receita, "in"], ["Custo das peças", cpv, "out"], ["Custos fixos", monthFixedTotal, "out"], ["Gastos operac.", gastosOp, "out"], ["Desgaste", desgaste, "out"]];
+      const steps = [["Vendas", receita, "in"], ["Custo das peças", cpv, "out"], ["Custos fixos", monthFixedTotal, "out"], ["Gastos operac.", gastosOp, "out"], ["Desgaste", desgaste, "out"], ...(taxasCartao > 0 ? [["Taxas cartão", taxasCartao, "out"]] : [])];
       let top = 0;
       const wf = steps.map(([l, v, k]) => {
         const hi = k === "in" ? v : top;
@@ -23915,17 +24207,42 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
         size: 13
       }), "Cobrar"), React.createElement("button", {
         className: "neo-bp fin-recv",
-        onClick: () => {
-          logAs(`Recebeu pagamento: ${projName(o)} × ${fmtN(o.qty)}${c ? ` · ${c.name}` : ""}`);
-          saveItem("orders", {
-            ...o,
-            paid: true
-          });
-          notify("Recebimento registrado ✓");
-        }
+        onClick: () => setModal({
+          type: "pay",
+          ids: [o.id]
+        })
       }, React.createElement(CheckCircle2, {
         size: 13
       }), "Recebi"))));
+    })), sub === "receber" && cardWaitList.length > 0 && React.createElement("div", {
+      className: "neo-hud pay-wait"
+    }, React.createElement("span", {
+      className: "neo-code",
+      style: {
+        color: "#6FA0EA"
+      }
+    }, "\uD83D\uDCB3 CART\xC3O A CAIR NA CONTA"), React.createElement("div", {
+      className: "neo-finbig"
+    }, React.createElement("span", null, React.createElement(CountUp, {
+      value: cardWaitTotal,
+      format: fmt
+    })), React.createElement("small", null, cardWaitList.length, " venda(s) \xB7 j\xE1 pagas pelo cliente, aguardando o ", cardCfg().name, " ", React.createElement(InfoTip, {
+      text: "Vendas pagas no cart\xE3o via link. O dinheiro cai na conta alguns dias depois (j\xE1 sem a taxa). No dia, a venda sai daqui sozinha e conta como recebida no Fluxo."
+    }))), cardWaitList.map(o => {
+      const c = cliMap[o.clientId];
+      const due = cardDue(o);
+      const left = Math.round((new Date(due + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 86400000);
+      return React.createElement("div", {
+        key: o.id,
+        className: "pay-wrow",
+        "data-id": o.id
+      }, React.createElement("div", {
+        style: {
+          minWidth: 0
+        }
+      }, React.createElement("b", null, c ? c.name : "Venda sem cliente"), React.createElement("small", null, projName(o), " \xD7 ", fmtN(o.qty), " \xB7 ", num(o.pay.n) || 1, "x \xB7 taxa ", fmt(cardFee(o)))), React.createElement("div", {
+        className: "rt"
+      }, React.createElement("b", null, fmt(cardNet(o))), React.createElement("small", null, "cai ", fmtDate(due).slice(0, 5), " \xB7 ", left === 1 ? "falta 1 dia" : `faltam ${left} dias`)));
     })), sub === "fixos" && React.createElement("div", {
       className: "neo-hud neo-finfix"
     }, React.createElement("span", {
@@ -24654,7 +24971,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
           gap: 10,
           marginBottom: 18
         }
-      }, kpi("Faturamento", fmt(rev), "#0E8C88"), kpi("Custo de produção", fmt(pcost), "#D9650A"), kpi("Fixos, gastos e desgaste", fmt(rpR.fixed + rpR.op + rpR.desg), "#D33A3A"), kpi("Lucro real", fmt(lucro), lucro >= 0 ? "#0E8C88" : "#D33A3A"), kpi("Recebido", fmt(recebido), "#2F6FD0"), kpi("Vendas concluídas", fmtN(sales.length), "#1A2A2C"), kpi("Peças produzidas", fmtN(pieces), "#1A2A2C"), kpi("Horas de impressão", fmtN(hours, 1) + "h", "#1A2A2C")), React.createElement("div", {
+      }, kpi("Faturamento", fmt(rev), "#0E8C88"), kpi("Custo de produção", fmt(pcost), "#D9650A"), kpi(rpR.card > 0 ? "Fixos, gastos, desgaste e taxas" : "Fixos, gastos e desgaste", fmt(rpR.fixed + rpR.op + rpR.desg + rpR.card), "#D33A3A"), kpi("Lucro real", fmt(lucro), lucro >= 0 ? "#0E8C88" : "#D33A3A"), kpi("Recebido", fmt(recebido), "#2F6FD0"), kpi("Vendas concluídas", fmtN(sales.length), "#1A2A2C"), kpi("Peças produzidas", fmtN(pieces), "#1A2A2C"), kpi("Horas de impressão", fmtN(hours, 1) + "h", "#1A2A2C")), React.createElement("div", {
         style: {
           font: "700 13px 'Space Grotesk',sans-serif",
           color: "var(--t36)",
@@ -26754,8 +27071,8 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       }
     }, "Os dados em texto s\xE3o o que tem limite apertado (~5 MB por navegador). As fotos ficam num dep\xF3sito separado e bem maior, mas comprimi-las ajuda a sincronizar mais r\xE1pido e a economizar espa\xE7o na nuvem.")));
   }
-  const CFG_SECS = [["empresa", "🏢", "Empresa e PIX"], ["usuarios", "👥", "Usuários e acesso"], ["impressoras", "🖨", "Impressoras"], ["comando", "🎛", "Central de Comando"], ["aparencia", "🌗", "Aparência"], ["custos", "💲", "Custos e preços"], ["canais", "🛒", "Canais de venda"], ["alertas", "🔔", "Alertas e prazos"], ["listas", "🏷", "Listas"], ["backup", "💾", "Backup e dados"], ["perigo", "⚠", "Zona de perigo"], ["sobre", "ℹ", "Sobre"]];
-  const CFG_INDEX = [["Nome da empresa", "empresa"], ["Slogan", "empresa"], ["CNPJ / CPF", "empresa"], ["WhatsApp / Telefone", "empresa"], ["E-mail", "empresa"], ["Instagram", "empresa"], ["Endereço", "empresa"], ["Cidade / UF", "empresa"], ["PIX · chave, tipo, favorecido", "empresa"], ["Usuários e acesso · aprovar esposa, sócio, funcionário", "usuarios"], ["Impressoras · cadastrar, editar, manutenção", "impressoras"], ["Aparência · tema escuro ou claro", "aparencia"], ["Seu nome (saudação)", "comando", "ownerName"], ["Meta de faturamento do mês", "comando", "monthlyGoal"], ["Valor do kWh (energia)", "custos", "kwhPrice"], ["Taxa de falha", "custos", "failureRate"], ["Valor da sua hora de trabalho", "custos", "laborRate"], ["Margem de lucro padrão", "custos", "defaultMargin"], ["Margem de manutenção", "custos", "maintMarginPct"], ["Vida útil padrão da impressora", "custos", "printerLifeH"], ["Margem revendedor (%)", "canais", "resaleMultiplier"], ["Margem consumidor final (%) · preço FINAL", "canais", "finalMultiplier"], ["Taxa Shopee", "canais", "shopeeFeePct"], ["Taxa Mercado Livre clássico", "canais", "mlClassicFeePct"], ["Taxa Mercado Livre premium", "canais", "mlPremiumFeePct"], ["Taxa TikTok Shop", "canais", "tiktokFeePct"], ["Alerta de estoque baixo (filamento)", "alertas", "lowStockG"], ["Manutenção a cada (h)", "alertas", "maintEveryH"], ["Horas de impressão por dia", "alertas", "prodHoursPerDay"], ["Validade padrão do orçamento", "alertas", "quoteValidityDays"], ["Categorias de gastos", "listas"], ["Tipos de filamento", "listas"], ["Nichos de mercado", "listas"], ["Backup · exportar, importar, restaurar", "backup"], ["Armazenamento e fotos", "backup"], ["Apagar todos os dados", "perigo"], ["Versão do app", "sobre"]];
+  const CFG_SECS = [["empresa", "🏢", "Empresa e PIX"], ["pagamentos", "💳", "Pagamentos"], ["usuarios", "👥", "Usuários e acesso"], ["impressoras", "🖨", "Impressoras"], ["comando", "🎛", "Central de Comando"], ["aparencia", "🌗", "Aparência"], ["custos", "💲", "Custos e preços"], ["canais", "🛒", "Canais de venda"], ["alertas", "🔔", "Alertas e prazos"], ["listas", "🏷", "Listas"], ["backup", "💾", "Backup e dados"], ["perigo", "⚠", "Zona de perigo"], ["sobre", "ℹ", "Sobre"]];
+  const CFG_INDEX = [["Nome da empresa", "empresa"], ["Slogan", "empresa"], ["CNPJ / CPF", "empresa"], ["WhatsApp / Telefone", "empresa"], ["E-mail", "empresa"], ["Instagram", "empresa"], ["Endereço", "empresa"], ["Cidade / UF", "empresa"], ["PIX · chave, tipo, favorecido", "empresa"], ["Cartão via link · maquininha (Mercado Pago)", "pagamentos", "cardName"], ["Cartão · dias para cair na conta", "pagamentos", "cardDays"], ["Cartão · taxa por venda", "pagamentos", "cardSaleFee"], ["Cartão · taxas do parcelamento 1x a 12x", "pagamentos", "cardRate1"], ["Usuários e acesso · aprovar esposa, sócio, funcionário", "usuarios"], ["Impressoras · cadastrar, editar, manutenção", "impressoras"], ["Aparência · tema escuro ou claro", "aparencia"], ["Seu nome (saudação)", "comando", "ownerName"], ["Meta de faturamento do mês", "comando", "monthlyGoal"], ["Valor do kWh (energia)", "custos", "kwhPrice"], ["Taxa de falha", "custos", "failureRate"], ["Valor da sua hora de trabalho", "custos", "laborRate"], ["Margem de lucro padrão", "custos", "defaultMargin"], ["Margem de manutenção", "custos", "maintMarginPct"], ["Vida útil padrão da impressora", "custos", "printerLifeH"], ["Margem revendedor (%)", "canais", "resaleMultiplier"], ["Margem consumidor final (%) · preço FINAL", "canais", "finalMultiplier"], ["Taxa Shopee", "canais", "shopeeFeePct"], ["Taxa Mercado Livre clássico", "canais", "mlClassicFeePct"], ["Taxa Mercado Livre premium", "canais", "mlPremiumFeePct"], ["Taxa TikTok Shop", "canais", "tiktokFeePct"], ["Alerta de estoque baixo (filamento)", "alertas", "lowStockG"], ["Manutenção a cada (h)", "alertas", "maintEveryH"], ["Horas de impressão por dia", "alertas", "prodHoursPerDay"], ["Validade padrão do orçamento", "alertas", "quoteValidityDays"], ["Categorias de gastos", "listas"], ["Tipos de filamento", "listas"], ["Nichos de mercado", "listas"], ["Backup · exportar, importar, restaurar", "backup"], ["Armazenamento e fotos", "backup"], ["Apagar todos os dados", "perigo"], ["Versão do app", "sobre"]];
   const CFG_UI = {
     sec: "empresa"
   };
@@ -26799,7 +27116,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       });
       if (changed) {
         const k = e && e.target && e.target.closest && e.target.closest("[data-k]");
-        markSaved(k ? KSEC[k.dataset.k] || "custos" : "comando");
+        markSaved(k ? KSEC[k.dataset.k] || (/^card/.test(k.dataset.k) ? "pagamentos" : "custos") : "comando");
       }
     };
     const setList = (k, list) => {
@@ -27178,7 +27495,67 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
       }, "preencha a chave para ver o QR"), React.createElement("div", {
         className: "k"
       }, "PIX \xB7 ", pixFull.key || "—"), React.createElement("em", null, "pr\xE9via ao vivo \xB7 teste o QR com seu banco"))));
-    })()), isAdm && React.createElement("div", {
+    })()), React.createElement("div", {
+      id: "cfg-s-pagamentos",
+      "data-sec": "pagamentos",
+      className: "neo-hud neo-cfsec"
+    }, Head({
+      id: "pagamentos",
+      title: "Cartão de crédito via link",
+      desc: "Taxas e prazo do link de pagamento. O app preenche sozinho no pedido, ao aprovar orçamento e no Recebi — dá para mudar na hora da venda."
+    }), React.createElement(Row, null, React.createElement("div", {
+      id: "cfg-f-cardName",
+      "data-k": "cardName",
+      className: "neo-cff" + (flash === "cfg-f-cardName" ? " flash" : "")
+    }, React.createElement(L, null, "Maquininha / link"), React.createElement(In, {
+      value: s.cardName || "",
+      onChange: set("cardName"),
+      onBlur: commitS,
+      placeholder: "ex: Mercado Pago"
+    })), F({
+      label: "Cai na conta em (dias corridos)",
+      k: "cardDays",
+      step: "1",
+      hint: "Contados a partir do dia em que o cliente pagou."
+    })), React.createElement("div", {
+      style: {
+        maxWidth: 260
+      }
+    }, F({
+      label: "Taxa por venda (%)",
+      k: "cardSaleFee",
+      hint: "Cobrada em toda venda no cartão, somada à taxa do parcelamento."
+    })), React.createElement("div", {
+      style: {
+        marginTop: 12
+      }
+    }, React.createElement(L, null, "+ Taxa do parcelamento (%)")), React.createElement("div", {
+      className: "pay-cfgrid"
+    }, Array.from({
+      length: 12
+    }).map((_, i) => {
+      const k = "cardRate" + (i + 1);
+      const v = s[k];
+      return React.createElement("div", {
+        key: k,
+        id: "cfg-f-" + k,
+        "data-k": k,
+        className: "neo-cff" + (flash === "cfg-f-" + k ? " flash" : "")
+      }, React.createElement("small", null, i + 1, "x"), React.createElement(In, {
+        type: "number",
+        step: "0.01",
+        value: v == null ? "" : v,
+        placeholder: "\u2014",
+        onChange: set(k),
+        onBlur: commitS
+      }), v !== "" && v != null && React.createElement("em", null, "total ", fmtN(num(s.cardSaleFee) + num(v), 2), "%"));
+    })), React.createElement("div", {
+      className: "hint",
+      style: {
+        font: "400 11.5px Inter,sans-serif",
+        color: "var(--t4)"
+      }
+    }, "Vazio = voc\xEA digita a taxa na hora da venda. ", s.cardRate3 !== "" && s.cardRate3 != null ? `Exemplo: venda de R$ 100,00 em 3x → você recebe ${fmt(100 - (num(s.cardSaleFee) + num(s.cardRate3)))} em ${num(s.cardDays) || 7} dias.` : "")), isAdm && React.createElement("div", {
       id: "cfg-s-usuarios",
       "data-sec": "usuarios",
       className: "neo-hud neo-cfsec"
@@ -27968,6 +28345,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   QuickPrintModal = stableComponent("QuickPrintModal", QuickPrintModal);
   QuickDoneModal = stableComponent("QuickDoneModal", QuickDoneModal);
   FailModal = stableComponent("FailModal", FailModal);
+  PayModal = stableComponent("PayModal", PayModal);
   QuickRegModal = stableComponent("QuickRegModal", QuickRegModal);
   CalibrationModal = stableComponent("CalibrationModal", CalibrationModal);
   Clients = stableComponent("Clients", Clients);
@@ -28372,6 +28750,8 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   }), modal && modal.type === "quickDone" && React.createElement(QuickDoneModal, {
     key: modalKey
   }), modal && modal.type === "fail" && React.createElement(FailModal, {
+    key: modalKey
+  }), modal && modal.type === "pay" && React.createElement(PayModal, {
     key: modalKey
   }), modal && modal.type === "quickReg" && React.createElement(QuickRegModal, {
     key: modalKey

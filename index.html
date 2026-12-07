@@ -624,6 +624,27 @@
   @media (max-width: 620px){ .neo-qline{grid-template-columns:1fr;} .neo-qtot{text-align:left;} .neo-oacts{justify-content:flex-start;} }
 
   /* ===== v4.50 Pedidos ===== */
+  /* v6.0: Caixa de aprovacoes */
+  .apv-lead{color:var(--t18);margin:-6px 0 14px;font:500 13px Inter,sans-serif;}
+  .apv-f{display:inline-flex;flex-wrap:wrap;margin-bottom:16px;}
+  .apv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;}
+  .apv-card.urg{border-color:#F28C28;box-shadow:inset 0 0 0 1px #F28C28;}
+  .apv-card.done{opacity:.85;}
+  .apv-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+  .apv-setor{font:700 10.5px Inter,sans-serif;letter-spacing:.08em;padding:3px 8px;border-radius:5px;white-space:nowrap;}
+  .apv-when{font:500 11.5px Inter,sans-serif;color:var(--t18);text-align:right;}
+  .apv-t{font:700 15px 'Space Grotesk',sans-serif;color:var(--t37);margin-bottom:6px;}
+  .apv-ctx{font:500 12px Inter,sans-serif;color:var(--t18);margin-bottom:6px;}
+  .apv-prev{background:var(--t79);border:1px solid var(--t5);border-radius:9px;padding:10px 12px;font:400 13px/1.5 Inter,sans-serif;color:var(--t20);white-space:pre-wrap;margin-bottom:12px;}
+  .apv-note{font:500 12.5px Inter,sans-serif;color:#E8B500;margin-bottom:4px;}
+  .apv-btns{display:flex;gap:8px;}
+  .apv-b{flex:1;border-radius:9px;padding:9px 6px;font:700 13px Inter,sans-serif;cursor:pointer;border:1px solid transparent;}
+  .apv-b.ok{background:var(--t7);color:#04201F;} .apv-b.ok:disabled{opacity:.4;cursor:default;}
+  .apv-b.adj{background:none;border-color:#E8B500;color:#E8B500;}
+  .apv-b.no{background:none;border-color:var(--t31);color:var(--t18);}
+  .apv-adj textarea{width:100%;min-height:72px;box-sizing:border-box;background:var(--t79);border:1px solid #E8B500;border-radius:9px;color:var(--t37);font:400 13px Inter,sans-serif;padding:9px 11px;margin-bottom:8px;resize:vertical;}
+  .apv-foot{margin-top:14px;text-align:right;}
+  .apv-link{background:none;border:0;color:var(--t18);text-decoration:underline;cursor:pointer;font:500 12px Inter,sans-serif;}
   .neo-help{width:24px;height:24px;border-radius:50%;border:1px solid var(--t26);background:var(--t40);color:var(--t7);font:700 12px Inter,sans-serif;cursor:pointer;}
   .neo-help.on,.neo-help:hover{background:var(--t149);}
   .neo-helpbox{font:400 13px/1.5 Inter,sans-serif;color:var(--t69);margin-bottom:14px;} .neo-helpbox b{color:var(--t37);}
@@ -1392,7 +1413,7 @@ const addDays = (iso, n) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
-const APP_VERSION = "5.9";
+const APP_VERSION = "6.0";
 const APP_UPDATED = "05/12/2026";
 const STORAGE_KEY = "gestor3d-data-v1";
 const BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -2146,6 +2167,7 @@ function normalizeData(parsed) {
     products: parsed.products || [],
     quotes: parsed.quotes || [],
     kits: parsed.kits || [],
+    approvals: parsed.approvals || [],
     cashflow: parsed.cashflow || [],
     fixedCosts: parsed.fixedCosts || [],
     prodMoves: parsed.prodMoves || [],
@@ -2184,6 +2206,53 @@ const LOGO_DOC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjAAAACQCAYAAAAW
 const DEFAULT_FTYPES = ["PLA", "PETG", "ABS", "ASA", "TPU", "Resina", "Outro"];
 const DEFAULT_ECATS = ["Filamento", "Material", "Embalagem", "Ferramenta", "Manutenção", "Energia", "Equipamento", "Marketing", "Calibração", "Outro"];
 const STOCK_CATS = ["Material", "Embalagem"];
+const APV_SETORES = {
+  atendimento: {
+    tag: "ATENDIMENTO",
+    nome: "Atendimento",
+    cor: "#B48CFF"
+  },
+  marketing: {
+    tag: "MARKETING",
+    nome: "Marketing",
+    cor: "#FF9F5A"
+  },
+  comercial: {
+    tag: "COMERCIAL",
+    nome: "Comercial",
+    cor: "#5CC8F0"
+  },
+  producao: {
+    tag: "PRODUÇÃO",
+    nome: "Produção",
+    cor: "#E8C547"
+  },
+  modelagem: {
+    tag: "MODELAGEM 3D",
+    nome: "Modelagem 3D",
+    cor: "#3FD1CE"
+  },
+  pesquisa: {
+    tag: "PESQUISA",
+    nome: "Pesquisa",
+    cor: "#8FB0FF"
+  },
+  ti: {
+    tag: "QUALIDADE E TI",
+    nome: "Qualidade e TI",
+    cor: "#6FD37A"
+  },
+  outro: {
+    tag: "OUTRO",
+    nome: "Outro",
+    cor: "#9AA9AA"
+  }
+};
+const APV_STATUS = {
+  aprovado: "aprovado",
+  ajuste: "ajuste pedido",
+  recusado: "recusado"
+};
 const STATUSES = ["Orçamento", "Aprovado", "Em produção", "Concluído", "Entregue"];
 const STATUS_STYLE = {
   "Orçamento": {
@@ -8149,6 +8218,11 @@ function App() {
       id: "dash",
       label: "Comando",
       icon: LayoutDashboard
+    }, {
+      id: "apv",
+      label: "Aprovações",
+      icon: CheckCircle2,
+      badge: (data.approvals || []).filter(a => a.status === "pendente").length
     }, {
       id: "pen",
       label: "Pendências",
@@ -21003,6 +21077,190 @@ function App() {
   const PEN_DRAG = {
     id: null
   };
+  function Aprovacoes() {
+    const [f, setF] = useState("todos");
+    const [adj, setAdj] = useState(null);
+    const [txt, setTxt] = useState("");
+    const [help, setHelp] = useState(false);
+    const list = data.approvals || [];
+    const pend = list.filter(a => a.status === "pendente");
+    const hist = list.filter(a => a.status !== "pendente").sort((a, b) => (b.decidedAt || 0) - (a.decidedAt || 0));
+    const setores = Object.keys(APV_SETORES).filter(k => pend.some(a => (APV_SETORES[a.setor] ? a.setor : "outro") === k));
+    const fil = f === "hist" ? hist : f === "todos" ? pend : pend.filter(a => (APV_SETORES[a.setor] ? a.setor : "outro") === f);
+    const shown = f === "hist" ? fil : fil.slice().sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || (a.createdAt || 0) - (b.createdAt || 0));
+    const decide = (a, status, note) => {
+      const snap = data;
+      setData(d => ({
+        ...d,
+        approvals: (d.approvals || []).map(x => x.id === a.id ? {
+          ...x,
+          status,
+          note: note || "",
+          decidedAt: Date.now()
+        } : x)
+      }));
+      notify(status === "aprovado" ? "Aprovado ✓" : status === "ajuste" ? "Pedido de ajuste enviado ao setor" : "Recusado e arquivado", snap);
+      setAdj(null);
+      setTxt("");
+    };
+    const addExamples = () => {
+      const now = Date.now();
+      const ex = [{
+        setor: "atendimento",
+        urgent: true,
+        origem: "Instagram",
+        okLabel: "Aprovar e enviar",
+        title: "Resposta para @cliente_exemplo",
+        context: "Cliente: \"Vocês fazem chaveiro com nome? Quanto fica 10?\"",
+        preview: "Oi! Fazemos sim 😊 10 chaveiros com nome saem por R$ 80,00 e ficam prontos em 3 dias. Qual cor você prefere?",
+        createdAt: now - 6 * 60000
+      }, {
+        setor: "marketing",
+        origem: "Post sugerido para hoje 19h",
+        okLabel: "Aprovar e publicar",
+        title: "Post do vaso geométrico (pedido entregue)",
+        preview: "Vaso geométrico impresso em PLA seda 🌿 Feito sob medida aqui em Colíder. Peça o seu pelo direct!\n#impressao3d #decoracao",
+        createdAt: now - 40 * 60000
+      }, {
+        setor: "comercial",
+        origem: "Orçamento",
+        okLabel: "Aprovar e mandar",
+        title: "Orçamento: suporte de celular (5 un.)",
+        preview: "Filamento 140 g · 6 h na Kobra X · margem 45%\nTotal: R$ 115,00",
+        createdAt: now - 60 * 60000
+      }, {
+        setor: "ti",
+        origem: "Gestor",
+        title: "Versão de teste 6.0 pronta",
+        preview: "O que mudou: Caixa de aprovações.\nAbra a versão de teste e confira antes de aprovar.",
+        createdAt: now - 24 * 3600000
+      }].map((a, i) => ({
+        ...a,
+        id: "apv-ex-" + now + "-" + i,
+        status: "pendente",
+        example: true
+      }));
+      setData(d => ({
+        ...d,
+        approvals: [...(d.approvals || []), ...ex]
+      }));
+      setF("todos");
+      notify("4 exemplos adicionados — são de mentira, só para você testar");
+    };
+    const clearExamples = () => {
+      const snap = data;
+      setData(d => ({
+        ...d,
+        approvals: (d.approvals || []).filter(a => !a.example)
+      }));
+      notify("Exemplos apagados", snap);
+    };
+    const ago = ts => {
+      if (!ts) return "";
+      const m = Math.round((Date.now() - ts) / 60000);
+      return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
+    };
+    const hasEx = list.some(a => a.example);
+    const cnt = k => pend.filter(a => (APV_SETORES[a.setor] ? a.setor : "outro") === k).length;
+    return React.createElement("div", {
+      className: "neo-apv"
+    }, React.createElement("div", {
+      className: "neo-pagehead"
+    }, React.createElement("span", {
+      className: "neo-code"
+    }, "AGENTES"), React.createElement("h2", null, "Caixa de aprova\xE7\xF5es"), React.createElement("button", {
+      className: "neo-help" + (help ? " on" : ""),
+      onClick: () => setHelp(!help),
+      title: "Como funciona"
+    }, "?")), help && React.createElement("div", {
+      className: "neo-hud neo-helpbox"
+    }, "\uD83D\uDCA1 Aqui chega tudo o que os setores da PrintAR prepararam: respostas para clientes, posts, or\xE7amentos e vers\xF5es novas do Gestor. Nada sai sem voc\xEA. ", React.createElement("b", null, "Aprovar"), ": o setor segue (envia, publica). ", React.createElement("b", null, "Ajustar"), ": voc\xEA escreve o que mudar e o setor refaz. ", React.createElement("b", null, "Recusar"), ": arquiva. O ", React.createElement("b", null, "Hist\xF3rico"), " guarda tudo o que voc\xEA j\xE1 decidiu. Laranja = urgente (tem cliente esperando)."), React.createElement("div", {
+      className: "apv-lead"
+    }, pend.length ? `${pend.length} aguardando você.` : "Nada esperando você agora.", " Tudo o que os setores preparam s\xF3 sai com o seu ok."), React.createElement("div", {
+      className: "neo-chips apv-f"
+    }, React.createElement("button", {
+      className: f === "todos" ? "on" : "",
+      onClick: () => setF("todos")
+    }, "Todos ", pend.length), setores.map(k => React.createElement("button", {
+      key: k,
+      className: f === k ? "on" : "",
+      onClick: () => setF(k)
+    }, APV_SETORES[k].nome, " ", cnt(k))), React.createElement("button", {
+      className: f === "hist" ? "on" : "",
+      onClick: () => setF("hist")
+    }, "Hist\xF3rico ", hist.length)), shown.length === 0 ? React.createElement(Empty, {
+      icon: CheckCircle2,
+      text: f === "hist" ? "Nenhuma decisão ainda" : "Tudo em dia por aqui",
+      hint: f === "hist" ? "O que você aprovar, ajustar ou recusar aparece aqui." : "Quando um setor preparar algo para você aprovar, aparece aqui. Quer ver como fica? Toque em Ver exemplos.",
+      action: f !== "hist" && !hasEx ? "Ver exemplos" : null,
+      onAction: addExamples
+    }) : React.createElement("div", {
+      className: "apv-grid"
+    }, shown.map(a => {
+      const s = APV_SETORES[a.setor] || APV_SETORES.outro;
+      const done = a.status !== "pendente";
+      return React.createElement("div", {
+        key: a.id,
+        className: "neo-hud apv-card" + (a.urgent && !done ? " urg" : "") + (done ? " done" : "")
+      }, React.createElement("div", {
+        className: "apv-top"
+      }, React.createElement("span", {
+        className: "apv-setor",
+        style: {
+          color: s.cor,
+          background: s.cor + "22"
+        }
+      }, s.tag), React.createElement("span", {
+        className: "apv-when"
+      }, a.origem ? a.origem + " · " : "", done ? `${APV_STATUS[a.status] || a.status} ${ago(a.decidedAt)}` : ago(a.createdAt), a.urgent && !done ? " · urgente" : "", a.example ? " · exemplo" : "")), React.createElement("div", {
+        className: "apv-t"
+      }, a.title), a.context && React.createElement("div", {
+        className: "apv-ctx"
+      }, a.context), a.preview && React.createElement("div", {
+        className: "apv-prev"
+      }, a.preview), done && a.note && React.createElement("div", {
+        className: "apv-note"
+      }, "Seu pedido de ajuste: ", a.note), !done && adj === a.id && React.createElement("div", {
+        className: "apv-adj"
+      }, React.createElement("textarea", {
+        autoFocus: true,
+        value: txt,
+        onChange: e => setTxt(e.target.value),
+        placeholder: "Escreva o que o setor deve mudar\u2026"
+      }), React.createElement("div", {
+        className: "apv-btns"
+      }, React.createElement("button", {
+        className: "apv-b ok",
+        disabled: !txt.trim(),
+        onClick: () => decide(a, "ajuste", txt.trim())
+      }, "Enviar ajuste"), React.createElement("button", {
+        className: "apv-b no",
+        onClick: () => {
+          setAdj(null);
+          setTxt("");
+        }
+      }, "Cancelar"))), !done && adj !== a.id && React.createElement("div", {
+        className: "apv-btns"
+      }, React.createElement("button", {
+        className: "apv-b ok",
+        onClick: () => decide(a, "aprovado")
+      }, a.okLabel || "Aprovar"), React.createElement("button", {
+        className: "apv-b adj",
+        onClick: () => {
+          setAdj(a.id);
+          setTxt("");
+        }
+      }, "Ajustar"), React.createElement("button", {
+        className: "apv-b no",
+        onClick: () => decide(a, "recusado")
+      }, "Recusar")));
+    })), hasEx && React.createElement("div", {
+      className: "apv-foot"
+    }, React.createElement("button", {
+      className: "apv-link",
+      onClick: clearExamples
+    }, "Apagar os exemplos")));
+  }
   function Pendencias() {
     const [sub, setSub] = useState("prod");
     const [view, setViewS] = useState(QUEUE_VIEW.v);
@@ -28438,6 +28696,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
     }
   }, g.group), g.items.map(t => React.createElement("button", {
     key: t.id,
+    "data-nav": t.id,
     title: t.hint,
     className: "neo-nav-btn" + (tab === t.id ? " on" : "") + (t.action ? " bk" : ""),
     onClick: () => t.action ? t.action() : setTab(t.id),
@@ -28662,7 +28921,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
   }, "\u26A0 As fotos n\xE3o est\xE3o sendo gravadas neste navegador (os dados est\xE3o salvos normalmente). Imagens novas podem sumir ao recarregar \u2014 tente outro navegador ou libere espa\xE7o.")), React.createElement("div", {
     key: tab,
     className: "neo-page"
-  }, tab === "dash" && React.createElement(Dash, null), tab === "pen" && React.createElement(Pendencias, null), tab === "orc" && React.createElement(Quotes, null), tab === "proj" && React.createElement(Projects, null), tab === "stk" && React.createElement(Stock, null), tab === "prod" && React.createElement(Products, null), tab === "inv" && React.createElement(Expenses, null), tab === "fin" && React.createElement(Financeiro, null), tab === "ped" && React.createElement(Orders, null), tab === "agenda" && React.createElement(Agenda, null), tab === "cli" && React.createElement(Clients, null), tab === "rel" && React.createElement(Reports, null), tab === "acoes" && React.createElement(Acoes, null), tab === "cfg" && React.createElement(Config, null))), toast && React.createElement("div", {
+  }, tab === "dash" && React.createElement(Dash, null), tab === "apv" && React.createElement(Aprovacoes, null), tab === "pen" && React.createElement(Pendencias, null), tab === "orc" && React.createElement(Quotes, null), tab === "proj" && React.createElement(Projects, null), tab === "stk" && React.createElement(Stock, null), tab === "prod" && React.createElement(Products, null), tab === "inv" && React.createElement(Expenses, null), tab === "fin" && React.createElement(Financeiro, null), tab === "ped" && React.createElement(Orders, null), tab === "agenda" && React.createElement(Agenda, null), tab === "cli" && React.createElement(Clients, null), tab === "rel" && React.createElement(Reports, null), tab === "acoes" && React.createElement(Acoes, null), tab === "cfg" && React.createElement(Config, null))), toast && React.createElement("div", {
     className: "neo-toast",
     style: {
       position: "fixed",

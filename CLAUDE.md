@@ -29,6 +29,7 @@ Este arquivo é lido por todo agente do Claude Code que trabalha na PrintAR. Tud
 | Engenharia e Modelagem 3D | `modelagem` | Fase 2 |
 | Pesquisa e Tendências | `pesquisa` | Fase 2 |
 | Compras (funcionário da Pesquisa) | `compras` | Fase 2 (acha melhor preço, frete e cupom; nunca compra sem o ok do André) |
+| Treinamento ("Professor", ligado ao Gerente) | `professor` | Fase 2 (assiste vídeos com claude-video e escreve fichas para os setores; ficha só vira regra com o ok do André) |
 | Comercial e Orçamentos | `comercial` | Fase 2 |
 | Produção (PCP) | `producao` | Fase 2 |
 | Atendimento | `atendimento` | Fase 3 (precisa da conta Meta e da VPS) |

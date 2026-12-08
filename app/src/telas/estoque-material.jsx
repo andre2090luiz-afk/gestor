@@ -95,6 +95,7 @@ export function Stock() {
         </div>
         <div className="neo-oacts" style={{ justifyContent: "center", marginTop: 10 }}>
           <button className={(low || short ? "neo-bp" : "neo-bg2") + " stk-restock"} onClick={() => { setPop(null); setModal({ type: "filament", restock: f }); }}>↻ Repor</button>
+          <button className="neo-bg2" title="Ver onde comprar (links salvos e busca nas lojas)" onClick={() => { setPop(null); setModal({ type: "buy", filamentId: f.id }); }}>🛒 Onde comprar</button>
           <button className="neo-bg2 ic" title="Editar" onClick={() => { setPop(null); setModal({ type: "filament", item: f }); }}><Pencil size={13} /></button>
           <button className="neo-bg2 ic danger stk-del" title="Excluir" onClick={async () => { setPop(null); if (await askConfirm(`Excluir "${f.name}"?`)) delItem("filaments", f.id); }}><Trash2 size={13} /></button>
         </div>
@@ -253,7 +254,7 @@ export function FilamentModal({ item, restock }) {
   const [mode, setMode] = useState(item ? "edit" : restock ? "repor" : (data.filaments.length > 0 ? "ask" : "new"));
   const [f, setF] = useState(item || { id: uid(), name: "", type: ftypes[0] || "PLA", color: "", colorHex: "#14A6A4", qtyG: 1000, stockG: 1000, price: "" });
   const [launch, setLaunch] = useState(true);
-  const [rep, setRep] = useState({ filamentId: restock ? restock.id : (data.filaments[0] ? data.filaments[0].id : ""), grams: 1000, value: "" });
+  const [rep, setRep] = useState({ filamentId: restock ? restock.id : (data.filaments[0] ? data.filaments[0].id : ""), grams: 1000, value: "", link: "" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const perG = num(f.price) / Math.max(1, num(f.qtyG));
   const target = data.filaments.find((x) => x.id === rep.filamentId);
@@ -290,6 +291,8 @@ export function FilamentModal({ item, restock }) {
           <div><L>Gramas compradas (g)</L><In type="number" value={rep.grams} onChange={(e) => setRep({ ...rep, grams: e.target.value })} /></div>
           <div><L>Valor pago nesta compra (R$)</L><In type="number" step="0.01" value={rep.value} onChange={(e) => setRep({ ...rep, value: e.target.value })} /></div>
         </Row>
+        {/* v5.10 (teste): link da compra fica guardado no filamento e aparece em "Onde comprar" */}
+        <div style={{ marginBottom: 12 }}><L>Link da compra (opcional)</L><In value={rep.link} placeholder="cole aqui o link da Shopee, Mercado Livre..." onChange={(e) => setRep({ ...rep, link: e.target.value })} /></div>
         {target && num(rep.grams) > 0 && (
           <div style={{ background: "var(--t68)", border: "1px solid var(--t85)", borderRadius: 10, padding: "10px 12px", marginBottom: 12, font: "400 12.5px Inter,sans-serif", color: "#2A4A4A", lineHeight: 1.6 }}>
             <b style={{ color: "var(--t7)" }}>Prévia:</b> {target.name} ficará com <b>{fmtN(num(target.stockG) + num(rep.grams))}g em estoque</b> ({fmtN(newQtyG)}g compradas no total, {fmt(newPrice)} pagos).<br />
@@ -308,7 +311,9 @@ export function FilamentModal({ item, restock }) {
           <div style={{ display: "flex", gap: 10 }}>
             <Btn kind="ghost" onClick={() => setModal(null)}>Cancelar</Btn>
             <Btn disabled={!target || !num(rep.grams)} onClick={() => {
-              saveItem("filaments", { ...target, qtyG: newQtyG, stockG: num(target.stockG) + num(rep.grams), price: newPrice });
+              const link = String(rep.link || "").trim();
+              const buyLinks = /^https?:\/\//i.test(link) ? [...(target.buyLinks || []), { id: uid(), url: link, price: num(rep.value), grams: num(rep.grams) || 1000, date: todayISO(), bought: true }] : target.buyLinks;
+              saveItem("filaments", { ...target, qtyG: newQtyG, stockG: num(target.stockG) + num(rep.grams), price: newPrice, ...(buyLinks ? { buyLinks } : {}) });
               if (launch && num(rep.value) > 0) {
                 saveItem("expenses", { id: uid(), date: todayISO(), category: "Filamento", desc: `Reposição: ${target.name} (${fmtN(rep.grams)}g)`, value: num(rep.value), units: num(rep.grams), filamentId: target.id });
                 notify("Estoque reposto e gasto lançado em Investimentos");

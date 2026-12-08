@@ -7,6 +7,7 @@ import { APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_K
 import { PIX_TYPES, pixReady } from "./base/pix.jsx";
 import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
+import { BuyModal } from "./telas/compras.jsx";
 import { Acoes } from "./telas/acoes.jsx";
 import { Agenda } from "./telas/agenda.jsx";
 import { ClientDetailModal, ClientModal, Clients } from "./telas/clientes.jsx";
@@ -2246,6 +2247,7 @@ SC,
       {modal && modal.type === "calc" && <CalcModal key={modalKey} data={data} onClose={() => setModal(null)} />}
       {modal && modal.type === "project" && <ProjectModal key={modalKey} item={modal.item} isCopy={modal.isCopy} />}
       {modal && modal.type === "filament" && <FilamentModal key={modalKey} item={modal.item} restock={modal.restock} />}
+      {modal && modal.type === "buy" && <BuyModal key={modalKey} filamentId={modal.filamentId} />}
       {modal && modal.type === "material" && <MaterialModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "movement" && <MovementModal key={modalKey} />}
       {modal && modal.type === "sell" && <SellModal key={modalKey} presetProjectId={modal.presetProjectId} presetMode={modal.presetMode} />}

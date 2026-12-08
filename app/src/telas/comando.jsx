@@ -284,7 +284,7 @@ export function ProductionProgress({ o, compact }) {
 }
 
 export function CommandCenter() {
-  const { CC_DRAG, assistantTips, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
+  const { CC_DRAG, assistantTips, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
   const hr = new Date().getHours();
@@ -303,8 +303,11 @@ export function CommandCenter() {
   const [overLane, setOverLane] = useState(null);
   const activeN = q.cols.filter((c) => printingJob(c.pr.id)).length;
   /* v5.8: assistente na barra de cima (uma sugestao por vez) */
-  const [tipI, setTipI] = useState(0);
-  const tipN = tips.length, tipCur = tipN ? tips[Math.min(tipI, tipN - 1)] : null;
+  /* v5.10 (teste): o assistente mostra todos os avisos de uma vez; filamento acabando vira botões "onde comprar" */
+  const [tipsAll, setTipsAll] = useState(false);
+  const lowFil = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG));
+  const otherTips = tips.filter((t) => t.k !== "fil");
+  const shownTips = tipsAll ? otherTips : otherTips.slice(0, 3);
   /* v5.8: tarefas / anotacoes rapidas (sincroniza pela nuvem; feitas somem depois de 7 dias) */
   const [tk, setTk] = useState({ text: "", type: "", due: "", clientId: "", more: false });
   const [tEdit, setTEdit] = useState(null);
@@ -338,10 +341,10 @@ export function CommandCenter() {
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
   return (
     <div className="neo-cc">
-      <div className="neo-hud neo-hero">
-        <LayerA size={78} animate gid="hero" />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <h1 className="neo-greet">{greet}{owner ? `, ${owner}` : ""} — <em>bora imprimir?</em></h1>
+      <div className="neo-hud neo-hero neo-hero2">
+        <LayerA size={56} animate gid="hero" />
+        <div className="neo-hero-l">
+          <h1 className="neo-greet">{greet}{owner ? `, ${owner}` : ""}<br /><em>bora imprimir?</em></h1>
           <div className="neo-stats">
             <div onClick={() => setTab("pen")}>EM PRODUÇÃO<b>{fmtN(inProd)} pedido{inProd === 1 ? "" : "s"}</b></div>
             <div onClick={() => setTab("pen")}>NA FILA<b>{fmtN(queueH, 1)} h</b><small>{queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia"}</small></div>
@@ -349,13 +352,31 @@ export function CommandCenter() {
             <div onClick={() => setTab("fin")}>FATURADO NO MÊS<b>{fmt(monthRevenue)}</b></div>
           </div>
         </div>
-        <div className={"neo-asst " + (tipCur ? tipCur.tone || "" : "ok")}>
+        <div className={"neo-asst neo-asst2 " + (lowFil.length || otherTips.some((t) => t.tone === "w") ? "w" : tips.length ? "" : "ok")}>
           <div className="neo-orb" />
           <div className="neo-asst-b">
-            <div className="neo-asst-h"><b>Assistente PrintAR</b>{tipN > 1 && <span className="neo-asst-nav"><button onClick={() => setTipI((tipI - 1 + tipN) % tipN)} aria-label="Anterior">‹</button>{Math.min(tipI, tipN - 1) + 1} de {tipN}<button onClick={() => setTipI((tipI + 1) % tipN)} aria-label="Próxima">›</button></span>}</div>
-            <div className="neo-asst-t" data-tip={tipCur ? tipCur.k : ""}>{tipCur ? tipCur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."}</div>
+            <div className="neo-asst-h"><b>Assistente PrintAR</b>{tips.length > 0 && <span className="neo-asst-nav">{tips.length} aviso{tips.length > 1 ? "s" : ""}</span>}</div>
+            {tips.length === 0 && <div className="neo-asst-t">Tudo em dia por aqui ✓ Nenhuma pendência urgente.</div>}
+            {lowFil.length > 0 && (
+              <div className="asst-fil">
+                <div className="asst-fil-h">🛒 FILAMENTO ACABANDO · CLIQUE PARA VER ONDE COMPRAR</div>
+                <div className="asst-fil-l">
+                  {lowFil.map((f) => (
+                    <button key={f.id} className="asst-fil-c" onClick={() => setModal({ type: "buy", filamentId: f.id })} title="Ver onde comprar">
+                      <i style={{ background: f.colorHex || "#ccc" }} />{String(f.name).trim()}<span>{fmtN(f.stockG)} g</span><em>›</em>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {shownTips.map((t, i) => (
+              <div key={t.k + i} className={"asst-row " + (t.tone || "")}>
+                <div className="neo-asst-t" data-tip={t.k}>{t.text}</div>
+                {t.go && <button className="neo-go" onClick={t.go}>{t.label}</button>}
+              </div>
+            ))}
+            {otherTips.length > 3 && <button className="asst-more" onClick={() => setTipsAll(!tipsAll)}>{tipsAll ? "mostrar menos" : `+ ${otherTips.length - 3} aviso${otherTips.length - 3 > 1 ? "s" : ""}`}</button>}
           </div>
-          {tipCur && <button className="neo-go" onClick={tipCur.go}>{tipCur.label}</button>}
         </div>
       </div>
 

@@ -127,6 +127,40 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
     check(errors.length === before && opened, `${label} → editar o primeiro abre` + (errors.length > before ? ": " + errors[errors.length - 1] : ""));
   }
 
+  console.log("5b. Filamento acabando: onde comprar (v5.10)");
+  await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.settings.lowStockG = 200; d.filaments[0].stockG = 120; d.filaments[0].buyLinks = []; localStorage.setItem(k, JSON.stringify(d)); }, DATA_KEY);
+  await page.reload({ waitUntil: "load" }); await wait(2500);
+  await menu("Comando");
+  const fil0 = (await stored()).filaments[0];
+  const chip = page.locator(".asst-fil-c").first();
+  check((await chip.count()) > 0 && (await chip.innerText()).includes(String(fil0.name).trim()), `Assistente mostra "${String(fil0.name).trim()}" acabando`);
+  if (await chip.count()) {
+    await chip.click(); await wait(500);
+    check((await page.locator("[data-modal]").innerText().catch(() => "")).includes("Onde comprar"), "clicar abre a janela Onde comprar");
+    check((await page.locator(".buy-src").count()) === 6, "mostra as 6 lojas para pesquisar");
+    await page.locator(".buy-add").click(); await wait(300);
+    await page.locator(".buy-form input").nth(0).fill("https://shopee.com.br/produto-teste-123");
+    await page.locator(".buy-form input").nth(1).fill("89.9");
+    await page.locator(".buy-form button", { hasText: "Salvar link" }).click(); await wait(500);
+    const l1 = ((await stored()).filaments[0].buyLinks || []);
+    check(l1.length === 1 && l1[0].price === 89.9 && !l1[0].bought, "salvar link novo grava loja, preço e data");
+    check((await page.locator(".buy-link").count()) === 1 && (await page.locator(".buy-link").innerText()).includes("Shopee"), "link salvo aparece com o nome da loja");
+    await page.locator(".buy-foot button", { hasText: "Repor estoque" }).click(); await wait(500);
+    const repInputs = page.locator("[data-modal] input");
+    const n = await repInputs.count();
+    let linkInput = null;
+    for (let i = 0; i < n; i++) { const ph = await repInputs.nth(i).getAttribute("placeholder"); if (ph && ph.includes("cole aqui o link")) linkInput = repInputs.nth(i); }
+    check(!!linkInput, "Repor tem o campo Link da compra");
+    if (linkInput) {
+      await linkInput.fill("https://produto.mercadolivre.com.br/MLB-123");
+      await page.locator("[data-modal] button", { hasText: "Repor estoque" }).last().click(); await wait(600);
+      const l2 = ((await stored()).filaments[0].buyLinks || []);
+      check(l2.length === 2 && l2.some((x) => x.bought && /mercadolivre/.test(x.url)), "repor com link guarda a compra no filamento");
+    }
+    await page.keyboard.press("Escape"); await wait(300);
+  }
+  check(errors.length === 0, "onde comprar sem erro" + (errors.length ? ": " + errors[errors.length - 1] : ""));
+
   if (backupPath) {
     console.log("6. Importar backup de verdade");
     const bk = JSON.parse(fs.readFileSync(backupPath, "utf8"));

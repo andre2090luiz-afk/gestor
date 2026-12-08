@@ -308,6 +308,7 @@ export function CommandCenter() {
   const lowFil = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG));
   const otherTips = tips.filter((t) => t.k !== "fil");
   const shownTips = tipsAll ? otherTips : otherTips.slice(0, 3);
+  const nAvisos = lowFil.length + otherTips.length;
   /* v5.8: tarefas / anotacoes rapidas (sincroniza pela nuvem; feitas somem depois de 7 dias) */
   const [tk, setTk] = useState({ text: "", type: "", due: "", clientId: "", more: false });
   const [tEdit, setTEdit] = useState(null);
@@ -355,7 +356,7 @@ export function CommandCenter() {
         <div className={"neo-asst neo-asst2 " + (lowFil.length || otherTips.some((t) => t.tone === "w") ? "w" : tips.length ? "" : "ok")}>
           <div className="neo-orb" />
           <div className="neo-asst-b">
-            <div className="neo-asst-h"><b>Assistente PrintAR</b>{tips.length > 0 && <span className="neo-asst-nav">{tips.length} aviso{tips.length > 1 ? "s" : ""}</span>}</div>
+            <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAvisos > 0 && <span className="neo-asst-nav">{nAvisos} aviso{nAvisos > 1 ? "s" : ""}</span>}</div>
             {tips.length === 0 && <div className="neo-asst-t">Tudo em dia por aqui ✓ Nenhuma pendência urgente.</div>}
             {lowFil.length > 0 && (
               <div className="asst-fil">

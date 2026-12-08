@@ -132,8 +132,14 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   await page.reload({ waitUntil: "load" }); await wait(2500);
   await menu("Comando");
   const fil0 = (await stored()).filaments[0];
-  const chip = page.locator(".asst-fil-c").first();
-  check((await chip.count()) > 0 && (await chip.innerText()).includes(String(fil0.name).trim()), `Assistente mostra "${String(fil0.name).trim()}" acabando`);
+  /* passa os avisos com a flecha até achar o do filamento */
+  let found = false;
+  for (let i = 0; i < 12 && !found; i++) {
+    if ((await page.locator(".asst-t2").innerText()).includes(String(fil0.name).trim())) { found = true; break; }
+    const nx = page.locator('.asst-nav2 button[aria-label="Próximo aviso"]'); if (!(await nx.count())) break; await nx.click(); await wait(200);
+  }
+  check(found, `Assistente mostra "${String(fil0.name).trim()}" acabando (passando com a flecha)`);
+  const chip = page.locator(".asst-go2", { hasText: "Onde comprar" });
   if (await chip.count()) {
     await chip.click(); await wait(500);
     check((await page.locator("[data-modal]").innerText().catch(() => "")).includes("Onde comprar"), "clicar abre a janela Onde comprar");

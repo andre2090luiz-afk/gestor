@@ -303,12 +303,12 @@ export function CommandCenter() {
   const [overLane, setOverLane] = useState(null);
   const activeN = q.cols.filter((c) => printingJob(c.pr.id)).length;
   /* v5.8: assistente na barra de cima (uma sugestao por vez) */
-  /* v5.10 (teste): o assistente mostra todos os avisos de uma vez; filamento acabando vira botões "onde comprar" */
-  const [tipsAll, setTipsAll] = useState(false);
+  /* v5.10 (teste): assistente maior, um aviso por vez com flechas; cada filamento acabando vira um aviso com "Onde comprar" */
+  const [tipI, setTipI] = useState(0);
   const lowFil = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG));
-  const otherTips = tips.filter((t) => t.k !== "fil");
-  const shownTips = tipsAll ? otherTips : otherTips.slice(0, 3);
-  const nAvisos = lowFil.length + otherTips.length;
+  const avisos = tips.flatMap((t) => t.k !== "fil" ? [t] : lowFil.map((f) => ({ k: "fil", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", filamentId: f.id }),
+    text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (mínimo {fmtN(data.settings.lowStockG)} g).</span> })));
+  const nAv = avisos.length, curI = nAv ? Math.min(tipI, nAv - 1) : 0, cur = nAv ? avisos[curI] : null;
   /* v5.8: tarefas / anotacoes rapidas (sincroniza pela nuvem; feitas somem depois de 7 dias) */
   const [tk, setTk] = useState({ text: "", type: "", due: "", clientId: "", more: false });
   const [tEdit, setTEdit] = useState(null);
@@ -353,30 +353,12 @@ export function CommandCenter() {
             <div onClick={() => setTab("fin")}>FATURADO NO MÊS<b>{fmt(monthRevenue)}</b></div>
           </div>
         </div>
-        <div className={"neo-asst neo-asst2 " + (lowFil.length || otherTips.some((t) => t.tone === "w") ? "w" : tips.length ? "" : "ok")}>
+        <div className={"neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok")}>
           <div className="neo-orb" />
           <div className="neo-asst-b">
-            <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAvisos > 0 && <span className="neo-asst-nav">{nAvisos} aviso{nAvisos > 1 ? "s" : ""}</span>}</div>
-            {tips.length === 0 && <div className="neo-asst-t">Tudo em dia por aqui ✓ Nenhuma pendência urgente.</div>}
-            {lowFil.length > 0 && (
-              <div className="asst-fil">
-                <div className="asst-fil-h">🛒 FILAMENTO ACABANDO · CLIQUE PARA VER ONDE COMPRAR</div>
-                <div className="asst-fil-l">
-                  {lowFil.map((f) => (
-                    <button key={f.id} className="asst-fil-c" onClick={() => setModal({ type: "buy", filamentId: f.id })} title="Ver onde comprar">
-                      <i style={{ background: f.colorHex || "#ccc" }} />{String(f.name).trim()}<span>{fmtN(f.stockG)} g</span><em>›</em>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {shownTips.map((t, i) => (
-              <div key={t.k + i} className={"asst-row " + (t.tone || "")}>
-                <div className="neo-asst-t" data-tip={t.k}>{t.text}</div>
-                {t.go && <button className="neo-go" onClick={t.go}>{t.label}</button>}
-              </div>
-            ))}
-            {otherTips.length > 3 && <button className="asst-more" onClick={() => setTipsAll(!tipsAll)}>{tipsAll ? "mostrar menos" : `+ ${otherTips.length - 3} aviso${otherTips.length - 3 > 1 ? "s" : ""}`}</button>}
+            <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAv > 1 && <span className="asst-nav2"><button onClick={() => setTipI((curI - 1 + nAv) % nAv)} aria-label="Aviso anterior">‹</button><span>{curI + 1} de {nAv}</span><button onClick={() => setTipI((curI + 1) % nAv)} aria-label="Próximo aviso">›</button></span>}</div>
+            <div className="neo-asst-t asst-t2" data-tip={cur ? cur.k : ""}>{cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."}</div>
+            {cur && cur.go && <button className="neo-go asst-go2" onClick={cur.go}>{cur.label}</button>}
           </div>
         </div>
       </div>

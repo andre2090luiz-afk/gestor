@@ -127,7 +127,7 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
     check(errors.length === before && opened, `${label} → editar o primeiro abre` + (errors.length > before ? ": " + errors[errors.length - 1] : ""));
   }
 
-  console.log("5b. Filamento acabando: onde comprar (v5.10)");
+  console.log("5b. Filamento acabando: onde comprar (v5.10/5.11)");
   await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.settings.lowStockG = 200; d.filaments[0].stockG = 120; d.filaments[0].buyLinks = []; localStorage.setItem(k, JSON.stringify(d)); }, DATA_KEY);
   await page.reload({ waitUntil: "load" }); await wait(2500);
   await menu("Comando");
@@ -143,7 +143,7 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   if (await chip.count()) {
     await chip.click(); await wait(500);
     check((await page.locator("[data-modal]").innerText().catch(() => "")).includes("Onde comprar"), "clicar abre a janela Onde comprar");
-    check((await page.locator(".buy-src").count()) === 6, "mostra as 6 lojas para pesquisar");
+    check((await page.locator(".buy-gs").count()) === 1 && (await page.locator(".buy-src").count()) === 0, "só um botão de pesquisa (Google Shopping)");
     await page.locator(".buy-add").click(); await wait(300);
     await page.locator(".buy-form input").nth(0).fill("https://shopee.com.br/produto-teste-123");
     await page.locator(".buy-form input").nth(1).fill("89.9");
@@ -151,6 +151,7 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
     const l1 = ((await stored()).filaments[0].buyLinks || []);
     check(l1.length === 1 && l1[0].price === 89.9 && !l1[0].bought, "salvar link novo grava loja, preço e data");
     check((await page.locator(".buy-link").count()) === 1 && (await page.locator(".buy-link").innerText()).includes("Shopee"), "link salvo aparece com o nome da loja");
+    check((await page.locator(".buy-link .buy-logo").first().innerText()).trim() === "S", "link da Shopee tem a bolinha da Shopee");
     await page.locator(".buy-foot button", { hasText: "Repor estoque" }).click(); await wait(500);
     const repInputs = page.locator("[data-modal] input");
     const n = await repInputs.count();
@@ -166,6 +167,35 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
     await page.keyboard.press("Escape"); await wait(300);
   }
   check(errors.length === 0, "onde comprar sem erro" + (errors.length ? ": " + errors[errors.length - 1] : ""));
+
+  console.log("5c. Material/embalagem acabando: onde comprar (v5.11)");
+  await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)); d.materials[0].stock = 1; d.materials[0].minStock = 10; d.materials[0].buyLinks = []; localStorage.setItem(k, JSON.stringify(d)); }, DATA_KEY);
+  await page.reload({ waitUntil: "load" }); await wait(2500);
+  await menu("Comando");
+  const mat0 = (await stored()).materials[0];
+  let mfound = false;
+  for (let i = 0; i < 20 && !mfound; i++) {
+    if ((await page.locator(".asst-t2").innerText()).includes(String(mat0.name).trim())) { mfound = true; break; }
+    const nx = page.locator('.asst-nav2 button[aria-label="Próximo aviso"]'); if (!(await nx.count())) break; await nx.click(); await wait(200);
+  }
+  check(mfound, `Assistente mostra "${String(mat0.name).trim()}" acabando`);
+  await menu("Estoque de Material");
+  const cart = page.locator(".neo-mcard").filter({ hasText: String(mat0.name).trim() }).first().locator('button[title^="Onde comprar"]');
+  check((await cart.count()) === 1, "card do material tem o botão 🛒");
+  if (await cart.count()) {
+    await cart.click(); await wait(500);
+    check((await page.locator("[data-modal]").innerText().catch(() => "")).includes("Restam"), "🛒 abre a janela Onde comprar do material");
+    await page.locator(".buy-add").click(); await wait(300);
+    await page.locator(".buy-form input").nth(0).fill("https://produto.mercadolivre.com.br/MLB-999");
+    await page.locator(".buy-form input").nth(1).fill("30");
+    await page.locator(".buy-form input").nth(2).fill("50");
+    await page.locator(".buy-form button", { hasText: "Salvar link" }).click(); await wait(500);
+    const ml = ((await stored()).materials[0].buyLinks || []);
+    check(ml.length === 1 && ml[0].qty === 50 && ml[0].price === 30, "link do material salvo com preço e unidades");
+    check((await page.locator(".buy-link .buy-logo").first().innerText()).trim() === "ML", "link do Mercado Livre tem a bolinha ML");
+    await page.keyboard.press("Escape"); await wait(300);
+  }
+  check(errors.length === 0, "onde comprar material sem erro" + (errors.length ? ": " + errors[errors.length - 1] : ""));
 
   if (backupPath) {
     console.log("6. Importar backup de verdade");

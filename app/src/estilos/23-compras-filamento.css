@@ -21,14 +21,14 @@
   .buy-list{display:grid;gap:8px;}
   .buy-link{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--t31);background:var(--t28);}
   .buy-link.best{border-color:rgba(63,209,206,.55);background:rgba(63,209,206,.07);}
-  .buy-link > i,.buy-src > i{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+  .buy-logo{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-weight:800;letter-spacing:-.02em;box-shadow:0 0 0 2px rgba(255,255,255,.08);}
   .buy-ln{flex:1;min-width:0;} .buy-ln b{display:flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;color:var(--t36);} .buy-ln small{font:400 11.5px Inter,sans-serif;color:var(--t4);}
   .buy-best{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;color:#062022;background:#3FD1CE;border-radius:5px;padding:1px 6px;}
   .buy-price{font:700 15px 'JetBrains Mono',monospace;color:var(--t7);white-space:nowrap;}
   .buy-add{margin-top:8px;background:none;border:none;padding:0;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--t7);}
   .buy-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;}
-  .buy-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .buy-src{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--t31);background:var(--t28);cursor:pointer;text-align:left;}
-  .buy-src:hover{border-color:var(--t7);} .buy-src b{flex:1;font:600 13px Inter,sans-serif;color:var(--t36);} .buy-src small{font:400 11.5px Inter,sans-serif;color:var(--t4);} .buy-src span{color:var(--t7);font-weight:700;}
+  .buy-gs{width:100%;margin-top:18px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--t31);background:var(--t28);cursor:pointer;text-align:left;}
+  .buy-gs:hover{border-color:var(--t7);} .buy-gs b{flex:1;font:600 13.5px Inter,sans-serif;color:var(--t36);} .buy-gs small{font:400 11.5px Inter,sans-serif;color:var(--t4);} .buy-gs > span:last-child{color:var(--t7);font-weight:700;}
   .buy-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font:400 12px Inter,sans-serif;color:var(--t4);}
-  @media (max-width: 600px){ .buy-grid{grid-template-columns:1fr;} .buy-link{flex-wrap:wrap;} }
+  .neo-bg2.ic.buy-hot{border-color:rgba(245,160,74,.7);box-shadow:0 0 10px rgba(245,160,74,.25);}
+  @media (max-width: 600px){ .buy-link{flex-wrap:wrap;} }

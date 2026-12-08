@@ -2247,7 +2247,7 @@ SC,
       {modal && modal.type === "calc" && <CalcModal key={modalKey} data={data} onClose={() => setModal(null)} />}
       {modal && modal.type === "project" && <ProjectModal key={modalKey} item={modal.item} isCopy={modal.isCopy} />}
       {modal && modal.type === "filament" && <FilamentModal key={modalKey} item={modal.item} restock={modal.restock} />}
-      {modal && modal.type === "buy" && <BuyModal key={modalKey} filamentId={modal.filamentId} />}
+      {modal && modal.type === "buy" && <BuyModal key={modalKey} filamentId={modal.filamentId} materialId={modal.materialId} />}
       {modal && modal.type === "material" && <MaterialModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "movement" && <MovementModal key={modalKey} />}
       {modal && modal.type === "sell" && <SellModal key={modalKey} presetProjectId={modal.presetProjectId} presetMode={modal.presetMode} />}

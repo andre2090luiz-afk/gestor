@@ -284,7 +284,7 @@ export function ProductionProgress({ o, compact }) {
 }
 
 export function CommandCenter() {
-  const { CC_DRAG, assistantTips, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
+  const { CC_DRAG, assistantTips, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
   const hr = new Date().getHours();
@@ -303,11 +303,14 @@ export function CommandCenter() {
   const [overLane, setOverLane] = useState(null);
   const activeN = q.cols.filter((c) => printingJob(c.pr.id)).length;
   /* v5.8: assistente na barra de cima (uma sugestao por vez) */
-  /* v5.10 (teste): assistente maior, um aviso por vez com flechas; cada filamento acabando vira um aviso com "Onde comprar" */
+  /* v5.10 (teste): assistente maior, um aviso por vez com flechas; cada filamento (e, v5.11, material/embalagem) acabando vira um aviso com "Onde comprar" */
   const [tipI, setTipI] = useState(0);
   const lowFil = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG));
   const avisos = tips.flatMap((t) => t.k !== "fil" ? [t] : lowFil.map((f) => ({ k: "fil", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", filamentId: f.id }),
-    text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (mínimo {fmtN(data.settings.lowStockG)} g).</span> })));
+    text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (mínimo {fmtN(data.settings.lowStockG)} g).</span> })))
+    /* v5.11: material e embalagem abaixo do mínimo também viram aviso com "Onde comprar" */
+    .concat(lowMaterials.slice().sort((a, b) => num(a.stock) / Math.max(1, num(a.minStock)) - num(b.stock) / Math.max(1, num(b.minStock))).map((m) => ({ k: "mat", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", materialId: m.id }),
+      text: <span>{m.category === "Embalagem" ? "A embalagem" : "O material"} <b>{String(m.name).trim()}</b> está acabando: restam <b>{fmtN(m.stock)} un</b> (mínimo {fmtN(m.minStock)} un).</span> })));
   const nAv = avisos.length, curI = nAv ? Math.min(tipI, nAv - 1) : 0, cur = nAv ? avisos[curI] : null;
   /* v5.8: tarefas / anotacoes rapidas (sincroniza pela nuvem; feitas somem depois de 7 dias) */
   const [tk, setTk] = useState({ text: "", type: "", due: "", clientId: "", more: false });

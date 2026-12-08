@@ -230,6 +230,7 @@ export function Stock() {
                 <div className="neo-oacts left">
                   <button className={"neo-bg2" + (viewMov === m.id ? " on" : "")} onClick={() => setViewMov(viewMov === m.id ? null : m.id)}><EyeIc size={13} />Histórico</button>
                   <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "material", item: m })}><Pencil size={13} /></button>
+                  <button className={"neo-bg2 ic" + (low ? " buy-hot" : "")} title="Onde comprar (links salvos)" onClick={() => setModal({ type: "buy", materialId: m.id })}>🛒</button>
                   <button className={"neo-bg2 ic neo-qmore" + (menu === m.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === m.id ? null : m.id)}>⋯</button>
                   {menu === m.id && <div className="neo-qmenu"><button className="r" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir "${m.name}" do estoque?`)) delItem("materials", m.id); }}><Trash2 size={13} />Excluir</button></div>}
                 </div>

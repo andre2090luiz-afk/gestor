@@ -102,8 +102,33 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   const lastQ = [...d1.quotes].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   check(!!lastQ && (await bodyText()).includes(lastQ.code), `Orçamentos mostra o mais recente (${lastQ ? lastQ.code : "-"})`);
 
+  console.log("5. Janelas (botões de novo/cadastrar e editar) abrem e fecham sem erro");
+  const BTN = /^(\+\s*)?(Nov[oa]\b|Calculadora|Impressão avulsa|Calibração|Registrar|Adicionar \S|Lançar|Vender)/i;
+  for (const label of MENU) {
+    await menu(label);
+    const texts = await page.evaluate((src) => { const re = new RegExp(src, "i"); return [...new Set([...document.querySelectorAll("main button")].filter((b) => b.offsetParent && !b.closest("[data-modal]")).map((b) => b.innerText.trim()).filter((t) => t && t.length < 40 && re.test(t)))]; }, BTN.source);
+    for (const t of texts) {
+      const before = errors.length;
+      await page.locator("main button", { hasText: t }).first().click().catch(() => {}); await wait(500);
+      const opened = (await page.locator("[data-modal]").count()) > 0;
+      await page.keyboard.press("Escape"); await wait(300);
+      if (await page.locator("[data-modal]").count()) { await page.keyboard.press("Escape"); await wait(300); }
+      check(errors.length === before && opened, `${label} → "${t}" abre` + (opened ? "" : " (não abriu janela)") + (errors.length > before ? ": " + errors[errors.length - 1] : ""));
+    }
+  }
+  for (const [label, title] of [["Pedidos", "Editar"], ["Projetos", "Editar"], ["Clientes", "Editar"]]) {
+    await menu(label);
+    const b = page.locator(`main button[title="${title}"]`).first();
+    if (!(await b.count())) continue;
+    const before = errors.length;
+    await b.click(); await wait(500);
+    const opened = (await page.locator("[data-modal]").count()) > 0;
+    await page.keyboard.press("Escape"); await wait(300);
+    check(errors.length === before && opened, `${label} → editar o primeiro abre` + (errors.length > before ? ": " + errors[errors.length - 1] : ""));
+  }
+
   if (backupPath) {
-    console.log("5. Importar backup de verdade");
+    console.log("6. Importar backup de verdade");
     const bk = JSON.parse(fs.readFileSync(backupPath, "utf8"));
     await menu("Configurações");
     const input = page.locator("input[type=file][accept*=json]").first();
@@ -119,7 +144,7 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
     }
   }
 
-  console.log("6. Segurança dos dados");
+  console.log("7. Segurança dos dados");
   const keys = await page.evaluate(() => Object.keys(localStorage));
   const bad = keys.filter((k) => !k.startsWith("teste-"));
   check(bad.length === 0, "só grava chaves com prefixo teste-" + (bad.length ? " (achou: " + bad.join(", ") + ")" : ""));

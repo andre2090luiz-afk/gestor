@@ -1,0 +1,24 @@
+  /* ===== v4.46 numeros do negocio ===== */
+  .neo-rv{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),border-color .15s,box-shadow .15s;}
+  .neo-rv.in{opacity:1;transform:none;}
+  .neo-rv.in[class*="neo-k"]:hover,.neo-rv.in.neo-champ:hover{transform:translateY(-3px);border-color:var(--t31);box-shadow:0 12px 30px var(--t41);}
+  .neo-sec2{display:flex;align-items:center;gap:12px;margin:6px 0 14px;flex-wrap:wrap;}
+  .neo-sec2 span{font:600 11px 'JetBrains Mono',monospace;color:var(--t18);letter-spacing:.14em;text-transform:uppercase;}
+  .neo-sec2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--t78),transparent);order:3;min-width:40px;}
+  .neo-chips{display:flex;gap:4px;background:var(--t79);border:1px solid var(--t5);border-radius:10px;padding:3px;}
+  .neo-chips button{border:0;background:none;font:600 12px Inter,sans-serif;color:var(--t18);padding:5px 12px;border-radius:7px;cursor:pointer;transition:all .15s;}
+  .neo-chips button:hover{color:var(--t20);}
+  .neo-chips button.on{background:linear-gradient(135deg,#14B8B2,#0A6E6D);color:#fff;box-shadow:0 0 14px var(--t80);}
+  .neo-chips.sm button{padding:3px 9px;font-size:11px;}
+  .neo-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px;}
+  .neo-k{min-height:96px;cursor:default;}
+  .neo-k .l{font:600 10px Inter,sans-serif;letter-spacing:.12em;color:var(--t18);text-transform:uppercase;}
+  .neo-k .v{font:700 23px 'Space Grotesk',sans-serif;margin-top:5px;letter-spacing:-.4px;color:var(--t36);white-space:nowrap;}
+  .neo-k.or .v{color:var(--t38);}
+  .neo-kd{display:block;font:600 11.5px Inter,sans-serif;color:var(--t18);margin-top:2px;}
+  .neo-kd.up{color:var(--t7);} .neo-kd.dn{color:var(--t63);} .neo-kd.o{color:var(--t48);}
+  .neo-spark{position:absolute;right:12px;bottom:12px;width:66px;height:24px;opacity:.9;}
+  .neo-g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px;margin-bottom:14px;}
+  .neo-chartcard{display:flex;flex-direction:column;}
+  .neo-chartbox{flex:1;min-height:300px;position:relative;}
+  .neo-chartbox > .neo-trend{position:absolute !important;inset:0;}

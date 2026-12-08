@@ -4,7 +4,7 @@
    - todas as chaves do navegador ganham o prefixo "teste-" (dados locais separados);
    - a nuvem (Supabase) fica DESLIGADA, a menos que TESTE_SB_URL e TESTE_SB_ANON apontem para um projeto de teste;
    - o app aparece com o nome "Gestor TESTE" e uma faixa amarela no topo.
-   Uso: node tools/build_teste.js [pasta-de-saida] */
+   Uso: node tools/build_teste.js [pasta-de-saida] [index.html de origem, padrao: o oficial] */
 const fs = require("fs");
 const path = require("path");
 const root = path.join(__dirname, "..");
@@ -15,13 +15,14 @@ const REAL_REF = "hseocpmyyibpqgiwennk";
 
 function must(cond, msg) { if (!cond) { console.error("ERRO: " + msg); process.exit(1); } }
 
-let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const fonteHtml = path.resolve(process.argv[3] || path.join(root, "index.html"));
+let html = fs.readFileSync(fonteHtml, "utf8");
 const nKeys = (html.match(/"gestor3d/g) || []).length;
 must(nKeys > 0, "nao achei as chaves gestor3d no index.html");
 html = html.split('"gestor3d').join('"teste-gestor3d');
 html = html.split('"printar3d-cart"').join('"teste-printar3d-cart"');
-html = html.replace(/const SB_URL = "[^"]*"/, 'const SB_URL = ' + JSON.stringify(SB_URL));
-html = html.replace(/const SB_ANON = "[^"]*"/, 'const SB_ANON = ' + JSON.stringify(SB_ANON));
+html = html.replace(/(const|var|let) SB_URL = "[^"]*"/, (m, k) => k + " SB_URL = " + JSON.stringify(SB_URL));
+html = html.replace(/(const|var|let) SB_ANON = "[^"]*"/, (m, k) => k + " SB_ANON = " + JSON.stringify(SB_ANON));
 must(!html.includes(REAL_REF), "a versao de teste ainda aponta para a nuvem REAL");
 must(!/"gestor3d/.test(html), "sobrou chave sem o prefixo teste-");
 html = html.replace(/<title>Gestor PrintAR 3D[^<]*<\/title>/, "<title>TESTE · Gestor PrintAR 3D</title>");

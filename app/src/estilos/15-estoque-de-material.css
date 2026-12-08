@@ -1,0 +1,40 @@
+  /* ===== v4.55 Estoque de material ===== */
+  .neo-sect{font:600 15px 'Space Grotesk',sans-serif;color:var(--t36);}
+  .neo-fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;}
+  .neo-fcell{position:relative;}
+  .neo-ftile{width:100%;background:var(--t28);border:1px solid var(--t85);border-radius:12px;padding:9px 4px 8px;text-align:center;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s;color:inherit;}
+  .neo-ftile:hover{border-color:var(--t26);transform:translateY(-2px);}
+  .neo-ftile.on{border-color:var(--t29);box-shadow:0 0 18px var(--t197);}
+  .neo-ftile .neo-ring{margin:0 auto;}
+  .neo-ftile .hub{width:16px;height:16px;border-radius:50%;background:var(--t9);border:1px solid var(--t94);}
+  .neo-ftile b{display:block;font:600 10.5px Inter,sans-serif;color:var(--t30);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;}
+  .neo-ftile small{font:600 10px 'JetBrains Mono',monospace;color:var(--t18);}
+  .neo-ftile.low{border-color:var(--t171);animation:neoLow 1.8s ease-in-out infinite;} .neo-ftile.low small{color:var(--t84);}
+  .neo-ftile.need{border-color:var(--t194);} .neo-ftile.need small{color:var(--t48);}
+  .neo-fpop{position:absolute;top:calc(100% + 6px);z-index:40;width:250px;animation:neoPop .18s ease both;filter:drop-shadow(0 20px 40px var(--t198));}
+  .neo-fpop.a-l{left:0;} .neo-fpop.a-r{right:0;} .neo-fpop.a-c{left:50%;margin-left:-125px;}
+  .neo-fpop.up{top:auto;bottom:calc(100% + 6px);}
+  .neo-fcard{position:relative;background:var(--t143);border:1px solid var(--t57);border-radius:16px;padding:16px 14px 14px;text-align:center;}
+  .neo-fcard.low{border-color:var(--t199);} .neo-fcard.need{border-color:var(--t173);}
+  .neo-fcard .neo-mx.sm{position:absolute;top:8px;right:8px;width:26px;height:26px;}
+  .neo-fcard .neo-ring{margin:0 auto;}
+  .neo-fcard .rc{text-align:center;} .neo-fcard .rc b{font:700 15px 'JetBrains Mono',monospace;color:var(--t30);display:block;} .neo-fcard .rc small{font:500 9px 'JetBrains Mono',monospace;color:var(--t18);}
+  .neo-fcard .nm{font:700 13px Inter,sans-serif;color:var(--t36);margin-top:8px;}
+  .neo-fcard .ty{display:inline-block;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;color:var(--t7);border:1px solid var(--t31);border-radius:5px;padding:1px 5px;margin-top:4px;text-transform:uppercase;}
+  .neo-fcard .g{font:600 12px 'JetBrains Mono',monospace;color:var(--t69);margin-top:6px;} .neo-fcard .g span{color:var(--t18);}
+  .neo-fcard .info{font:500 11px/1.5 Inter,sans-serif;color:var(--t18);margin-top:6px;}
+  .neo-fcard .info .w{color:var(--t48);font-weight:600;} .neo-fcard .info .r{color:var(--t84);font-weight:600;} .neo-fcard .info .ok{color:var(--t7);}
+  .neo-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+  .neo-mcard{position:relative;background:var(--t28);border:1px solid var(--t16);border-radius:14px;padding:12px 14px;}
+  .neo-mcard.low{border-color:var(--t95);}
+  .neo-mcard .top{display:flex;align-items:center;gap:10px;}
+  .neo-mcard .ic{width:36px;height:36px;flex-shrink:0;border-radius:10px;display:grid;place-items:center;background:var(--t88);border:1px solid var(--t66);font-size:16px;}
+  .neo-mcard b{font:600 13.5px Inter,sans-serif;color:var(--t36);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .neo-mcard small{display:block;font:400 11px Inter,sans-serif;color:var(--t18);}
+  .neo-mcard .st{margin-left:auto;font:700 9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;border:1px solid currentColor;border-radius:6px;padding:2px 7px;color:var(--t7);} .neo-mcard .st.r{color:var(--t84);}
+  .neo-mcard .bar{height:8px;border-radius:5px;background:var(--t97);margin:10px 0 5px;position:relative;}
+  .neo-mcard .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#14B8B2,#3FD1CE);box-shadow:0 0 8px var(--t65);}
+  .neo-mcard.low .bar i{background:linear-gradient(90deg,#FF6B6B,#FF8A8A);box-shadow:0 0 8px var(--t129);}
+  .neo-mcard .bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:#FFAA5C;box-shadow:0 0 6px var(--t50);}
+  .neo-mcard .row{display:flex;justify-content:space-between;gap:6px;font:500 11px 'JetBrains Mono',monospace;color:var(--t18);} .neo-mcard .row b{display:inline;font:600 11.5px 'JetBrains Mono',monospace;color:var(--t30);}
+  .neo-mcard .neo-oacts.left{margin-top:10px;}
+

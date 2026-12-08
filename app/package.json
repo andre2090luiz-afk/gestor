@@ -1,0 +1,13 @@
+{
+  "name": "gestor-printar3d",
+  "private": true,
+  "description": "Gestor PrintAR 3D dividido em partes (etapa 2). Gera um index.html unico.",
+  "scripts": {
+    "montar": "node tools/montar.js",
+    "teste": "node tools/montar.js && node ../tools/build_teste.js /tmp/gestor-teste-build dist/index.html && node ../tools/testes/teste_navegador.js /tmp/gestor-teste-build"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "playwright": "^1.50.0"
+  }
+}

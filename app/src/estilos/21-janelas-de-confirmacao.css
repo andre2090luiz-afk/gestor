@@ -1,0 +1,38 @@
+  /* v4.65 janelas de confirmação */
+  .neo-dlgov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--t229);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:neoPop .15s ease-out;}
+  .neo-dlg{width:min(440px,100%);border-radius:18px;border:1px solid var(--t74);background:linear-gradient(180deg,var(--t230),var(--t231));box-shadow:0 24px 60px var(--t198),0 0 30px var(--t45);padding:18px 18px 16px;}
+  .neo-dlg.danger{border-color:var(--t232);box-shadow:0 24px 60px var(--t198),0 0 30px var(--t169);}
+  .neo-dlg .hd{display:flex;align-items:center;gap:10px;} .neo-dlg .hd b{font:700 15.5px 'Space Grotesk',sans-serif;color:var(--t36);}
+  .neo-dlg .hd .ic{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;font:700 15px Inter,sans-serif;color:var(--t7);border:1px solid var(--t57);background:var(--t73);}
+  .neo-dlg.danger .hd .ic{color:var(--t102);border-color:var(--t171);background:var(--t188);}
+  .neo-dlg .bd{margin-top:12px;font:500 13px/1.6 Inter,sans-serif;color:var(--t222);white-space:pre-line;max-height:52vh;overflow:auto;}
+  .neo-dlg input{margin-top:12px;width:100%;box-sizing:border-box;border-radius:11px;border:1px solid var(--t31);background:var(--t140);color:var(--t36);padding:11px 12px;font:500 14px Inter,sans-serif;outline:none;} .neo-dlg input:focus{border-color:var(--t29);box-shadow:0 0 0 3px var(--t136);}
+  .neo-dlg .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;}
+  .neo-bp.red{background:linear-gradient(135deg,#FF7A7E,#E0484D) !important;color:#fff !important;}
+  /* v4.65 celular: campos das janelas e explicações dentro da tela */
+  .neo-row>*{min-width:0;} .neo-row input,.neo-row select{max-width:100%;min-width:0;}
+  .neo-modal input[type=date],.neo-modal input[type=month]{min-width:0;width:100%;}
+  @media (max-width:560px){ .neo-row.c3,.neo-row.c4,.neo-row.c5{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} }
+  @media (max-width:380px){ .neo-row{grid-template-columns:minmax(0,1fr) !important;} }
+  .neo-combo{min-width:0;} .neo-row .neo-combo{flex:1 1 auto;}
+  @media (max-width:560px){ .calc-fr{grid-template-columns:minmax(0,1fr) 60px 58px 24px !important;gap:6px !important;} .calc-fr .neo-combo{flex:1 1 auto;} }
+  @media (max-width:560px){ .neo-modal select,.neo-modal input{max-width:100%;} .neo-modal table{display:block;max-width:100%;overflow-x:auto;} }
+  .neo-infobox{display:none;} .neo-info:hover .neo-infobox,.neo-info:focus .neo-infobox{display:block;}
+  @media (max-width:700px){ .neo-infobox{position:fixed !important;left:16px !important;right:16px;top:auto !important;bottom:24px;transform:none !important;width:auto !important;z-index:9500;} .neo-cfsearch{width:100% !important;margin-left:0 !important;flex-basis:100%;} }
+  .neo-cfusers{display:flex;flex-direction:column;gap:8px;}
+  .neo-cfuser{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--t68);border:1px solid var(--t16);}
+  .neo-cfuser .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px 'Space Grotesk',sans-serif;color:var(--t7);border:1px solid var(--t74);background:var(--t73);}
+  .neo-cfuser b{display:block;font:600 13.5px Inter,sans-serif;color:var(--t36);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;} .neo-cfuser small{display:block;font:500 11px Inter,sans-serif;color:var(--t18);}
+  .neo-cfuser .pill{font:700 9.5px 'JetBrains Mono',monospace;border:1px solid currentColor;border-radius:999px;padding:2px 8px;white-space:nowrap;}
+  @media (max-width:600px){ .neo-cfuser{grid-template-columns:38px minmax(0,1fr) auto;} .neo-cfuser .pill{display:none;} }
+  #boot { padding:40px; font:500 15px Inter,sans-serif; color:var(--t4); }
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body * { visibility: hidden; }
+    .print-doc, .print-doc * { visibility: visible; }
+    .print-doc { position: absolute !important; left:0 !important; top:0 !important; width:100% !important; height:auto !important; background:#fff !important; padding:0 !important; display:block !important; overflow:visible !important; }
+    .print-sheet { box-shadow:none !important; border:none !important; border-radius:0 !important; max-width:100% !important; max-height:none !important; overflow:visible !important; margin:0 !important; }
+    .no-print { display:none !important; visibility:hidden !important; }
+    body, html { background:#fff !important; }
+    @page { margin: 12mm; }
+  }

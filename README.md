@@ -7,4 +7,10 @@ Os dados ficam no navegador e na nuvem com login — este repositório guarda ap
 ## Instalar
 Abra https://andre2090luiz-afk.github.io/gestor/ no Chrome e clique em **Instalar o app** (no menu do app ou no ícone da barra de endereço). No celular: menu do Chrome → **Adicionar à tela inicial**.
 
-Versão atual: **4.57** — Investimentos redesenhados (virou estoque × operacional, 6 meses) + Estoque de produtos em vitrine (clique abre detalhes, parados há +30 dias) + Estoque de material com carretéis (clique abre detalhes, fila precisa, ritmo de uso) + Projetos e Kits redesenhados (ranking, margem colorida, + Pedido/Orçamento) + Clientes (CRM) com segmentos automáticos, chamar de volta e orçamento direto + Agenda redesenhada (arrastar para reagendar, previsão da fila, visão semana) + fundos cinza antigos trocados pelo vidro escuro + fotos nos pedidos agrupados + Pedidos redesenhada (períodos rápidos, separação por mês, chave de pago) + Orçamentos redesenhada (funil, renovar, lembrar cliente, linha do tempo) + janelas, campos e botões no padrão Comando + Pendências redesenhada (filtros, quadro por status, cobrança no WhatsApp) + Central de Comando + números do negócio redesenhados (animações, meta do mês, carretéis) + app instalável que funciona sem internet.
+Versão atual: **5.11** — código dividido em partes (pasta `app/`, com testes automáticos) + "Onde comprar" para filamentos, materiais e embalagens acabando (links salvos com a bolinha da loja e pesquisa no Google Shopping) + Assistente maior, um aviso por vez.
+
+## Como montar
+O código fica em `app/src`. Para gerar o `index.html`: `cd app && npm run montar` e copie `app/dist/index.html` para a raiz. Testes: veja `tools/testes/LEIA-ME.md`. A pasta `fonte/` é a versão 5.9 antiga (arquivo único), guardada só como histórico.
+
+## Voltar para a versão anterior
+A versão 5.9 continua em `versao-anterior/index.html` (abre em https://andre2090luiz-afk.github.io/gestor/versao-anterior/ com os mesmos dados).

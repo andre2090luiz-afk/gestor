@@ -1,0 +1,43 @@
+  /* ===== v4.54 Projetos e Kits ===== */
+  .neo-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:14px;}
+  .neo-pcard{position:relative;background:var(--t28);border:1px solid var(--t5);border-radius:16px;backdrop-filter:blur(10px);}
+  .neo-pcard.in:hover{border-color:var(--t74);transform:translateY(-4px);box-shadow:0 18px 40px var(--t189),0 0 24px var(--t190);}
+  .neo-pcard.off{opacity:.6;}
+  .neo-pcard .ph{height:150px;position:relative;overflow:hidden;border-radius:16px 16px 0 0;cursor:zoom-in;background:var(--t72);}
+  .neo-pcard .ph img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1);}
+  .neo-pcard:hover .ph img{transform:scale(1.08);}
+  .neo-pcard .ph .noimg{height:100%;display:grid;place-items:center;color:#4A5559;}
+  .neo-pcard .ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--t191));pointer-events:none;}
+  .neo-pcard .tl{position:absolute;top:8px;left:8px;display:flex;gap:4px;z-index:2;flex-wrap:wrap;max-width:60%;}
+  .neo-pcard .nch{font:600 10px Inter,sans-serif;color:#061314;background:rgba(63,209,206,.92);border-radius:999px;padding:2px 8px;}
+  .neo-pcard .nch.kit{background:#F5821F;color:#1a0d02;font-weight:700;}
+  .neo-pcard .tr{position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:2;flex-wrap:wrap;justify-content:flex-end;max-width:62%;}
+  .neo-pcard .bdg{font:700 10px Inter,sans-serif;border-radius:999px;padding:3px 8px;white-space:nowrap;}
+  .neo-pcard .bdg.o{background:#F5821F;color:#1a0d02;box-shadow:0 0 12px var(--t98);}
+  .neo-pcard .bdg.g{background:linear-gradient(135deg,#FFE29A,#F5B83D);color:#2a1d00;box-shadow:0 0 12px var(--t192);}
+  .neo-pcard .bdg.t{background:#14B8B2;color:#061314;}
+  .neo-pcard .bdg.pt{background:var(--t193);color:var(--t86);border:1px solid var(--t194);}
+  .neo-pcard .bdg.off{background:var(--t195);color:var(--t37);}
+  .neo-pcard .nm{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;}
+  .neo-pcard .nm b{font:700 15px 'Space Grotesk',sans-serif;color:var(--t37);display:block;text-shadow:0 2px 8px var(--t145);}
+  .neo-pcard .dots{display:flex;gap:4px;margin-top:5px;align-items:center;}
+  .neo-pcard .dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);}
+  .neo-pcard .dots em{font:600 10px Inter,sans-serif;color:var(--t69);font-style:normal;}
+  .neo-pcard .bd{padding:12px 14px;}
+  .neo-pcard .sp{font:500 11.5px 'JetBrains Mono',monospace;color:var(--t69);} .neo-pcard .sp span{color:var(--t18);} .neo-pcard .warn{color:var(--t86);font-family:Inter,sans-serif;font-weight:600;}
+  .neo-pcard .kits-items{font:400 12px Inter,sans-serif;color:var(--t185);min-height:16px;}
+  .neo-pcard .pr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:10px;}
+  .neo-pcard .pr .l{font:600 9.5px Inter,sans-serif;letter-spacing:.12em;color:var(--t18);}
+  .neo-pcard .pr .v{font:700 19px 'Space Grotesk',sans-serif;color:var(--t7);} .neo-pcard .pr .v.none{color:var(--t196);font-size:16px;}
+  .neo-pcard .mg{font:700 10.5px Inter,sans-serif;border-radius:999px;padding:3px 9px;border:1px solid currentColor;white-space:nowrap;}
+  .neo-pcard .mg.t{color:var(--t7);} .neo-pcard .mg.o{color:var(--t48);} .neo-pcard .mg.r{color:var(--t84);}
+  .neo-pcard .ch{display:flex;gap:6px;margin-top:10px;}
+  .neo-pcard .ch span{flex:1;text-align:center;font:600 10.5px 'JetBrains Mono',monospace;color:var(--t185);background:var(--t72);border:1px solid var(--t85);border-radius:8px;padding:5px 0;white-space:nowrap;}
+  .neo-pcard .ch em{display:block;font:600 8.5px Inter,sans-serif;letter-spacing:.1em;color:var(--t18);font-style:normal;margin-bottom:1px;}
+  .neo-pcard .sold{font:500 11px Inter,sans-serif;color:var(--t18);margin-top:8px;display:flex;justify-content:space-between;gap:8px;} .neo-pcard .sold b{color:var(--t30);} .neo-pcard .eco{color:var(--t86);}
+  .neo-pcard .neo-oacts.left{margin-top:12px;gap:5px;flex-wrap:nowrap;}
+  .neo-pcard .neo-bp,.neo-pcard .neo-bg2{padding:6px 8px;font-size:11.5px;}
+  .neo-pcard .neo-bg2.ic{width:30px;height:30px;}
+  .neo-qmenu.up{top:auto;bottom:calc(100% + 6px);}
+  .neo-ccard,.neo-qrow{z-index:auto;}
+

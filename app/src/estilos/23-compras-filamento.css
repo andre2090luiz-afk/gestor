@@ -1,0 +1,34 @@
+  /* v5.10 (teste): topo com "Bom dia" menor e Assistente maior */
+  .neo-hero2{flex-wrap:nowrap;align-items:stretch;gap:18px;padding:14px 18px;}
+  .neo-hero2 > :first-child{align-self:center;flex:0 0 auto;}
+  .neo-hero2 .neo-hero-l{flex:0 0 320px;min-width:0;}
+  .neo-hero2 .neo-greet{font-size:19px;line-height:1.25;}
+  .neo-hero2 .neo-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:8px;}
+  .neo-asst2{flex:1 1 auto;max-width:none;min-width:0;align-items:flex-start;padding:12px 16px;margin-left:0;}
+  .neo-asst2 .neo-orb{width:40px;height:40px;flex-shrink:0;}
+  .neo-asst2 .neo-asst-b{display:flex;flex-direction:column;align-self:stretch;}
+  .asst-nav2{display:flex;align-items:center;gap:8px;font:600 12px 'JetBrains Mono',monospace;color:var(--t53);white-space:nowrap;}
+  .asst-nav2 button{width:30px;height:30px;border-radius:8px;border:1px solid var(--t31);background:var(--t28);color:var(--t36);font:700 18px/1 Inter,sans-serif;cursor:pointer;padding:0;}
+  .asst-nav2 button:hover{border-color:var(--t7);color:var(--t7);}
+  .asst-t2{font-size:14.5px;line-height:1.45;margin-top:8px;flex:1;}
+  .asst-go2{align-self:flex-start;margin-top:10px;}
+  @media (max-width: 1000px){ .neo-hero2{flex-wrap:wrap;} .neo-hero2 .neo-hero-l{flex:1 1 calc(100% - 80px);} .neo-asst2{flex:1 1 100%;} }
+  /* janela "Onde comprar" */
+  .buy-m{min-width:0;}
+  .buy-sub{font:500 13px Inter,sans-serif;color:var(--t4);margin:-4px 0 14px;} .buy-sub.low{color:#F5A04A;}
+  .buy-h{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--t53);margin:14px 0 8px;}
+  .buy-empty{font:400 12.5px Inter,sans-serif;color:var(--t4);padding:10px 12px;border:1px dashed var(--t31);border-radius:10px;}
+  .buy-list{display:grid;gap:8px;}
+  .buy-link{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--t31);background:var(--t28);}
+  .buy-link.best{border-color:rgba(63,209,206,.55);background:rgba(63,209,206,.07);}
+  .buy-logo{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-weight:800;letter-spacing:-.02em;box-shadow:0 0 0 2px rgba(255,255,255,.08);}
+  .buy-ln{flex:1;min-width:0;} .buy-ln b{display:flex;align-items:center;gap:8px;font:600 13px Inter,sans-serif;color:var(--t36);} .buy-ln small{font:400 11.5px Inter,sans-serif;color:var(--t4);}
+  .buy-best{font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;color:#062022;background:#3FD1CE;border-radius:5px;padding:1px 6px;}
+  .buy-price{font:700 15px 'JetBrains Mono',monospace;color:var(--t7);white-space:nowrap;}
+  .buy-add{margin-top:8px;background:none;border:none;padding:0;cursor:pointer;font:600 12.5px Inter,sans-serif;color:var(--t7);}
+  .buy-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px;}
+  .buy-gs{width:100%;margin-top:18px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--t31);background:var(--t28);cursor:pointer;text-align:left;}
+  .buy-gs:hover{border-color:var(--t7);} .buy-gs b{flex:1;font:600 13.5px Inter,sans-serif;color:var(--t36);} .buy-gs small{font:400 11.5px Inter,sans-serif;color:var(--t4);} .buy-gs > span:last-child{color:var(--t7);font-weight:700;}
+  .buy-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font:400 12px Inter,sans-serif;color:var(--t4);}
+  .neo-bg2.ic.buy-hot{border-color:rgba(245,160,74,.7);box-shadow:0 0 10px rgba(245,160,74,.25);}
+  @media (max-width: 600px){ .buy-link{flex-wrap:wrap;} }

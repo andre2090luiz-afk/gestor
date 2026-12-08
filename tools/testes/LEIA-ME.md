@@ -1,0 +1,22 @@
+# Testes automáticos do Gestor
+
+Um robô abre o Gestor num navegador sem tela e confere, sozinho, se está tudo funcionando.
+Ele roda sempre na **versão de teste** (dados separados com o prefixo `teste-` e nuvem desligada),
+então nunca mexe no Gestor oficial nem nos dados reais.
+
+O que ele confere:
+1. o app abre sem erro;
+2. os dados fictícios de demonstração (`tools/v5_pendente/demo_seed.js`) carregam e continuam depois de recarregar;
+3. todas as 14 abas do menu abrem sem erro;
+4. o que aparece na tela bate com os dados (clientes, pedido mais recente, orçamento mais recente);
+5. opcional: importar um backup de verdade e conferir as contagens (o backup fica só no computador, nunca no repositório);
+6. a versão de teste só grava dados próprios e nunca chama a nuvem real.
+
+Como rodar:
+
+    node tools/build_teste.js /tmp/gestor-teste-build
+    node tools/testes/teste_navegador.js /tmp/gestor-teste-build [backup.json]
+
+Precisa do Playwright (`npm i playwright`). Sem acesso aos CDNs, defina `LIBS_DIR` com uma pasta
+`node_modules` que tenha react@18, react-dom@18 e @supabase/supabase-js@2.
+O resultado termina com "X passaram, Y falharam". Só publicar com 0 falhas.

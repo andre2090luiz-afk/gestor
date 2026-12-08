@@ -1,0 +1,27 @@
+  /* ===== v4.48 janelas, campos e botoes no padrao Comando ===== */
+  input, select, textarea { color-scheme: dark; }
+  select option { background:var(--t135); color:var(--t30); }
+  input:focus, select:focus, textarea:focus { border-color:var(--t29) !important; box-shadow:0 0 0 3px var(--t136), 0 0 14px var(--t137) !important; }
+  input::placeholder, textarea::placeholder { color:var(--t138); }
+  input[type="checkbox"]:not(.print-sheet input) { -webkit-appearance:none; appearance:none; width:18px; height:18px; margin:0; flex-shrink:0; border-radius:5px; border:2px solid var(--t139); background:var(--t140); cursor:pointer; position:relative; transition:all .15s; vertical-align:middle; }
+  input[type="checkbox"]:not(.print-sheet input):hover { border-color:var(--t29); }
+  input[type="checkbox"]:not(.print-sheet input):checked { background:#14B8B2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23041012' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat; border-color:var(--t29); box-shadow:0 0 10px var(--t35); }
+  .neo-ov{ position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; background:var(--t141); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); animation:neoFade .18s ease both; }
+  @keyframes neoFade{ from{opacity:0} to{opacity:1} }
+  .neo-modal{ position:relative; width:100%; max-height:92vh; display:flex; flex-direction:column; background:linear-gradient(180deg,var(--t142),var(--t143)); border:1px solid var(--t144); border-radius:18px; box-shadow:0 30px 80px var(--t145),0 0 40px var(--t41); animation:neoPop .24s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes neoPop{ from{opacity:0; transform:translateY(14px) scale(.98)} to{opacity:1; transform:none} }
+  .neo-modal:before,.neo-modal:after{ content:""; position:absolute; width:16px; height:16px; border:2px solid var(--t29); pointer-events:none; z-index:2; }
+  .neo-modal:before{ top:-1px; left:-1px; border-right:0; border-bottom:0; border-top-left-radius:18px; }
+  .neo-modal:after{ bottom:-1px; right:-1px; border-left:0; border-top:0; border-bottom-right-radius:18px; }
+  .neo-mhead{ display:flex; align-items:center; gap:12px; padding:16px 20px; border-bottom:1px solid var(--t16); background:linear-gradient(90deg,var(--t62),transparent 60%); border-radius:18px 18px 0 0; flex-shrink:0; }
+  .neo-mhead h3{ margin:0; font:700 17px 'Space Grotesk',sans-serif; color:var(--t36); flex:1; min-width:0; }
+  .neo-mx{ width:32px; height:32px; flex-shrink:0; border-radius:9px; border:1px solid var(--t144); background:var(--t40); color:var(--t18); display:grid; place-items:center; cursor:pointer; transition:all .15s; }
+  .neo-mx:hover{ color:var(--t37); border-color:var(--t29); background:var(--t88); }
+  .neo-mbody{ padding:20px; overflow-y:auto; }
+  .neo-btn{ transition:filter .15s, transform .15s, box-shadow .15s, background .15s !important; }
+  .neo-btn:not(:disabled):hover{ filter:brightness(1.08); }
+  .neo-btn.k-primary:not(:disabled):hover,.neo-btn.k-orange:not(:disabled):hover{ box-shadow:0 8px 24px var(--t116) !important; transform:translateY(-1px); }
+  .neo-btn.k-ghost:not(:disabled):hover{ background:var(--t88) !important; border-color:var(--t146) !important; }
+  .neo-btn.k-danger:not(:disabled):hover{ background:var(--t108) !important; }
+  @media (prefers-reduced-motion: reduce){ .neo-ov,.neo-modal{ animation:none !important; } }
+

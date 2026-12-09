@@ -5,6 +5,7 @@ import { CHART_COLORS, LOGO_L, nichesText } from "../base/cores-kits.jsx";
 import { BoxSellIc, Boxes, CircleDollarSign, GiftIc, PrintIc, PrinterIc, SearchIc, ShoppingCart, Th, TrendingUp, WrenchIc, XIc, addDays, fmt, fmtDate, fmtN, num, sortRows, todayISO, useSort, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
+import { ChannelsPanel, EvolutionPanel, Forecast, MoneyFlow } from "./relatorios-extra.jsx";
 import { Btn, Card, Empty, In, L, Sel } from "../ui/janelas-campos.jsx";
 import { CountUp, HoloDonut, Reveal, Stat } from "../ui/numeros.jsx";
 
@@ -81,7 +82,7 @@ export function Reports() {
   const best = topProjects[0];
   const tile = REP_TILES.find((t) => t[0] === rep) || REP_TILES[0];
   const usage = printerUsage(cFrom, cTo);
-  const hasPdf = !["brindes", "itens"].includes(rep);
+  const hasPdf = !["brindes", "itens", "evolucao", "canais"].includes(rep);
   const maxP = Math.max(1, ...topProjects.map((p) => p.rev)), maxC = Math.max(1, ...topClients.map((c) => c.rev));
 
   return (
@@ -115,7 +116,9 @@ export function Reports() {
         </div>
       </div>
 
-      {rep === "brindes" ? <GiftPanel from={rFrom} to={rTo} label={label} />
+      {rep === "evolucao" ? <EvolutionPanel />
+      : rep === "canais" ? <ChannelsPanel from={cFrom} to={cTo} />
+      : rep === "brindes" ? <GiftPanel from={rFrom} to={rTo} label={label} />
       : rep === "itens" ? <ItemPanel from={rFrom} to={rTo} label={label} />
       : rep === "impressoras" ? (
         <div className="neo-rprs">
@@ -241,6 +244,11 @@ export function Reports() {
           <div><small>Filamento</small><b>{fmtN(cur.grams / 1000, 2)} kg</b><em>produções concluídas</em></div>
           <div><small>Novos clientes</small><b>{fmtN(cur.newClients)}</b><em>base: {data.clients.length} clientes</em></div>
           <div><small>Orçamentos</small><b>{cur.qs ? `${fmtN((cur.qOk / cur.qs) * 100, 0)}%` : "—"}</b><em>{cur.qs ? `aprovados (${cur.qOk} de ${cur.qs})` : "nenhum no período"}</em></div>
+        </div>
+        {/* v5.13: para onde foi o dinheiro + previsão do mês */}
+        <div className={"rep-g2" + (mode === "mensal" && month === thisMonth ? "" : " one")}>
+          <MoneyFlow rp={cur.rp} exp={cur.exp} />
+          {mode === "mensal" && <Forecast month={month} rev={cur.rev} />}
         </div>
         <div className="neo-rgrid">
           <Reveal className="neo-hud rep-top" delay={0}>

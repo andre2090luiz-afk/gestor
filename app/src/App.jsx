@@ -1239,7 +1239,7 @@ export function App() {
             id: uid(), projectId: it.projectId, clientId: quote.clientId || "", qty,
             date: todayISO(), dueDate: fromStock ? todayISO() : (quote.deadline || ""), price: (qty * unitPrice).toFixed(2),
             cost: (orderUnitCost(p, it.filChoices) * qty).toFixed(2), status: fromStock ? "Concluído" : "Aprovado", printerId: "", paid: !!pay, ...(pay ? { pay: { ...pay } } : {}),
-            processed: fromStock, fromStock, dest: "venda", quoteCode: quote.code, ts: fromStock ? nowStamp() : undefined,
+            processed: fromStock, fromStock, dest: "venda", quoteCode: quote.code, ...(quote.channel ? { channel: quote.channel } : {}), ts: fromStock ? nowStamp() : undefined,
             ...(it.filChoices && Object.keys(it.filChoices).length ? { filChoices: { ...it.filChoices } } : {}),
           });
           if (it.fromStock) {
@@ -1567,6 +1567,8 @@ export function App() {
     ["brindes", "🎁", "Brindes", "Brindes, calibrações e o custo real", true],
     ["itens", "🏷", "Por item", "Margem e giro de cada produto", true],
     ["impressoras", "🖨", "Impressoras", "Horas, produção em R$, energia e retorno", true],
+    ["evolucao", "📈", "Evolução", "Todos os meses lado a lado: faturamento, gastos e lucro", false],
+    ["canais", "📣", "Canais", "De onde vêm as vendas: Instagram, WhatsApp, Mercado Livre...", false],
   ];
   const RDelta = ({ a, b, pts }) => {
     if (pts) { const d = a - b; return <span className={"neo-rdl " + (d >= 0 ? "up" : "dn")}>{d >= 0 ? "▲" : "▼"} {fmtN(Math.abs(d), 0)} pts</span>; }

@@ -9,6 +9,7 @@ import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, askConfirm, askText } from "../ui/janelas-campos.jsx";
 import { CountUp, Reveal } from "../ui/numeros.jsx";
 import { Pager } from "../ui/paginacao.jsx";
+import { ChannelPick } from "./relatorios-extra.jsx";
 
 export function Quotes() {
   const { Q_EVENT_TXT, Q_TONE, cliMap, colorName, data, daysUntil, delItem, isDone, itemColors, itemColorsText, logAs, notify, openPix, projMap, quoteEvent, quoteState, quoteTotal, remindMsg, saveItem, setData, setModal, setQuoteStatus, setTab, stockTxt, storePix, thisMonth, waLink, waOpen } = useApp();
@@ -230,6 +231,7 @@ export function QuoteModal({ item, presetClient, presetProject }) {
         <div><L>Data</L><In type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
         <div><L>Válido até</L><In type="date" value={f.validUntil} onChange={(e) => setF({ ...f, validUntil: e.target.value })} /></div>
       </Row>
+      <div className="ch-field q-canal"><L>Canal (de onde veio o cliente)</L><ChannelPick value={f.channel || ""} onChange={(c) => setF({ ...f, channel: c })} /></div>
       <L>Itens do orçamento</L>
       {f.items.map((it, i) => {
         const p = projMap[it.projectId];

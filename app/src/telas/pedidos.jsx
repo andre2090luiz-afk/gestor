@@ -10,6 +10,7 @@ import { ExtrasEditor, PartsEditor, fmtHM, newPart, partsHours, partsMachineCost
 import { Btn, Combo, Empty, HMIn, In, L, Modal, Row, Sel, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, Reveal, Ring } from "../ui/numeros.jsx";
 import { Pager } from "../ui/paginacao.jsx";
+import { ChannelPick } from "./relatorios-extra.jsx";
 
 export function KitRow({ kit, orders, aberto, toggle, render }) {
   const { Switch, cliMap, data, isSale, notify, profitLine, projMap, setData, setModal, setOrderStatus, statusSel } = useApp();
@@ -325,6 +326,7 @@ export function OrderModal({ item, presetProject }) {
         <div><L>Data do pedido</L><In type="date" value={f.date} onChange={set("date")} /></div>
         <div><L>Entrega prevista</L><In type="date" value={f.dueDate} onChange={set("dueDate")} /></div>
       </Row>
+      {f.dest === "venda" && <div className="ch-field ord-canal"><L>Canal da venda (de onde veio o cliente)</L><ChannelPick value={f.channel || ""} onChange={(c) => setF({ ...f, channel: c })} /></div>}
       {!item && f.dest === "venda" && p && availableQty(p.id) > 0 && (() => {
         const avail = availableQty(p.id), q = Math.max(0, num(f.qty)), take = Math.min(q, avail);
         return (
@@ -710,7 +712,7 @@ export function QuickPrintModal() {
       ...(emPartes ? { quickParts: f.parts.map((pt) => ({ name: pt.name, printerId: pt.printerId, hours: num(pt.hours) * q, fils: (pt.fils || []).filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId, grams: num(l.grams) * q })) })) } : {}),
       quickFils: linhas.filter((l) => l.filamentId && num(l.grams) > 0).map((l) => ({ filamentId: l.filamentId, grams: num(l.grams) * q })),
       quickExtras: (f.extras || []).filter((ex) => ex.materialId && num(ex.qty) > 0).map((ex) => ({ materialId: ex.materialId, qty: num(ex.qty) * q })),
-      ...(quote ? { quoteCode: quote.code } : {}),
+      ...(quote ? { quoteCode: quote.code, ...(quote.channel ? { channel: quote.channel } : {}) } : {}),
       ts: nowStamp(),
     }] }));
     if (quote) { setModal({ type: "printQuote", quote }); notify(`Impressão avulsa na produção + orçamento ${quote.code} salvo`); return; }

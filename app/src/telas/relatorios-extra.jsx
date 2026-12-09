@@ -69,7 +69,7 @@ export function MoneyFlow({ rp, exp }) {
         </div>
       )}
       {biggest && rp.rev > 0 && (
-        <div className="mf-say">💡 O que mais pesou foi <b>{biggest.label.toLowerCase()}</b>: {fmt(biggest.v)}, ou {fmtN((biggest.v / rp.rev) * 100, 0)}% do que entrou.{profit < 0 ? <> Para empatar, faltaram <b>{fmt(-profit)}</b> em vendas com a mesma margem das peças, ou gastos menores.</> : null}</div>
+        <div className="mf-say">💡 O que mais pesou foi <b>{biggest.label.toLowerCase()}</b>: {fmt(biggest.v)}, ou {fmtN((biggest.v / rp.rev) * 100, 0)}% do que entrou.{profit < 0 ? <> Faltaram <b>{fmt(-profit)}</b> de lucro para empatar: vendendo mais ou gastando menos.</> : null}</div>
       )}
     </Reveal>
   );

@@ -9,7 +9,7 @@ import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.js
 
 /* ============================== DASHBOARD ============================== */
 export function Dash() {
-  const { activeProjects, cliMap, data, filMap, isDone, isSale, last6, lateOrders, lowMaterials, lowStock, maintDue, monthFixedTotal, monthHours, monthProfit, monthRevenue, projFilaments, projMap, projName, realProfit, setTab, stockTotal, thisMonth, unpaidSales } = useApp();
+  const { activeProjects, canMoney, cliMap, data, filMap, isDone, isSale, last6, lateOrders, lowMaterials, lowStock, maintDue, monthFixedTotal, monthHours, monthProfit, monthRevenue, projFilaments, projMap, projName, realProfit, setTab, stockTotal, thisMonth, unpaidSales } = useApp();
   const [iaP, setIaP] = useState("mes");
   const today = todayISO();
   const rangeOf = (k) => {
@@ -144,6 +144,8 @@ export function Dash() {
     </div>
   );
 
+  /* v5.12: conta sem permissão de ver o financeiro vê só a Central de Comando */
+  if (!canMoney) return <div className="neo-dash"><CommandCenter /></div>;
   return (
     <div className="neo-dash">
       <CommandCenter />
@@ -284,17 +286,18 @@ export function ProductionProgress({ o, compact }) {
 }
 
 export function CommandCenter() {
-  const { CC_DRAG, assistantTips, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
+  const { CC_DRAG, assistantTips, canMoney, perm, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
   const hr = new Date().getHours();
   const greet = hr < 12 ? "Bom dia" : hr < 18 ? "Boa tarde" : "Boa noite";
-  const owner = String(data.settings.ownerName || "").trim();
+  /* v5.12: quem não é o administrador é cumprimentado pelo próprio nome ("quem é você?" nas Tarefas) */
+  const owner = perm ? (() => { try { return String(localStorage.getItem("gestor3d-myname") || "").trim(); } catch (e) { return ""; } })() : String(data.settings.ownerName || "").trim();
   const queueH = q.cols.reduce((s, c) => s + c.hours, 0) + q.none.hours;
   const queueDays = queueH > 0 ? Math.max(1, Math.ceil((data.printers.length > 1 ? parallelFinishHours(0) : queueH) / hpd)) : 0;
   const inProd = pendingOrdersList.filter((o) => !o.fromStock).length;
   const toReceive = unpaidSales.reduce((s, o) => s + num(o.price), 0);
-  const tips = assistantTips(q);
+  const tips = assistantTips(q).filter((t) => canMoney || t.k !== "pay"); /* v5.12: sem financeiro, não mostra valores a receber */
   const lanes = [...q.cols, ...(q.none.items.length ? [q.none] : [])];
   const maxH = Math.max(0, ...lanes.map((c) => c.hours));
   const winDays = Math.max(2, Math.ceil(maxH / hpd));
@@ -352,8 +355,8 @@ export function CommandCenter() {
           <div className="neo-stats">
             <div onClick={() => setTab("pen")}>EM PRODUÇÃO<b>{fmtN(inProd)} pedido{inProd === 1 ? "" : "s"}</b></div>
             <div onClick={() => setTab("pen")}>NA FILA<b>{fmtN(queueH, 1)} h</b><small>{queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia"}</small></div>
-            <div className="o" onClick={() => setTab("pen")}>A RECEBER<b>{fmt(toReceive)}</b>{cardWaitTotal > 0 && <small className="cc-card">💳 + {fmt(cardWaitTotal)} no cartão</small>}</div>
-            <div onClick={() => setTab("fin")}>FATURADO NO MÊS<b>{fmt(monthRevenue)}</b></div>
+            {canMoney && <div className="o" onClick={() => setTab("pen")}>A RECEBER<b>{fmt(toReceive)}</b>{cardWaitTotal > 0 && <small className="cc-card">💳 + {fmt(cardWaitTotal)} no cartão</small>}</div>}
+            {canMoney && <div onClick={() => setTab("fin")}>FATURADO NO MÊS<b>{fmt(monthRevenue)}</b></div>}
           </div>
         </div>
         <div className={"neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok")}>

@@ -745,7 +745,17 @@ export function App() {
     });
   };
   const ENTITY_LABEL = { projects: "Projeto", filaments: "Filamento", materials: "Material", printers: "Impressora", clients: "Cliente", quotes: "Orçamento", kits: "Kit", fixedCosts: "Custo fixo", products: "Produto", orders: "Pedido", expenses: "Investimento", cashflow: "Lançamento", prodMoves: "Movimentação" };
+  /* v5.12: permissões por pessoa (Configurações > Usuários e acesso). O administrador sempre vê tudo;
+     quem não tem permissão salva também vê tudo (como era antes). */
+  const myEmail = session && session.user && session.user.email ? String(session.user.email).toLowerCase() : "";
+  const isOwner = !sb || !session || offlineMode || !profile || !!profile.is_admin;
+  const perm = isOwner ? null : ((data.settings.perms || {})[myEmail] || null);
+  const canTab = (id) => !perm || id === "dash" || (perm.tabs || []).includes(id);
+  const canMoney = !perm || perm.money !== false;
+  const canDel = !perm || perm.del !== false;
+  useEffect(() => { if (!canTab(tab)) setTab("dash"); }, [tab, perm]);
   const delItem = (key, id) => {
+    if (!canDel) { notify("Sua conta não tem permissão para excluir. Peça ao administrador."); return; }
     const snap = data;
     setData((d) => ({ ...d, [key]: d[key].filter((x) => x.id !== id) }));
     notify(`${ENTITY_LABEL[key] || "Item"} excluído`, snap);
@@ -1266,7 +1276,7 @@ export function App() {
     }
   };
 
-  const NAV = [
+  const NAV_ALL = [
     { group: "Visão geral", items: [
       { id: "dash", label: "Comando", icon: LayoutDashboard },
       { id: "pen", label: "Pendências", icon: ClipboardIc, badge: pendingOrdersList.length + unpaidSales.length },
@@ -1293,6 +1303,8 @@ export function App() {
       { id: "backup", label: "Backup", icon: DownloadIc, action: () => setModal({ type: "backupAsk" }), dot: needBackup, hint: needBackup ? "Faz mais de 7 dias (ou nunca) que você não exporta um backup — clique para baixar" : "Baixar uma cópia de todos os dados" },
     ]},
   ];
+  /* v5.12: menu só com as áreas liberadas para esta conta (backup só para quem vê o financeiro) */
+  const NAV = NAV_ALL.map((g) => ({ ...g, items: g.items.filter((t) => t.id === "backup" ? canMoney : canTab(t.id)) })).filter((g) => g.items.length > 0);
 
   /* ============ RELATORIOS v4.32: brindes/perdas e desempenho por item ============ */
   const daysSince = (iso) => iso ? Math.max(0, Math.floor((new Date(todayISO() + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000)) : null;
@@ -2124,7 +2136,7 @@ SC,
   const CFG_UI = { sec: "empresa" };
 
   /* etapa 2: tudo que as telas usam do App, entregue pelo contexto (ver contexto.jsx) */
-  const appCtx = { ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
+  const appCtx = { NAV_ALL, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
   /* cada abertura de janela ganha uma chave propria: abrir outra janela do mesmo tipo comeca do zero */
   const modalKey = modal ? (modal.__k || (modal.__k = uid())) : "none";
   if (sb && recoveryMode) return <AppCtx.Provider value={appCtx}><ResetPasswordScreen /></AppCtx.Provider>;

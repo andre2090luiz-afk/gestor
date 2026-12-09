@@ -30,8 +30,59 @@ export function ListEditor({ title, hint, items, onAdd, onRemove }) {
   );
 }
 
+/* v5.12: permissões por pessoa. Ficam em data.settings.perms[email] = { tabs: [...], money, del }.
+   Sem permissão salva = acesso total (como era antes). */
+const PERM_FULL = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod", "inv", "fin", "rel", "acoes", "cfg"], money: true, del: true });
+const PERM_PROD = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod"], money: false, del: false });
+export function PermEditor({ email, onClose }) {
+  const { NAV_ALL, data, setData, notify } = useApp();
+  const key = String(email || "").toLowerCase();
+  const saved = (data.settings.perms || {})[key];
+  const [p, setP] = useState(() => saved ? { ...PERM_FULL(), ...saved, tabs: [...(saved.tabs || [])] } : PERM_FULL());
+  const groups = NAV_ALL.map((g) => ({ ...g, items: g.items.filter((t) => !t.action && t.id !== "dash") })).filter((g) => g.items.length);
+  const togTab = (id) => setP((x) => ({ ...x, tabs: x.tabs.includes(id) ? x.tabs.filter((t) => t !== id) : [...x.tabs, id] }));
+  const save = () => {
+    setData((d) => ({ ...d, settings: { ...d.settings, perms: { ...(d.settings.perms || {}), [key]: { tabs: p.tabs, money: !!p.money, del: !!p.del } } } }));
+    notify("Permissões salvas. Valem na próxima vez que a pessoa abrir o app (ou em até 30 segundos).");
+    onClose();
+  };
+  const isPreset = (f) => { const a = f(); return a.money === !!p.money && a.del === !!p.del && a.tabs.length === p.tabs.length && a.tabs.every((t) => p.tabs.includes(t)); };
+  return (
+    <div className="perm-ed">
+      <div className="perm-presets">
+        <span>Atalhos:</span>
+        <button className={"neo-fchip" + (isPreset(PERM_FULL) ? " on" : "")} onClick={() => setP(PERM_FULL())}>Acesso total</button>
+        <button className={"neo-fchip" + (isPreset(PERM_PROD) ? " on" : "")} onClick={() => setP(PERM_PROD())}>Produção e vendas (sem dinheiro)</button>
+      </div>
+      <div className="perm-h">ÁREAS QUE APARECEM NO MENU <small>(o Comando aparece sempre)</small></div>
+      <div className="perm-groups">
+        {groups.map((g) => (
+          <div key={g.group} className="perm-g">
+            <div className="gt">{g.group}</div>
+            {g.items.map((t) => (
+              <label key={t.id} className={"perm-ck" + (p.tabs.includes(t.id) ? " on" : "")}>
+                <input type="checkbox" checked={p.tabs.includes(t.id)} onChange={() => togTab(t.id)} /><t.icon size={14} />{t.label}
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="perm-h">O QUE MAIS ELA PODE</div>
+      <label className={"perm-sw" + (p.money ? " on" : "")}><input type="checkbox" checked={!!p.money} onChange={() => setP({ ...p, money: !p.money })} />
+        <span><b>Ver faturamento e lucro</b><small>No Comando: "A receber", "Faturado no mês" e os Números do negócio (lucro, margem, meta). Também libera o botão Backup.</small></span></label>
+      <label className={"perm-sw" + (p.del ? " on" : "")}><input type="checkbox" checked={!!p.del} onChange={() => setP({ ...p, del: !p.del })} />
+        <span><b>Excluir coisas</b><small>Pedidos, clientes, orçamentos, materiais... Sem isso ela cria e edita, mas não apaga.</small></span></label>
+      <div className="perm-foot">
+        <Btn kind="ghost" onClick={onClose}>Cancelar</Btn>
+        <Btn onClick={save}>Salvar permissões</Btn>
+      </div>
+    </div>
+  );
+}
+
 export function UsersAdminPanel() {
-  const { cloudId, notify } = useApp();
+  const { cloudId, data, notify } = useApp();
+  const [permOpen, setPermOpen] = useState(null);
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -72,9 +123,13 @@ export function UsersAdminPanel() {
                 <span className="av">{(p.email || "?")[0].toUpperCase()}</span>
                 <div style={{ minWidth: 0 }}><b>{p.email}</b><small>conta criada em {p.created_at ? fmtDate(String(p.created_at).slice(0, 10)) : "—"}{p.approved && !p.is_admin && p.store_id && p.store_id !== myStore ? " · ⚠ ligada a outra loja" : ""}</small></div>
                 <span className="pill" style={{ color: st[1] }}>{st[0]}</span>
-                {!p.is_admin && (p.approved
-                  ? <Btn small kind="ghost" disabled={busyId === p.id} onClick={() => setApproved(p, false)}>Revogar</Btn>
-                  : <Btn small disabled={busyId === p.id} onClick={() => setApproved(p, true)}>Aprovar</Btn>)}
+                <span className="perm-btns">
+                  {!p.is_admin && p.approved && <Btn small kind={permOpen === p.id ? "primary" : "ghost"} onClick={() => setPermOpen(permOpen === p.id ? null : p.id)}>🔑 Permissões{(data.settings.perms || {})[String(p.email || "").toLowerCase()] ? "" : " (total)"}</Btn>}
+                  {!p.is_admin && (p.approved
+                    ? <Btn small kind="ghost" disabled={busyId === p.id} onClick={() => setApproved(p, false)}>Revogar</Btn>
+                    : <Btn small disabled={busyId === p.id} onClick={() => setApproved(p, true)}>Aprovar</Btn>)}
+                </span>
+                {permOpen === p.id && <div className="perm-wrap"><PermEditor email={p.email} onClose={() => setPermOpen(null)} /></div>}
               </div>
             );
           })}

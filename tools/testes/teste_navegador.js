@@ -197,6 +197,22 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   }
   check(errors.length === 0, "onde comprar material sem erro" + (errors.length ? ": " + errors[errors.length - 1] : ""));
 
+  console.log("5d. Relatórios novos (v5.13)");
+  await menu("Relatórios");
+  check((await page.locator(".rep-flow").count()) === 1, "Resumo mostra Para onde foi o dinheiro");
+  await page.locator('.rep-tile[data-r="evolucao"]').click(); await wait(600);
+  check((await page.locator(".rep-evolucao .ev-t tbody tr").count()) >= 1, "Evolução mostra a tabela mês a mês");
+  await page.locator('.rep-tile[data-r="canais"]').click(); await wait(600);
+  check((await page.locator(".rep-canais").count()) === 1, "relatório Canais abre");
+  const tagRow = page.locator(".chr-ord").first();
+  if (await tagRow.count()) {
+    const n0 = await page.locator(".chr-ord").count();
+    await tagRow.locator("button", { hasText: "Instagram" }).click(); await wait(500);
+    check((await page.locator(".chr-ord").count()) === n0 - 1 && (await stored()).orders.some((o) => o.channel === "Instagram"), "marcar o canal de uma venda antiga grava no pedido");
+  }
+  await page.locator('.rep-tile[data-r="resumo"]').click(); await wait(300);
+  check(errors.length === 0, "relatórios novos sem erro" + (errors.length ? ": " + errors[errors.length - 1] : ""));
+
   if (backupPath) {
     console.log("6. Importar backup de verdade");
     const bk = JSON.parse(fs.readFileSync(backupPath, "utf8"));

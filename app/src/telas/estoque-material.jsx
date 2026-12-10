@@ -7,6 +7,12 @@ import { useApp } from "../contexto.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm } from "../ui/janelas-campos.jsx";
 import { CountUp, Reveal } from "../ui/numeros.jsx";
 import { Carretel, spoolCount } from "../ui/carretel.jsx";
+import { ILUS, ilusSrc, guessIllus, matIllus, fileToIllus } from "../ui/ilustracoes.jsx";
+
+/* ícones pequenos do card A2 */
+const BoxIc = () => <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7z" /><path d="m4 7 8 4 8-4M12 11v10" /></svg>;
+const TargetIc = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
+const CoinsIc = () => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><ellipse cx="10" cy="6" rx="6" ry="2.5" /><path d="M4 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M4 10v4c0 1.4 2.7 2.5 6 2.5" /><ellipse cx="15" cy="15" rx="5" ry="2.2" /><path d="M10 15v3c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3" /></svg>;
 
 /* ================================ ESTOQUE =============================== */
 export function Stock() {
@@ -217,28 +223,40 @@ export function Stock() {
       {data.materials.length === 0 ? <Card><Empty icon={WarehouseIc} text="Nenhum material no estoque" hint="Lance a compra na aba Investimentos (Material/Embalagem, com unidades) que o item entra aqui sozinho." /></Card> : (
         <div className="neo-mgrid">
           {mats.map((m, i) => {
-            const low = num(m.stock) <= num(m.minStock);
-            const ref = Math.max(num(m.stock), num(m.minStock) * 3, 1);
+            /* v5.15 card A2 — mesmas regras de antes: REPOR quando estoque <= mínimo; barra com referência max(estoque, 3x mínimo) */
+            const st = num(m.stock), mn = num(m.minStock);
+            const low = st <= mn;
+            const ref = Math.max(st, mn * 3, 1);
+            const lv = st <= 0 ? "zero" : low ? "low" : st <= mn * 2 ? "near" : "ok";
+            const seg = st <= 0 ? 0 : Math.max(1, Math.round((st / ref) * 10));
+            const minSeg = Math.min(10, Math.round((mn / ref) * 10));
+            const img = matIllus(m);
             return (
-              <Reveal key={m.id} className={"neo-mcard" + (low ? " low" : "")} delay={Math.min(i, 9) * 35} style={menu === m.id ? { zIndex: 30 } : undefined} title={m.name}>
-                <div className="top">
-                  <span className="ic">{matIcon(m)}</span>
-                  <div style={{ minWidth: 0 }}><b>{m.name}</b><small>{m.category || "Material"} · {fmt(m.unitCost)}/un</small></div>
-                  <span className={"st" + (low ? " r" : "")}>{low ? "REPOR" : "OK"}</span>
+              <Reveal key={m.id} className={"neo-mcard a2 lv-" + lv + (low ? " low" : "") + (viewMov === m.id ? " open" : "")} delay={Math.min(i, 9) * 35} style={menu === m.id ? { zIndex: 30 } : undefined} title={m.name}>
+                <div className="a2-top">
+                  <div className={"a2-niche" + (img ? "" : " noimg")}>{img ? <img src={img} alt="" loading="lazy" draggable="false" /> : <span>{matIcon(m)}</span>}</div>
+                  <div className="a2-info">
+                    <div className="a2-head"><b>{m.name}</b><span className={"st " + lv}>{lv === "zero" ? "ZERADO" : low ? "REPOR" : lv === "near" ? "ATENÇÃO" : "OK"}</span></div>
+                    <small>{m.category || "Material"} · {fmt(m.unitCost)}/un</small>
+                    <div className="a2-qty"><span className="l"><BoxIc />Estoque</span><strong>{fmtN(st)} <em>un</em></strong></div>
+                  </div>
                 </div>
-                <div className="bar"><i style={{ width: Math.min(100, (num(m.stock) / ref) * 100) + "%" }} /><em style={{ left: Math.min(100, (num(m.minStock) / ref) * 100) + "%" }} title={`mínimo ${fmtN(m.minStock)}`} /></div>
-                <div className="row"><span>estoque <b>{fmtN(m.stock)} un</b></span><span>mínimo {fmtN(m.minStock)}</span><span>valor <b>{fmt(num(m.stock) * num(m.unitCost))}</b></span></div>
+                <div className="a2-cols">
+                  <div><TargetIc /><span>Mínimo<b>{fmtN(mn)}</b></span></div>
+                  <div><CoinsIc /><span>Valor<b>{fmt(st * num(m.unitCost))}</b></span></div>
+                </div>
+                <div className="a2-bar" title={`${fmtN(st)} un · mínimo ${fmtN(mn)}`}>{Array.from({ length: 10 }, (_, k) => <i key={k} className={(k < seg ? "on" : "") + (k === minSeg - 1 ? " mk" : "")} />)}</div>
                 <div className="neo-oacts left">
-                  <button className={"neo-bg2" + (viewMov === m.id ? " on" : "")} onClick={() => setViewMov(viewMov === m.id ? null : m.id)}><EyeIc size={13} />Histórico</button>
+                  <button className={"neo-bg2 a2-hist" + (viewMov === m.id ? " on" : "")} onClick={() => setViewMov(viewMov === m.id ? null : m.id)}><EyeIc size={13} />Histórico</button>
                   <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "material", item: m })}><Pencil size={13} /></button>
                   <button className={"neo-bg2 ic" + (low ? " buy-hot" : "")} title="Onde comprar (links salvos)" onClick={() => setModal({ type: "buy", materialId: m.id })}>🛒</button>
                   <button className={"neo-bg2 ic neo-qmore" + (menu === m.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === m.id ? null : m.id)}>⋯</button>
                   {menu === m.id && <div className="neo-qmenu"><button className="r" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir "${m.name}" do estoque?`)) delItem("materials", m.id); }}><Trash2 size={13} />Excluir</button></div>}
                 </div>
                 {viewMov === m.id && (
-                  <div className="neo-tline" style={{ marginTop: 10 }}>
+                  <div className="neo-tline a2-tline">
                     {(m.movements || []).length === 0 ? <div className="neo-prog-t mut">Sem movimentações registradas.</div>
-                      : (m.movements || []).slice(0, 12).map((mv) => <div key={mv.id} className="print-row"><span className="d">{fmtDate(mv.date).slice(0, 5)}</span><b style={{ color: mv.type === "entrada" ? "var(--t7)" : "var(--t84)" }}>{mv.type === "entrada" ? "+" : "−"}{fmtN(mv.qty)}</b><span className="pr">{mv.note}</span></div>)}
+                      : (m.movements || []).slice(0, 12).map((mv) => <div key={mv.id} className={"print-row " + (mv.type === "entrada" ? "in" : "out")}><span className="d">{fmtDate(mv.date).slice(0, 5)}</span><b style={{ color: mv.type === "entrada" ? "var(--t7)" : "var(--t84)" }}>{mv.type === "entrada" ? "+" : "−"}{fmtN(mv.qty)}</b><span className="pr">{mv.note}</span></div>)}
                   </div>
                 )}
               </Reveal>
@@ -374,6 +392,42 @@ export function FilamentModal({ item, restock }) {
   );
 }
 
+/* v5.15 "Ilustração do material" no cadastro/edição (só guarda illus / illusImg; não mexe em saldo) */
+function IllusPicker({ f, setF }) {
+  const { notify } = useApp();
+  const auto = guessIllus(f);
+  const cur = f.illusImg ? "custom" : f.illus || (auto ? "auto:" + auto : "none");
+  const key = cur.startsWith("auto:") ? cur.slice(5) : cur;
+  const isRing = /^argola-/.test(key);
+  const src = f.illusImg || (key !== "none" && key !== "custom" ? ilusSrc(key) : null);
+  const pick = (k) => setF({ ...f, illus: k, illusImg: undefined });
+  const rings = ILUS.filter((x) => x.ring), others = ILUS.filter((x) => !x.ring);
+  const onFile = async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { notify("Escolha um arquivo de imagem (PNG, JPG ou WebP)"); return; }
+    try { const url = await fileToIllus(file); setF({ ...f, illusImg: url, illus: undefined }); } catch (err) { notify("Não consegui abrir essa imagem"); }
+  };
+  return (
+    <div className="ilp">
+      <L>Ilustração do material</L>
+      <div className="ilp-row">
+        <div className="a2-niche ilp-prev">{src ? <img src={src} alt="" /> : <span>🔩</span>}</div>
+        <div className="ilp-side">
+          <div className="ilp-grid">
+            {others.map((x) => <button type="button" key={x.key} className={"ilp-t" + (key === x.key ? " on" : "")} title={x.label} onClick={() => pick(x.key)}><img src={ilusSrc(x.key)} alt={x.label} /></button>)}
+            <button type="button" className={"ilp-t" + (isRing ? " on" : "")} title="Argola de chaveiro" onClick={() => pick(isRing ? key : "argola-prata")}><img src={ilusSrc(isRing ? key : "argola-prata")} alt="Argola" /></button>
+            <button type="button" className={"ilp-t txt" + (key === "none" ? " on" : "")} title="Usar o ícone padrão" onClick={() => pick("none")}>Ícone<br />padrão</button>
+            <label className={"ilp-t txt" + (cur === "custom" ? " on" : "")} title="Usar uma imagem sua">Enviar<br />imagem<input type="file" accept="image/*" onChange={onFile} hidden /></label>
+          </div>
+          {isRing && <div className="ilp-rings"><span>Cor da argola:</span>{rings.map((x) => <button type="button" key={x.key} className={"ilp-c" + (key === x.key ? " on" : "")} style={{ background: x.ring }} title={x.label} onClick={() => pick(x.key)} />)}</div>}
+          <div className="ilp-note">{cur === "custom" ? "Imagem personalizada (fica salva neste material)." : cur.startsWith("auto:") ? `Sugerida pelo nome: ${(ILUS.find((x) => x.key === key) || {}).label}. Clique numa para trocar.` : key === "none" ? "Vai aparecer o ícone padrão." : (ILUS.find((x) => x.key === key) || {}).label}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function MaterialModal({ item }) {
   const { STOCK_CATS, notify, saveItem, setModal } = useApp();
   const [f, setF] = useState(item || { id: uid(), name: "", category: "Material", unitCost: "", stock: 0, minStock: 10, movements: [] });
@@ -391,6 +445,7 @@ export function MaterialModal({ item }) {
         <div><L>Estoque atual (un)</L><In type="number" value={f.stock} onChange={set("stock")} /></div>
         <div><L>Estoque mínimo (alerta)</L><In type="number" value={f.minStock} onChange={set("minStock")} /></div>
       </Row>
+      <IllusPicker f={f} setF={setF} />
       {!item && (
         <label style={{ display: "flex", gap: 9, alignItems: "flex-start", background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 12px", marginBottom: 12, cursor: "pointer" }}>
           <input type="checkbox" checked={launch} onChange={(e) => setLaunch(e.target.checked)} style={{ width: 16, height: 16, accentColor: "#14A6A4", marginTop: 1 }} />

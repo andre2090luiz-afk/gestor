@@ -2,8 +2,9 @@
    - index.html: tenta a internet primeiro (pega a versão nova) e usa a cópia guardada se estiver offline.
    - bibliotecas e fontes: usa a cópia guardada e atualiza por trás.
    - nuvem (Supabase): nunca guarda, sempre direto. */
-const CACHE = "printar-5.14";
-const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "printar-5.15";
+const ILUS = ["ima-redondo", "tecla-click", "argola-prata", "argola-dourada", "argola-rosa", "argola-azul", "argola-vermelha", "argola-verde", "argola-preta", "sacola-papel", "caixa-25x15x10", "corrente-colorida", "tag-nfc-redonda", "mini-vela-eletronica"].map((k) => "ilustracoes/materiais/" + k + ".webp");
+const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", ...ILUS];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

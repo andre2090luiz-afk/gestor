@@ -845,6 +845,53 @@
   .neo-mcard .row{display:flex;justify-content:space-between;gap:6px;font:500 11px 'JetBrains Mono',monospace;color:var(--t18);} .neo-mcard .row b{display:inline;font:600 11.5px 'JetBrains Mono',monospace;color:var(--t30);}
   .neo-mcard .neo-oacts.left{margin-top:10px;}
 
+  /* ===== v5.15 Materiais e embalagens: card A2 "Vitrine com indicador" ===== */
+  .neo-mgrid{align-items:start;}
+  .neo-mcard.a2{--lv:#3FD1CE;padding:14px 14px 12px;border-radius:18px;border-color:rgba(63,209,206,.22);background:radial-gradient(120% 70% at 20% 0%,rgba(13,139,138,.10),transparent 60%),var(--t28);transition:border-color .18s,box-shadow .18s,transform .18s;}
+  .neo-mcard.a2:hover{border-color:rgba(63,209,206,.42);box-shadow:0 10px 26px rgba(0,0,0,.25);}
+  .neo-mcard.a2.lv-near{--lv:#F5C542;} .neo-mcard.a2.lv-low{--lv:#FF6B6B;border-color:rgba(255,107,107,.5);} .neo-mcard.a2.lv-zero{--lv:#7A878B;border-color:rgba(255,107,107,.5);}
+  .a2-top{display:flex;gap:14px;align-items:stretch;}
+  .a2-niche{flex-shrink:0;width:104px;height:104px;border-radius:16px;display:grid;place-items:center;background:radial-gradient(80% 70% at 50% 40%,rgba(13,139,138,.22),rgba(5,12,13,.9) 75%),#071012;border:1px solid rgba(63,209,206,.32);box-shadow:inset 0 0 18px rgba(13,139,138,.25),0 0 14px rgba(13,139,138,.12);overflow:hidden;}
+  .a2-niche img{width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55));user-select:none;}
+  .a2-niche > span{font-size:40px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5));}
+  .a2-info{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .a2-head{display:flex;align-items:flex-start;gap:8px;}
+  .a2-head b{flex:1;min-width:0;font:700 15px/1.2 'Space Grotesk',Inter,sans-serif;color:var(--t36);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;}
+  .neo-mcard.a2 .st{flex-shrink:0;margin:0;font:700 9.5px 'JetBrains Mono',monospace;letter-spacing:.06em;border:1px solid currentColor;border-radius:7px;padding:3px 7px;color:var(--lv);background:color-mix(in srgb,var(--lv) 10%,transparent);}
+  .neo-mcard.a2 .a2-info small{display:block;font:400 12px Inter,sans-serif;color:var(--t18);margin-top:3px;padding-bottom:7px;border-bottom:1px solid var(--t85);}
+  .a2-qty{margin-top:6px;}
+  .a2-qty .l{display:flex;align-items:center;gap:5px;font:500 11.5px Inter,sans-serif;color:var(--t18);}
+  .a2-qty .l svg{color:var(--t7);}
+  .a2-qty strong{display:block;font:800 28px/1.1 'Space Grotesk',Inter,sans-serif;color:var(--lv);text-shadow:0 0 14px color-mix(in srgb,var(--lv) 35%,transparent);transition:color .3s;}
+  .a2-qty strong em{font-style:normal;font-size:17px;font-weight:700;}
+  .a2-cols{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 10px;padding:9px 0;border-top:1px solid var(--t85);border-bottom:1px solid var(--t85);}
+  .a2-cols > div{display:flex;align-items:center;gap:9px;padding:0 10px;color:var(--t18);}
+  .a2-cols > div + div{border-left:1px solid var(--t85);}
+  .a2-cols span{display:flex;flex-direction:column;font:500 11px Inter,sans-serif;color:var(--t18);}
+  .a2-cols b{font:700 14px Inter,sans-serif;color:var(--t36);white-space:nowrap;}
+  .a2-bar{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:4px;border-radius:9px;background:rgba(0,0,0,.25);border:1px solid var(--t85);margin-bottom:12px;}
+  .a2-bar i{position:relative;display:block;height:12px;border-radius:4px;background:rgba(127,154,155,.12);transition:background .35s,box-shadow .35s;}
+  .a2-bar i.on{background:var(--lv);box-shadow:0 0 8px color-mix(in srgb,var(--lv) 55%,transparent);}
+  .a2-bar i.mk:after{content:"";position:absolute;right:-3px;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:#F47A20;box-shadow:0 0 5px rgba(244,122,32,.6);}
+  .neo-mcard.a2 .neo-oacts.left{margin-top:0;}
+  .neo-mcard.a2 .a2-hist.on{border-color:var(--t7);color:var(--t7);}
+  .a2-tline{margin-top:10px;max-height:190px;overflow:auto;}
+  .a2-tline .print-row.out:before{background:#FF6B6B;box-shadow:0 0 8px rgba(255,107,107,.45);}
+  @media (max-width:600px){ .a2-niche{width:86px;height:86px;} .a2-qty strong{font-size:24px;} }
+  @media (prefers-reduced-motion: reduce){ .neo-mcard.a2,.a2-bar i,.a2-qty strong{transition:none;} }
+  /* cadastro: Ilustração do material */
+  .ilp{margin-bottom:12px;}
+  .ilp-row{display:flex;gap:12px;align-items:flex-start;}
+  .ilp-prev{width:92px;height:92px;}
+  .ilp-side{flex:1;min-width:0;}
+  .ilp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;}
+  .ilp-t{height:46px;border-radius:10px;border:1px solid var(--t85);background:#071012;display:grid;place-items:center;cursor:pointer;padding:3px;color:var(--t18);font:600 9px/1.15 Inter,sans-serif;text-align:center;}
+  .ilp-t img{width:100%;height:100%;object-fit:contain;}
+  .ilp-t:hover{border-color:var(--t26);} .ilp-t.on{border-color:var(--t7);box-shadow:0 0 0 1px var(--t7),0 0 10px rgba(63,209,206,.3);color:var(--t7);}
+  .ilp-rings{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;font:500 12px Inter,sans-serif;color:var(--t18);}
+  .ilp-c{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0;}
+  .ilp-c.on{border-color:#fff;box-shadow:0 0 0 2px var(--t7);}
+  .ilp-note{font:400 11.5px Inter,sans-serif;color:var(--t18);margin-top:6px;}
   /* ===== v4.56 Estoque de produtos ===== */
   .neo-ptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
   .neo-ptile{width:100%;padding:0;background:var(--t28);border:1px solid var(--t16);border-radius:12px;overflow:hidden;text-align:center;cursor:pointer;color:inherit;transition:border-color .15s,transform .15s,box-shadow .15s;}
@@ -1460,7 +1507,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var APP_VERSION = "5.14";
+  var APP_VERSION = "5.15";
   var APP_UPDATED = "05/12/2026";
   var STORAGE_KEY = "gestor3d-data-v1";
   var BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -3257,7 +3304,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       document.addEventListener("mousedown", close);
       return () => document.removeEventListener("mousedown", close);
     }, [confirmId]);
-    const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const norm2 = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const dayKey = (ts) => {
       const d = new Date(ts);
       return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -3272,7 +3319,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     };
     const all = actionsPrune(actRef.current || []);
     const byCatType = all.filter((a) => (ui.cat === "Tudo" || (a.cats || []).includes(ui.cat)) && (ui.type === "all" || actType(a) === ui.type));
-    const list = byCatType.filter((a) => (!ui.day || dayKey(a.ts) === ui.day) && (!ui.q.trim() || norm(a.label + " " + (a.details || []).join(" ")).includes(norm(ui.q.trim()))));
+    const list = byCatType.filter((a) => (!ui.day || dayKey(a.ts) === ui.day) && (!ui.q.trim() || norm2(a.label + " " + (a.details || []).join(" ")).includes(norm2(ui.q.trim()))));
     const groups = [];
     list.forEach((a) => {
       const k = dayKey(a.ts);
@@ -4750,7 +4797,81 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     ), /* @__PURE__ */ React.createElement("g", { stroke: "rgba(160,185,186,.35)", strokeWidth: "1" }, ticks)), gauge && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 17, textAnchor: "middle", className: "crt-pct" }, Math.round(p), "%"), /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 5, textAnchor: "middle", className: "crt-cap" }, capTxt(capG))));
   }
 
+  // app/src/ui/ilustracoes.jsx
+  var ILUS_DIR = "ilustracoes/materiais/";
+  var ILUS = [
+    { key: "ima-redondo", label: "Ímã redondo 10 mm" },
+    { key: "tecla-click", label: "Tecla Click" },
+    { key: "argola-prata", label: "Argola prata", ring: "#C9CED3" },
+    { key: "argola-dourada", label: "Argola dourada", ring: "#D9A43A" },
+    { key: "argola-rosa", label: "Argola rosa", ring: "#E36D9A" },
+    { key: "argola-azul", label: "Argola azul", ring: "#2F6FD6" },
+    { key: "argola-vermelha", label: "Argola vermelha", ring: "#D83434" },
+    { key: "argola-verde", label: "Argola verde", ring: "#25A245" },
+    { key: "argola-preta", label: "Argola preta", ring: "#2A2D31" },
+    { key: "sacola-papel", label: "Sacola de papel" },
+    { key: "caixa-25x15x10", label: "Caixa de papelão" },
+    { key: "corrente-colorida", label: "Corrente colorida" },
+    { key: "tag-nfc-redonda", label: "Etiqueta TAG NFC" },
+    { key: "mini-vela-eletronica", label: "Mini vela eletrônica" }
+  ];
+  var ILUS_MAP = Object.fromEntries(ILUS.map((x) => [x.key, x]));
+  var ilusSrc = (key) => ILUS_MAP[key] ? ILUS_DIR + key + ".webp" : null;
+  var norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  var guessIllus = (m) => {
+    const t = norm((m && m.name) + " " + (m && m.category || ""));
+    if (/argola|chaveir/.test(t) && !/corrente/.test(t)) {
+      if (/dourad|ouro|gold/.test(t)) return "argola-dourada";
+      if (/rosa|pink/.test(t)) return "argola-rosa";
+      if (/azul|blue/.test(t)) return "argola-azul";
+      if (/vermelh|red/.test(t)) return "argola-vermelha";
+      if (/verde|green/.test(t)) return "argola-verde";
+      if (/pret|black|negr/.test(t)) return "argola-preta";
+      return "argola-prata";
+    }
+    if (/\bima\b|ima |imas|ima$|magnet/.test(t)) return "ima-redondo";
+    if (/tecla|switch|click/.test(t)) return "tecla-click";
+    if (/sacola/.test(t)) return "sacola-papel";
+    if (/caixa|papelao/.test(t)) return "caixa-25x15x10";
+    if (/corrente|bolinha/.test(t)) return "corrente-colorida";
+    if (/nfc|tag/.test(t)) return "tag-nfc-redonda";
+    if (/vela/.test(t)) return "mini-vela-eletronica";
+    return null;
+  };
+  var matIllus = (m) => {
+    if (!m) return null;
+    if (m.illusImg) return m.illusImg;
+    if (m.illus === "none") return null;
+    if (m.illus && ILUS_MAP[m.illus]) return ilusSrc(m.illus);
+    const g = guessIllus(m);
+    return g ? ilusSrc(g) : null;
+  };
+  var fileToIllus = (file) => new Promise((ok, fail) => {
+    const rd = new FileReader();
+    rd.onerror = fail;
+    rd.onload = () => {
+      const img = new Image();
+      img.onerror = fail;
+      img.onload = () => {
+        const S = 192, pad = 8, c = document.createElement("canvas");
+        c.width = S;
+        c.height = S;
+        const k = Math.min((S - 2 * pad) / img.width, (S - 2 * pad) / img.height);
+        const w = img.width * k, h = img.height * k;
+        c.getContext("2d").drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+        let url = c.toDataURL("image/webp", 0.82);
+        if (!/^data:image\/webp/.test(url)) url = c.toDataURL("image/png");
+        ok(url);
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+
   // app/src/telas/estoque-material.jsx
+  var BoxIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M12 3 4 7v10l8 4 8-4V7z" }), /* @__PURE__ */ React.createElement("path", { d: "m4 7 8 4 8-4M12 11v10" }));
+  var TargetIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.7" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "8.5" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "4.5" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1", fill: "currentColor" }));
+  var CoinsIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.7" }, /* @__PURE__ */ React.createElement("ellipse", { cx: "10", cy: "6", rx: "6", ry: "2.5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M4 10v4c0 1.4 2.7 2.5 6 2.5" }), /* @__PURE__ */ React.createElement("ellipse", { cx: "15", cy: "15", rx: "5", ry: "2.2" }), /* @__PURE__ */ React.createElement("path", { d: "M10 15v3c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3" }));
   function Stock() {
     const { data, delItem, filMap, isDone, isPartsProj, lowStock, orderFilaments, partFils, partPrinted, pendingOrdersList, printedOf, projMap, setModal, stockTotal } = useApp();
     const today = todayISO();
@@ -4911,12 +5032,17 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
         if (await askConfirm(`Excluir "${x.name}"?`)) delItem("filaments", x.id);
       } }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 })))));
     }))))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar", style: { marginTop: 22 } }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "MATERIAIS"), /* @__PURE__ */ React.createElement("b", { className: "neo-sect" }, "Materiais e embalagens"), /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip" + (mcat === "Todos" ? " on" : ""), onClick: () => setMcat("Todos") }, "Todos ", data.materials.length), mcats.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, className: "neo-fchip" + (mcat === c ? " on" : ""), onClick: () => setMcat(c) }, c, " ", data.materials.filter((m) => m.category === c).length)), lowMatN > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip r" + (mcat === "__low" ? " on" : ""), onClick: () => setMcat(mcat === "__low" ? "Todos" : "__low") }, "⚠ Repor ", lowMatN)), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 stk-mov" + (showMov ? " on" : ""), style: { marginLeft: "auto" }, onClick: () => setShowMov(!showMov) }, "Últimas movimentações")), showMov && /* @__PURE__ */ React.createElement("div", { className: "neo-hud", style: { marginBottom: 12 } }, allMovements.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "As entradas e saídas de materiais aparecerão aqui.") : /* @__PURE__ */ React.createElement("div", { className: "neo-tline" }, allMovements.map((mv) => /* @__PURE__ */ React.createElement("div", { key: mv.id, className: "print-row" }, /* @__PURE__ */ React.createElement("span", { className: "d" }, fmtDate(mv.date).slice(0, 5)), /* @__PURE__ */ React.createElement("b", { style: { color: mv.type === "entrada" ? "var(--t7)" : "var(--t84)" } }, mv.type === "entrada" ? "+" : "−", fmtN(mv.qty)), /* @__PURE__ */ React.createElement("span", null, mv.matName), /* @__PURE__ */ React.createElement("span", { className: "pr" }, mv.note))))), data.materials.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: WarehouseIc, text: "Nenhum material no estoque", hint: "Lance a compra na aba Investimentos (Material/Embalagem, com unidades) que o item entra aqui sozinho." })) : /* @__PURE__ */ React.createElement("div", { className: "neo-mgrid" }, mats.map((m, i) => {
-      const low = num(m.stock) <= num(m.minStock);
-      const ref = Math.max(num(m.stock), num(m.minStock) * 3, 1);
-      return /* @__PURE__ */ React.createElement(Reveal, { key: m.id, className: "neo-mcard" + (low ? " low" : ""), delay: Math.min(i, 9) * 35, style: menu === m.id ? { zIndex: 30 } : void 0, title: m.name }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("span", { className: "ic" }, matIcon(m)), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("b", null, m.name), /* @__PURE__ */ React.createElement("small", null, m.category || "Material", " · ", fmt(m.unitCost), "/un")), /* @__PURE__ */ React.createElement("span", { className: "st" + (low ? " r" : "") }, low ? "REPOR" : "OK")), /* @__PURE__ */ React.createElement("div", { className: "bar" }, /* @__PURE__ */ React.createElement("i", { style: { width: Math.min(100, num(m.stock) / ref * 100) + "%" } }), /* @__PURE__ */ React.createElement("em", { style: { left: Math.min(100, num(m.minStock) / ref * 100) + "%" }, title: `mínimo ${fmtN(m.minStock)}` })), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, "estoque ", /* @__PURE__ */ React.createElement("b", null, fmtN(m.stock), " un")), /* @__PURE__ */ React.createElement("span", null, "mínimo ", fmtN(m.minStock)), /* @__PURE__ */ React.createElement("span", null, "valor ", /* @__PURE__ */ React.createElement("b", null, fmt(num(m.stock) * num(m.unitCost))))), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bg2" + (viewMov === m.id ? " on" : ""), onClick: () => setViewMov(viewMov === m.id ? null : m.id) }, /* @__PURE__ */ React.createElement(EyeIc, { size: 13 }), "Histórico"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Editar", onClick: () => setModal({ type: "material", item: m }) }, /* @__PURE__ */ React.createElement(Pencil, { size: 13 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic" + (low ? " buy-hot" : ""), title: "Onde comprar (links salvos)", onClick: () => setModal({ type: "buy", materialId: m.id }) }, "🛒"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic neo-qmore" + (menu === m.id ? " on" : ""), title: "Mais opções", onClick: () => setMenu(menu === m.id ? null : m.id) }, "⋯"), menu === m.id && /* @__PURE__ */ React.createElement("div", { className: "neo-qmenu" }, /* @__PURE__ */ React.createElement("button", { className: "r", onClick: async () => {
+      const st = num(m.stock), mn = num(m.minStock);
+      const low = st <= mn;
+      const ref = Math.max(st, mn * 3, 1);
+      const lv = st <= 0 ? "zero" : low ? "low" : st <= mn * 2 ? "near" : "ok";
+      const seg = st <= 0 ? 0 : Math.max(1, Math.round(st / ref * 10));
+      const minSeg = Math.min(10, Math.round(mn / ref * 10));
+      const img = matIllus(m);
+      return /* @__PURE__ */ React.createElement(Reveal, { key: m.id, className: "neo-mcard a2 lv-" + lv + (low ? " low" : "") + (viewMov === m.id ? " open" : ""), delay: Math.min(i, 9) * 35, style: menu === m.id ? { zIndex: 30 } : void 0, title: m.name }, /* @__PURE__ */ React.createElement("div", { className: "a2-top" }, /* @__PURE__ */ React.createElement("div", { className: "a2-niche" + (img ? "" : " noimg") }, img ? /* @__PURE__ */ React.createElement("img", { src: img, alt: "", loading: "lazy", draggable: "false" }) : /* @__PURE__ */ React.createElement("span", null, matIcon(m))), /* @__PURE__ */ React.createElement("div", { className: "a2-info" }, /* @__PURE__ */ React.createElement("div", { className: "a2-head" }, /* @__PURE__ */ React.createElement("b", null, m.name), /* @__PURE__ */ React.createElement("span", { className: "st " + lv }, lv === "zero" ? "ZERADO" : low ? "REPOR" : lv === "near" ? "ATENÇÃO" : "OK")), /* @__PURE__ */ React.createElement("small", null, m.category || "Material", " · ", fmt(m.unitCost), "/un"), /* @__PURE__ */ React.createElement("div", { className: "a2-qty" }, /* @__PURE__ */ React.createElement("span", { className: "l" }, /* @__PURE__ */ React.createElement(BoxIc, null), "Estoque"), /* @__PURE__ */ React.createElement("strong", null, fmtN(st), " ", /* @__PURE__ */ React.createElement("em", null, "un"))))), /* @__PURE__ */ React.createElement("div", { className: "a2-cols" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(TargetIc, null), /* @__PURE__ */ React.createElement("span", null, "Mínimo", /* @__PURE__ */ React.createElement("b", null, fmtN(mn)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CoinsIc, null), /* @__PURE__ */ React.createElement("span", null, "Valor", /* @__PURE__ */ React.createElement("b", null, fmt(st * num(m.unitCost)))))), /* @__PURE__ */ React.createElement("div", { className: "a2-bar", title: `${fmtN(st)} un · mínimo ${fmtN(mn)}` }, Array.from({ length: 10 }, (_, k) => /* @__PURE__ */ React.createElement("i", { key: k, className: (k < seg ? "on" : "") + (k === minSeg - 1 ? " mk" : "") }))), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 a2-hist" + (viewMov === m.id ? " on" : ""), onClick: () => setViewMov(viewMov === m.id ? null : m.id) }, /* @__PURE__ */ React.createElement(EyeIc, { size: 13 }), "Histórico"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Editar", onClick: () => setModal({ type: "material", item: m }) }, /* @__PURE__ */ React.createElement(Pencil, { size: 13 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic" + (low ? " buy-hot" : ""), title: "Onde comprar (links salvos)", onClick: () => setModal({ type: "buy", materialId: m.id }) }, "🛒"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic neo-qmore" + (menu === m.id ? " on" : ""), title: "Mais opções", onClick: () => setMenu(menu === m.id ? null : m.id) }, "⋯"), menu === m.id && /* @__PURE__ */ React.createElement("div", { className: "neo-qmenu" }, /* @__PURE__ */ React.createElement("button", { className: "r", onClick: async () => {
         setMenu(null);
         if (await askConfirm(`Excluir "${m.name}" do estoque?`)) delItem("materials", m.id);
-      } }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 }), "Excluir"))), viewMov === m.id && /* @__PURE__ */ React.createElement("div", { className: "neo-tline", style: { marginTop: 10 } }, (m.movements || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-prog-t mut" }, "Sem movimentações registradas.") : (m.movements || []).slice(0, 12).map((mv) => /* @__PURE__ */ React.createElement("div", { key: mv.id, className: "print-row" }, /* @__PURE__ */ React.createElement("span", { className: "d" }, fmtDate(mv.date).slice(0, 5)), /* @__PURE__ */ React.createElement("b", { style: { color: mv.type === "entrada" ? "var(--t7)" : "var(--t84)" } }, mv.type === "entrada" ? "+" : "−", fmtN(mv.qty)), /* @__PURE__ */ React.createElement("span", { className: "pr" }, mv.note)))));
+      } }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 }), "Excluir"))), viewMov === m.id && /* @__PURE__ */ React.createElement("div", { className: "neo-tline a2-tline" }, (m.movements || []).length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-prog-t mut" }, "Sem movimentações registradas.") : (m.movements || []).slice(0, 12).map((mv) => /* @__PURE__ */ React.createElement("div", { key: mv.id, className: "print-row " + (mv.type === "entrada" ? "in" : "out") }, /* @__PURE__ */ React.createElement("span", { className: "d" }, fmtDate(mv.date).slice(0, 5)), /* @__PURE__ */ React.createElement("b", { style: { color: mv.type === "entrada" ? "var(--t7)" : "var(--t84)" } }, mv.type === "entrada" ? "+" : "−", fmtN(mv.qty)), /* @__PURE__ */ React.createElement("span", { className: "pr" }, mv.note)))));
     })));
   }
   function FilamentModal({ item, restock }) {
@@ -4964,13 +5090,39 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
       setModal(null);
     } }, "Salvar filamento"))));
   }
+  function IllusPicker({ f, setF }) {
+    const { notify } = useApp();
+    const auto = guessIllus(f);
+    const cur = f.illusImg ? "custom" : f.illus || (auto ? "auto:" + auto : "none");
+    const key = cur.startsWith("auto:") ? cur.slice(5) : cur;
+    const isRing = /^argola-/.test(key);
+    const src = f.illusImg || (key !== "none" && key !== "custom" ? ilusSrc(key) : null);
+    const pick = (k) => setF({ ...f, illus: k, illusImg: void 0 });
+    const rings = ILUS.filter((x) => x.ring), others = ILUS.filter((x) => !x.ring);
+    const onFile = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!/^image\//.test(file.type)) {
+        notify("Escolha um arquivo de imagem (PNG, JPG ou WebP)");
+        return;
+      }
+      try {
+        const url = await fileToIllus(file);
+        setF({ ...f, illusImg: url, illus: void 0 });
+      } catch (err) {
+        notify("Não consegui abrir essa imagem");
+      }
+    };
+    return /* @__PURE__ */ React.createElement("div", { className: "ilp" }, /* @__PURE__ */ React.createElement(L, null, "Ilustração do material"), /* @__PURE__ */ React.createElement("div", { className: "ilp-row" }, /* @__PURE__ */ React.createElement("div", { className: "a2-niche ilp-prev" }, src ? /* @__PURE__ */ React.createElement("img", { src, alt: "" }) : /* @__PURE__ */ React.createElement("span", null, "🔩")), /* @__PURE__ */ React.createElement("div", { className: "ilp-side" }, /* @__PURE__ */ React.createElement("div", { className: "ilp-grid" }, others.map((x) => /* @__PURE__ */ React.createElement("button", { type: "button", key: x.key, className: "ilp-t" + (key === x.key ? " on" : ""), title: x.label, onClick: () => pick(x.key) }, /* @__PURE__ */ React.createElement("img", { src: ilusSrc(x.key), alt: x.label }))), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ilp-t" + (isRing ? " on" : ""), title: "Argola de chaveiro", onClick: () => pick(isRing ? key : "argola-prata") }, /* @__PURE__ */ React.createElement("img", { src: ilusSrc(isRing ? key : "argola-prata"), alt: "Argola" })), /* @__PURE__ */ React.createElement("button", { type: "button", className: "ilp-t txt" + (key === "none" ? " on" : ""), title: "Usar o ícone padrão", onClick: () => pick("none") }, "Ícone", /* @__PURE__ */ React.createElement("br", null), "padrão"), /* @__PURE__ */ React.createElement("label", { className: "ilp-t txt" + (cur === "custom" ? " on" : ""), title: "Usar uma imagem sua" }, "Enviar", /* @__PURE__ */ React.createElement("br", null), "imagem", /* @__PURE__ */ React.createElement("input", { type: "file", accept: "image/*", onChange: onFile, hidden: true }))), isRing && /* @__PURE__ */ React.createElement("div", { className: "ilp-rings" }, /* @__PURE__ */ React.createElement("span", null, "Cor da argola:"), rings.map((x) => /* @__PURE__ */ React.createElement("button", { type: "button", key: x.key, className: "ilp-c" + (key === x.key ? " on" : ""), style: { background: x.ring }, title: x.label, onClick: () => pick(x.key) }))), /* @__PURE__ */ React.createElement("div", { className: "ilp-note" }, cur === "custom" ? "Imagem personalizada (fica salva neste material)." : cur.startsWith("auto:") ? `Sugerida pelo nome: ${(ILUS.find((x) => x.key === key) || {}).label}. Clique numa para trocar.` : key === "none" ? "Vai aparecer o ícone padrão." : (ILUS.find((x) => x.key === key) || {}).label))));
+  }
   function MaterialModal({ item }) {
     const { STOCK_CATS, notify, saveItem, setModal } = useApp();
     const [f, setF] = useState(item || { id: uid(), name: "", category: "Material", unitCost: "", stock: 0, minStock: 10, movements: [] });
     const [launch, setLaunch] = useState(true);
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
     const totalPago = num(f.unitCost) * num(f.stock);
-    return /* @__PURE__ */ React.createElement(Modal, { title: item ? "Editar material" : "Cadastrar material (manual)", onClose: () => setModal(null) }, /* @__PURE__ */ React.createElement(Row, { cols: 1 }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Nome do item"), /* @__PURE__ */ React.createElement(In, { value: f.name, onChange: set("name"), placeholder: "ex: Argola de chaveiro 25mm" }))), /* @__PURE__ */ React.createElement(Row, null, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Categoria"), /* @__PURE__ */ React.createElement(Sel, { value: f.category, onChange: set("category") }, STOCK_CATS.map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Custo por unidade (R$)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.unitCost, onChange: set("unitCost") }))), /* @__PURE__ */ React.createElement(Row, null, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Estoque atual (un)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.stock, onChange: set("stock") })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Estoque mínimo (alerta)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.minStock, onChange: set("minStock") }))), !item && /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: 9, alignItems: "flex-start", background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 12px", marginBottom: 12, cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: launch, onChange: (e) => setLaunch(e.target.checked), style: { width: 16, height: 16, accentColor: "#14A6A4", marginTop: 1 } }), /* @__PURE__ */ React.createElement("span", { style: { font: "400 12.5px Inter,sans-serif", color: "#2A4A4A" } }, /* @__PURE__ */ React.createElement("b", { style: { color: "var(--t7)" } }, "Lançar ", totalPago > 0 ? fmt(totalPago) : "o total", " como gasto em Investimentos"), /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--t268)" } }, "(", fmtN(f.stock), " un × ", fmt(f.unitCost), ') — entra como "', f.category, '" no mês de hoje. Desmarque se essa compra já foi lançada lá.'))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: 10 } }, /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal(null) }, "Cancelar"), /* @__PURE__ */ React.createElement(Btn, { disabled: !f.name, onClick: () => {
+    return /* @__PURE__ */ React.createElement(Modal, { title: item ? "Editar material" : "Cadastrar material (manual)", onClose: () => setModal(null) }, /* @__PURE__ */ React.createElement(Row, { cols: 1 }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Nome do item"), /* @__PURE__ */ React.createElement(In, { value: f.name, onChange: set("name"), placeholder: "ex: Argola de chaveiro 25mm" }))), /* @__PURE__ */ React.createElement(Row, null, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Categoria"), /* @__PURE__ */ React.createElement(Sel, { value: f.category, onChange: set("category") }, STOCK_CATS.map((c) => /* @__PURE__ */ React.createElement("option", { key: c }, c)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Custo por unidade (R$)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.unitCost, onChange: set("unitCost") }))), /* @__PURE__ */ React.createElement(Row, null, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Estoque atual (un)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.stock, onChange: set("stock") })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(L, null, "Estoque mínimo (alerta)"), /* @__PURE__ */ React.createElement(In, { type: "number", value: f.minStock, onChange: set("minStock") }))), /* @__PURE__ */ React.createElement(IllusPicker, { f, setF }), !item && /* @__PURE__ */ React.createElement("label", { style: { display: "flex", gap: 9, alignItems: "flex-start", background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 12px", marginBottom: 12, cursor: "pointer" } }, /* @__PURE__ */ React.createElement("input", { type: "checkbox", checked: launch, onChange: (e) => setLaunch(e.target.checked), style: { width: 16, height: 16, accentColor: "#14A6A4", marginTop: 1 } }), /* @__PURE__ */ React.createElement("span", { style: { font: "400 12.5px Inter,sans-serif", color: "#2A4A4A" } }, /* @__PURE__ */ React.createElement("b", { style: { color: "var(--t7)" } }, "Lançar ", totalPago > 0 ? fmt(totalPago) : "o total", " como gasto em Investimentos"), /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("span", { style: { color: "var(--t268)" } }, "(", fmtN(f.stock), " un × ", fmt(f.unitCost), ') — entra como "', f.category, '" no mês de hoje. Desmarque se essa compra já foi lançada lá.'))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", gap: 10 } }, /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal(null) }, "Cancelar"), /* @__PURE__ */ React.createElement(Btn, { disabled: !f.name, onClick: () => {
       saveItem("materials", { ...f });
       if (!item && launch && totalPago > 0) {
         saveItem("expenses", { id: uid(), date: todayISO(), category: f.category, desc: `Compra: ${f.name}`, value: totalPago, units: num(f.stock), materialId: f.id });
@@ -7386,11 +7538,11 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
         return byName(a, b);
       });
     };
-    const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const norm2 = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const nicheKeys = Array.from(/* @__PURE__ */ new Set([...data.settings.niches || [], ...pool.flatMap((p) => projNiches(p))])).filter((n) => pool.some((p) => hasNiche(p, n)));
     if (pool.some((p) => projNiches(p).length === 0)) nicheKeys.push(NONE);
     const chosenAll = ordered(pool.filter((p) => sel[p.id]));
-    const visible = ordered(pool.filter((p) => niche === ALL ? true : niche === SELV ? !!sel[p.id] : inNiche(p, niche)).filter((p) => !q.trim() || norm(p.name).includes(norm(q.trim()))));
+    const visible = ordered(pool.filter((p) => niche === ALL ? true : niche === SELV ? !!sel[p.id] : inNiche(p, niche)).filter((p) => !q.trim() || norm2(p.name).includes(norm2(q.trim()))));
     const countSel = (k) => pool.filter((p) => inNiche(p, k) && sel[p.id]).length;
     const countAll = (k) => pool.filter((p) => inNiche(p, k)).length;
     const markVisible = (v) => setSel((s) => {

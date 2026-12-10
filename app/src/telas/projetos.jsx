@@ -3,7 +3,7 @@
 import { PJ_UI } from "../base/acoes-historico.jsx";
 import { CalcModal, calcChannelPrices } from "../base/calculadora.jsx";
 import { ColorDot, ColorsEditor, PROJ_TAB, compressImage, hasNiche, nichesText, projNiches } from "../base/cores-kits.jsx";
-import { Boxes, CalculatorIc, CheckCircle2, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterIc, TagIc, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, ZoomIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { ExtrasEditor, PartsEditor, fmtHM, newPart, partsFilTotals, partsHours, partsWall } from "../ui/editores.jsx";
@@ -104,57 +104,92 @@ export function Projects() {
       {shown.length === 0 ? (
         <Card><Empty icon={Boxes} action={data.projects.length ? null : "Cadastrar projeto"} onAction={() => setModal({ type: "project" })} text={data.projects.length ? "Nenhum projeto neste filtro" : "Nenhum projeto cadastrado"} hint="Cadastre seu primeiro projeto para poder produzir e vender a partir dele." /></Card>
       ) : (
-        <div className="neo-pgrid">
-          {shown.map((p, idx) => {
-            const inStock = prodQty(p.id);
-            const mg = marginOf(p);
-            const rank = rankIds.indexOf(p.id);
-            const cols = colorsOf(p);
-            const ch = num(p.cost) > 0 ? calcChannelPrices(p.cost, data.settings) : null;
-            const grams = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
-            const noFil = projFilaments(p).length === 0;
-            return (
-              <Reveal key={p.id} className={"neo-pcard" + (p.active === false ? " off" : "")} delay={Math.min(idx, 11) * 35} style={menu === p.id ? { zIndex: 30 } : undefined} title={p.name}>
-                <div className="ph" onClick={() => setModal({ type: "projectView", item: p })}>
-                  {p.image ? <img src={p.image} alt={p.name} /> : <div className="noimg"><ImageIcon size={30} /></div>}
-                  <div className="tl">{projNiches(p).slice(0, 2).map((n) => <span key={n} className="nch">{n}</span>)}</div>
-                  <div className="tr">
-                    {rank >= 0 && <span className="bdg g">🏆 {rank + 1}º</span>}
-                    {inStock > 0 && <span className="bdg o">{fmtN(inStock)} em estoque</span>}
-                    {isPartsProj(p) && <span className="bdg pt">{p.parts.length} partes</span>}
-                    {p.active === false && <span className="bdg off">Inativo</span>}
-                  </div>
-                  <div className="nm"><b>{p.name}</b>{cols.length > 0 && <div className="dots">{cols.slice(0, 8).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cols.length > 8 && <em>+{cols.length - 8}</em>}</div>}</div>
-                </div>
-                <div className="bd">
-                  <div className="sp">{noFil ? <span className="warn">⚠ Sem filamento vinculado</span> : <>{fmtN(grams)}g<span>/pç</span> {fmtN(p.hours, 1)}h<span>/pç</span>{p.extras && p.extras.length > 0 ? <> · {p.extras.length} extra{p.extras.length > 1 ? "s" : ""}</> : null}</>}</div>
-                  <div className="pr">
-                    <div><div className="l">PREÇO DE VENDA</div><div className={"v" + (num(p.salePrice) > 0 ? "" : " none")}>{num(p.salePrice) > 0 ? fmt(num(p.salePrice)) : "sem preço"}</div></div>
-                    <span className={"mg " + marginTone(mg)}>{mg == null ? "defina o preço" : `margem ${fmtN(mg, 0)}%`}</span>
-                  </div>
-                  {ch && <div className="ch"><span><em>FINAL</em>{fmt(ch.final.price)}</span><span><em>SHOPEE</em>{fmt(ch.shopee.price)}</span><span><em>ML</em>{fmt(ch.mlClassic.price)}</span></div>}
-                  <div className="sold"><span>Vendidos: <b>{fmtN(soldMap[p.id] || 0)}</b></span><span>custo {fmt(num(p.cost))}</span></div>
-                  <div className="neo-oacts left">
-                    <button className="neo-bp pj-order" title="Novo pedido com este projeto" onClick={() => setModal({ type: "order", projectId: p.id })}><Plus size={13} />Pedido</button>
-                    <button className="neo-bg2 pj-quote" title="Novo orçamento com este projeto" onClick={() => setModal({ type: "quote", projectId: p.id })}><Plus size={13} />Orçamento</button>
-                    <button className="neo-bg2 ic" title="Duplicar projeto" onClick={() => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true })}><CopyIc size={13} /></button>
-                    <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "project", item: p })}><Pencil size={13} /></button>
-                    <button className={"neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === p.id ? null : p.id)}>⋯</button>
-                    {menu === p.id && (
-                      <div className="neo-qmenu up">
-                        <button className="pj-toggle" onClick={() => { setMenu(null); logAs(`${p.active === false ? "Ativou" : "Inativou"} o projeto ${p.name}`); saveItem("projects", { ...p, active: p.active === false }); }}>{p.active === false ? "▶ Ativar projeto" : "⏸ Inativar projeto"}</button>
-                        <hr />
-                        <button className="r pj-del" title="Excluir" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir o projeto "${p.name}"?`)) delItem("projects", p.id); }}><Trash2 size={13} />Excluir</button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
+        <div className="d3wrap"><div className="neo-pgrid d3grid">
+          {shown.map((p, idx) => (
+            <ProjectCardD3 key={p.id} p={p} idx={idx} sold={soldMap[p.id] || 0} rank={rankIds.indexOf(p.id)} cols={colorsOf(p)} mg={marginOf(p)} menu={menu} setMenu={setMenu} />
+          ))}
+        </div></div>
       )}
     </div>
+  );
+}
+
+/* =============================== v5.17 CARD D3.2 (assimétrico) ===============================
+   Foto integrada ao fundo, números empilhados à esquerda, produto à direita.
+   A foto nunca é cortada nem deformada: uma cópia desfocada preenche o fundo e a foto
+   inteira (object-fit: contain) fica no lado direito. */
+export const BarsIc = Ic('<path d="M4 20V14"/><path d="M9 20V10"/><path d="M14 20V6"/><path d="M19 20V3"/>');
+export const CoinsIc = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.66 2.69 3 6 3s6-1.34 6-3V7"/><path d="M3 11v4c0 1.66 2.69 3 6 3 1.2 0 2.3-.17 3.2-.47"/><ellipse cx="16" cy="15" rx="5" ry="2.5"/><path d="M11 15v3.5c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5V15"/>');
+export const BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
+export const CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
+const D3_MAX_DOTS = 7;
+
+export function ProjectCardD3({ p, idx, sold, rank, cols, mg, menu, setMenu }) {
+  const { data, delItem, isPartsProj, logAs, marginTone, prodQty, projFilaments, saveItem, setModal } = useApp();
+  const inStock = prodQty(p.id);
+  const ch = num(p.cost) > 0 ? calcChannelPrices(p.cost, data.settings) : null;
+  const grams = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
+  const noFil = projFilaments(p).length === 0;
+  const extras = (p.extras || []).length;
+  const price = num(p.salePrice);
+  const open = () => setModal({ type: "projectView", item: p });
+  return (
+    <Reveal className={"neo-pcard d3" + (p.active === false ? " off" : "") + (p.image ? "" : " semfoto")} delay={Math.min(idx, 11) * 35} style={menu === p.id ? { zIndex: 30 } : undefined} title={p.name}>
+      <div className="d3-bg" aria-hidden="true">{p.image && <img className="blur" src={p.image} alt="" loading="lazy" />}</div>
+      <div className="d3-photo" onClick={open}>
+        {p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>}
+      </div>
+      <div className="d3-shade" aria-hidden="true" />
+      <div className="d3-top">
+        <div className="tl">{projNiches(p).slice(0, 2).map((n) => <span key={n} className="nch">{n}</span>)}</div>
+        <span className="d3-sold" title="Peças vendidas"><BagIc size={13} />Vendidos: <b>{fmtN(sold)}</b></span>
+      </div>
+      <div className="d3-mid" onClick={open}>
+        <div className="d3-stack">
+          <div className="d3-price">
+            <TagIc size={16} />
+            <div><em>Preço de venda</em><b className={price > 0 ? "" : "none"}>{price > 0 ? fmt(price) : "sem preço"}</b></div>
+          </div>
+          <div className={"d3-mg " + marginTone(mg)}>
+            <BarsIc size={16} />
+            <div><em>Margem</em><b>{mg == null ? "—" : `${fmtN(mg, 0)}%`}</b></div>
+          </div>
+          {noFil ? <div className="d3-row warn"><AlertTriangle size={13} />sem filamento</div>
+            : <div className="d3-row" title="Filamento por peça"><CubeIc size={13} />{fmtN(grams)}g<i>/pç</i></div>}
+          <div className="d3-row" title="Tempo de impressão por peça"><ClockIc size={13} />{fmtN(p.hours, 1)}h<i>/pç</i></div>
+          <div className="d3-row" title="Custo de produção por peça"><CoinsIc size={13} />Custo: {fmt(num(p.cost))}</div>
+        </div>
+        <div className="d3-id">
+          <b className="d3-name">{p.name}</b>
+          {cols.length > 0 && <div className="dots">{cols.slice(0, D3_MAX_DOTS).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cols.length > D3_MAX_DOTS && <em>+{cols.length - D3_MAX_DOTS}</em>}</div>}
+          <div className="d3-bdgs">
+            {rank >= 0 && <span className="bdg g">🏆 {rank + 1}º mais vendido</span>}
+            {inStock > 0 && <span className="bdg o">{fmtN(inStock)} em estoque</span>}
+            {isPartsProj(p) && <span className="bdg pt">{p.parts.length} partes</span>}
+            {extras > 0 && <span className="bdg xt" title="Materiais extras (argola, ímã, embalagem...)">+{extras} extra{extras > 1 ? "s" : ""}</span>}
+            {p.active === false && <span className="bdg off">Inativo</span>}
+          </div>
+        </div>
+      </div>
+      <div className="d3-ch">
+        {ch ? <><span><em>Final</em>{fmt(ch.final.price)}</span><span><em>Shopee</em>{fmt(ch.shopee.price)}</span><span><em>ML</em>{fmt(ch.mlClassic.price)}</span></>
+          : <span className="none">Defina o custo para ver os preços por canal</span>}
+      </div>
+      <div className="neo-oacts left d3-acts">
+        <button className="neo-bp pj-order" title="Novo pedido com este projeto" onClick={() => setModal({ type: "order", projectId: p.id })}><Plus size={13} />Pedido</button>
+        <button className="neo-bg2 pj-quote" title="Novo orçamento com este projeto" onClick={() => setModal({ type: "quote", projectId: p.id })}><Plus size={13} />Orçamento</button>
+        <button className="neo-bg2 ic" title="Duplicar projeto" onClick={() => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true })}><CopyIc size={14} /></button>
+        <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} /></button>
+        <button className={"neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === p.id ? null : p.id)}>⋯</button>
+        {menu === p.id && (
+          <div className="neo-qmenu up">
+            <button className="pj-toggle" onClick={() => { setMenu(null); logAs(`${p.active === false ? "Ativou" : "Inativou"} o projeto ${p.name}`); saveItem("projects", { ...p, active: p.active === false }); }}>{p.active === false ? "▶ Ativar projeto" : "⏸ Inativar projeto"}</button>
+            <hr />
+            <button className="r pj-del" title="Excluir" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir o projeto "${p.name}"?`)) delItem("projects", p.id); }}><Trash2 size={13} />Excluir</button>
+          </div>
+        )}
+      </div>
+    </Reveal>
   );
 }
 
@@ -303,12 +338,14 @@ export function KitModal({ item, isCopy }) {
   );
 }
 
+/* v5.17: janela J2.2 "Production Studio" — foto à esquerda, números no topo, fluxo das partes e preços por canal */
 export function ProjectViewModal({ item: p }) {
-  const { data, filMap, isDone, isPartsProj, isSale, prodQty, projColors, projFilaments, projWallHours, setModal } = useApp();
+  const { colorName, data, filMap, isDone, isPartsProj, isSale, marginTone, prodQty, projColors, projFilaments, projWallHours, setModal } = useApp();
   const [big, setBig] = useState(0);
+  const [zoom, setZoom] = useState(false);
   if (!p) return null;
-  const photos = [p.image, ...(p.gallery || [])].filter(Boolean);
-  const fils = projFilaments(p).map((x) => ({ fil: filMap[x.filamentId], grams: num(x.grams) })).filter((x) => x.fil);
+  const photos = [p.image, ...(Array.isArray(p.gallery) ? p.gallery : [])].filter((x) => typeof x === "string" && x.length > 8);
+  const photo = photos[Math.min(big, photos.length - 1)];
   const gramsTotal = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
   const ords = data.orders.filter((o) => o.projectId === p.id && isDone(o) && !o.fromStock);
   const printed = ords.reduce((s, o) => s + num(o.qty), 0);
@@ -316,117 +353,133 @@ export function ProjectViewModal({ item: p }) {
   const brindeQ = data.orders.filter((o) => o.projectId === p.id && isDone(o) && o.dest === "brinde").reduce((s, o) => s + num(o.qty), 0);
   const inStock = prodQty(p.id);
   const ch = num(p.cost) > 0 ? calcChannelPrices(p.cost, data.settings) : null;
-
-  const Stat = ({ label, value, hint, color }) => (
-    <div style={{ background: "var(--t68)", border: "1px solid var(--t5)", borderRadius: 10, padding: "10px 12px" }}>
-      <div style={{ font: "600 10.5px Inter,sans-serif", color: "var(--t4)", letterSpacing: ".05em" }}>{label}</div>
-      <div style={{ font: "700 17px 'Space Grotesk',sans-serif", color: color || "var(--t6)", marginTop: 2 }}>{value}</div>
-      {hint && <div style={{ font: "400 11px Inter,sans-serif", color: "var(--t4)", marginTop: 1 }}>{hint}</div>}
-    </div>
-  );
+  const price = num(p.salePrice);
+  const mg = price > 0 ? ((price - num(p.cost)) / price) * 100 : null;
+  const parts = isPartsProj(p);
+  /* cada parte vira uma etapa; peça única = uma etapa só com todos os filamentos */
+  const steps = parts
+    ? p.parts.map((pt) => ({ id: pt.id, name: pt.name, fils: (pt.fils || []).filter((x) => x.filamentId), hours: num(pt.hours), printer: data.printers.find((x) => x.id === pt.printerId) }))
+    : [{ id: "u", name: "Peça única", fils: projFilaments(p), hours: num(p.hours), printer: null, single: true }];
+  const stepColor = (st) => { const m = st.fils.slice().sort((a, b) => num(b.grams) - num(a.grams))[0]; const f = m && filMap[m.filamentId]; return (f && f.colorHex) || "#3FD1CE"; };
+  const lightHex = (hex) => { const h = String(hex || "").replace("#", ""); if (h.length < 6) return false; const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16); return 0.299 * r + 0.587 * g + 0.114 * b > 165; };
+  const CH_SHORT = { mlClassic: "ML clássico", mlPremium: "ML premium" };
+  const filLabel = (f) => (f ? colorName(f) || f.color || f.name : "Filamento removido");
+  const repeated = parts && (() => { const seen = {}; let rep = false; p.parts.forEach((pt) => new Set((pt.fils || []).map((x) => x.filamentId)).forEach((id) => { if (id) { if (seen[id]) rep = true; seen[id] = 1; } })); return rep; })();
+  const totals = repeated ? Object.entries(partsFilTotals(p.parts)) : [];
+  const extras = (p.extras || []).map((ex) => ({ ex, m: data.materials.find((mm) => mm.id === ex.materialId) }));
+  const cores = projColors(p);
 
   return (
-    <Modal code="PROJETO" title={p.name} onClose={() => setModal(null)} wide>
-      {photos.length > 0 ? (
-        <div style={{ display: "flex", gap: 10, marginBottom: 14, alignItems: "stretch" }}>
+    <Modal code="PROJETO" title={p.name} onClose={() => (zoom ? setZoom(false) : setModal(null))} wide cls="j2">
+      <div className="j2-grid">
+        <div className="j2-photo">
+          {photos.length > 0 ? (
+            <div className="main" onClick={() => setZoom(true)} title="Clique para ampliar">
+              <img className="blur" src={photo} alt="" aria-hidden="true" />
+              <img className="pic" src={photo} alt={p.name} />
+              <span className="zoom"><ZoomIc size={15} /></span>
+            </div>
+          ) : (
+            <div className="main none"><ImageIcon size={30} />Sem fotos cadastradas</div>
+          )}
           {photos.length > 1 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, flexShrink: 0, maxHeight: 420, overflowY: "auto" }}>
-              {photos.map((src, i) => (
-                <button key={i} onClick={() => setBig(i)} title={`Foto ${i + 1}`} style={{
-                  width: 68, height: 68, borderRadius: 8, overflow: "hidden", cursor: "pointer", padding: 0, flexShrink: 0,
-                  border: i === big ? "2px solid var(--t235)" : "1px solid var(--t5)", background: "var(--t1)",
-                }}><img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /></button>
-              ))}
+            <div className="thumbs">{photos.map((src, i) => <button key={i} className={i === big ? "on" : ""} onClick={() => setBig(i)} title={`Foto ${i + 1}`}><img src={src} alt="" /></button>)}</div>
+          )}
+        </div>
+
+        <div className="j2-right">
+          {(projNiches(p).length > 0 || p.active === false || inStock > 0 || cores.length > 0) && (
+            <div className="j2-chips">
+              {projNiches(p).map((n, i) => <NicheChip key={n}>{i === 0 && projNiches(p).length > 1 ? "★ " : ""}{n}</NicheChip>)}
+              {p.active === false && <span className="tag off">Inativo</span>}
+              {inStock > 0 && <span className="tag stk">{fmtN(inStock)} em estoque</span>}
+              {cores.length > 0 && <span className="view-colors" style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginLeft: 6 }}>Cores disponíveis:{cores.map((c) => <span key={c.name} className="cor"><ColorDot hex={c.hex} size={12} />{c.name}</span>)}</span>}
             </div>
           )}
-          <div style={{ flex: 1, minWidth: 0, height: 420, background: "var(--t1)", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", padding: 8 }}>
-            <img src={photos[Math.min(big, photos.length - 1)]} alt={p.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }} />
+
+          <div className="j2-kpis">
+            <div className="j2-kpi price"><TagIc size={22} /><div><b>{price > 0 ? fmt(price) : "sem preço"}</b><span>Venda</span></div></div>
+            <div className={"j2-kpi mg " + marginTone(mg)}><BarsIc size={22} /><div><b>{mg == null ? "—" : `${fmtN(mg, 0)}%`}</b><span>Margem</span></div></div>
+            <div className="j2-kpi"><PrinterIc size={22} /><div><b>{fmtN(printed)} un</b><span>Impressas · {fmtN(ords.length)} pedido{ords.length === 1 ? "" : "s"}</span></div></div>
+            <div className="j2-kpi"><BagIc size={22} /><div><b>{fmtN(soldQty)} un</b><span>Vendidas{brindeQ > 0 ? ` · ${fmtN(brindeQ)} brinde/teste` : ""}</span></div></div>
           </div>
-        </div>
-      ) : (
-        <div style={{ height: 150, background: "var(--t68)", borderRadius: 12, display: "grid", placeItems: "center", marginBottom: 14, color: "#4A5559" }}>
-          <ImageIcon size={30} /><div style={{ font: "400 12.5px Inter,sans-serif", marginTop: 6 }}>Sem fotos cadastradas</div>
-        </div>
-      )}
 
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14, alignItems: "center" }}>
-        {projNiches(p).map((n, i) => <NicheChip key={n}>{i === 0 && projNiches(p).length > 1 ? "★ " : ""}{n}</NicheChip>)}
-        {p.active === false && <span style={{ background: "var(--t100)", color: "var(--t161)", borderRadius: 999, padding: "3px 10px", font: "600 11.5px Inter,sans-serif" }}>Inativo</span>}
-        {inStock > 0 && <span style={{ background: "var(--t238)", color: "var(--t86)", borderRadius: 999, padding: "3px 10px", font: "600 11.5px Inter,sans-serif" }}>{fmtN(inStock)} em estoque</span>}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, marginBottom: 14 }}>
-        <Stat label="PEÇAS IMPRESSAS" value={`${fmtN(printed)} un`} hint={`${fmtN(ords.length)} pedido(s)`} color="var(--t7)" />
-        <Stat label="VENDIDAS" value={`${fmtN(soldQty)} un`} hint={brindeQ > 0 ? `${fmtN(brindeQ)} de brinde/teste` : undefined} />
-        <Stat label="FILAMENTO" value={`${fmtN(gramsTotal)}g`} hint="por peça" />
-        <Stat label="TEMPO" value={isPartsProj(p) ? fmtHM(p.hours) : `${fmtN(p.hours, 1)}h`} hint={isPartsProj(p) ? `de máquina · pronta em ${fmtHM(projWallHours(p))}` : "por peça"} />
-        <Stat label="CUSTO" value={fmt(p.cost)} hint="por peça" color="var(--t7)" />
-      </div>
-      {projColors(p).length > 0 && (
-        <div className="view-colors" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 14, font: "600 12px Inter,sans-serif", color: "var(--t243)" }}>
-          Cores disponíveis:
-          {projColors(p).map((c) => <span key={c.name} style={{ display: "inline-flex", alignItems: "center", gap: 5, font: "500 12px Inter,sans-serif", color: "var(--t6)" }}><ColorDot hex={c.hex} size={13} />{c.name}</span>)}
-        </div>
-      )}
-      {isPartsProj(p) && (
-        <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
-          <div style={{ font: "600 11.5px Inter,sans-serif", color: "var(--t7)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 8 }}>Impressa em {p.parts.length} partes</div>
-          {p.parts.map((pt) => {
-            const prn = data.printers.find((x) => x.id === pt.printerId);
-            return (
-              <div key={pt.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "4px 0", borderBottom: "1px solid var(--t85)", font: "400 12.5px Inter,sans-serif", color: "var(--t6)", flexWrap: "wrap" }}>
-                <span><b>{pt.name || "Parte"}</b> <span style={{ color: "var(--t53)" }}>· {prn ? prn.name : "sem impressora"}</span></span>
-                <span style={{ color: "var(--t243)" }}>{(pt.fils || []).map((x) => `${filMap[x.filamentId] ? filMap[x.filamentId].name : "—"} ${fmtN(x.grams, 1)}g`).join(" + ")} · <b style={{ color: "var(--t6)" }}>{fmtHM(pt.hours)}</b></span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
-        <div style={{ font: "600 11.5px Inter,sans-serif", color: "var(--t7)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 8 }}>Filamentos e materiais</div>
-        {fils.length === 0 ? (
-          <div style={{ font: "400 12.5px Inter,sans-serif", color: "var(--t86)" }}>⚠ Nenhum filamento vinculado — o estoque não será baixado ao produzir.</div>
-        ) : fils.map((x, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "3px 0", font: "400 13px Inter,sans-serif", color: "var(--t6)" }}>
-            <span style={{ width: 12, height: 12, borderRadius: "50%", background: x.fil.colorHex || "var(--t253)", border: "1px solid var(--t51)", flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{x.fil.name} <span style={{ color: "var(--t4)" }}>({x.fil.type}{x.fil.color ? `, ${x.fil.color}` : ""})</span></span>
-            <span style={{ fontFamily: "'JetBrains Mono',monospace", color: "var(--t243)" }}>{fmtN(x.grams)}g</span>
+          <div className="j2-tech">
+            <div><CubeIc size={22} /><div><b>{fmtN(gramsTotal)}g</b><span>Consumo total por peça</span></div></div>
+            <div><ClockIc size={22} /><div><b>{fmtHM(p.hours)}</b><span>{parts ? `de máquina · pronta em ${fmtHM(projWallHours(p))}` : "Tempo total por peça"}</span></div></div>
+            <div><CoinsIc size={22} /><div><b>{fmt(p.cost)}</b><span>Custo por peça</span></div></div>
           </div>
-        ))}
-        {(p.extras || []).length > 0 && (p.extras || []).map((ex, i) => {
-          const m = data.materials.find((mm) => mm.id === ex.materialId);
-          return <div key={"e" + i} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", font: "400 13px Inter,sans-serif", color: "var(--t6)" }}>
-            <span>{m ? m.name : "Material removido"}</span>
-            <span style={{ fontFamily: "'JetBrains Mono',monospace", color: "var(--t243)" }}>{fmtN(ex.qty)} {m ? m.unit : ""}</span>
-          </div>;
-        })}
-      </div>
 
-      {ch && (
-        <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
-          <div style={{ font: "600 11.5px Inter,sans-serif", color: "var(--t7)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 8 }}>Preços por canal</div>
-          {Object.entries(ch).map(([k, c]) => (
-            <div key={k} style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: 8, padding: "3px 0", font: "400 12.5px Inter,sans-serif", color: "var(--t243)" }}>
-              <span>{c.label}</span>
-              <span style={{ fontFamily: "'JetBrains Mono',monospace", textAlign: "right", color: "var(--t6)" }}>{fmt(c.price)}</span>
-              <span style={{ fontFamily: "'JetBrains Mono',monospace", textAlign: "right", color: c.profit >= 0 ? "var(--t7)" : "var(--t251)" }}>{fmt(c.profit)}</span>
+          <div className="j2-sec">
+            <h4>Etapas de impressão <small>({parts ? `${p.parts.length} partes` : "peça única"})</small></h4>
+            {steps.every((st) => st.fils.length === 0) && <div className="j2-warn">⚠ Nenhum filamento vinculado — o estoque não será baixado ao produzir.</div>}
+            <div className="j2-flow">
+              {steps.map((st, i) => (
+                <React.Fragment key={st.id || i}>
+                  {i > 0 && <span className="arr" aria-hidden="true">›</span>}
+                  <div className="j2-step" style={{ "--c": stepColor(st), "--cn": lightHex(stepColor(st)) ? "#10201F" : "#fff" }}>
+                    <span className="n">{i + 1}</span>
+                    <div className="pn" title={st.name || "Parte"}>{st.name || `Parte ${i + 1}`}</div>
+                    {st.fils.length === 0 ? <div className="fl">—</div> : st.fils.map((x, k) => {
+                      const f = filMap[x.filamentId];
+                      return (
+                        <div key={k} className="fl">
+                          {f && (k === 0 || !filMap[st.fils[k - 1].filamentId] || filMap[st.fils[k - 1].filamentId].type !== f.type) && <span className="ty">{f.type}</span>}
+                          <span className="x">{st.fils.length > 1 && <i style={{ background: (f && f.colorHex) || "#888" }} />}{filLabel(f)}</span>
+                          <div className="g">{fmtN(x.grams, 1)}g</div>
+                        </div>
+                      );
+                    })}
+                    <div className="tm"><ClockIc size={13} />{fmtHM(st.hours)}</div>
+                    {st.printer ? <div className="prn"><PrinterIc size={11} />{st.printer.name}</div> : parts ? <div className="prn">sem impressora</div> : null}
+                  </div>
+                </React.Fragment>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+            {totals.length > 0 && (
+              <details className="j2-sum">
+                <summary>Ver consumo somado por filamento</summary>
+                {totals.map(([fid, g]) => { const f = filMap[fid]; return <div key={fid} className="ln"><i style={{ background: (f && f.colorHex) || "#888" }} />{f ? f.name : "Filamento removido"}<b>{fmtN(g, 1)}g</b></div>; })}
+              </details>
+            )}
+          </div>
 
-      {p.catalogDesc && (
-        <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 14px", marginBottom: 14 }}>
-          <div style={{ font: "600 11.5px Inter,sans-serif", color: "var(--t7)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 6 }}>Descrição</div>
-          <div style={{ font: "400 13px Inter,sans-serif", color: "var(--t6)", whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{p.catalogDesc}</div>
-        </div>
-      )}
+          {extras.length > 0 && (
+            <div className="j2-sec">
+              <h4>Materiais adicionais</h4>
+              <div className="j2-extras">{extras.map(({ ex, m }, i) => <span key={i}>{m ? m.name : "Material removido"}<b>{fmtN(ex.qty)} {m ? m.unit || "" : ""}</b></span>)}</div>
+            </div>
+          )}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+          {ch && (
+            <div className="j2-sec">
+              <h4><TagIc size={14} />Preços por canal <small>preço sugerido · lucro por peça no canal</small></h4>
+              <div className="j2-ch">
+                {Object.entries(ch).map(([k, c]) => (
+                  <div key={k}>
+                    <div className="l" title={c.label}>{CH_SHORT[k] || c.label}</div>
+                    <div className="p">{fmt(c.price)}</div>
+                    <div className="lc" style={{ color: c.profit >= 0 ? "var(--t7)" : "var(--t251)" }} title="Lucro por peça neste canal (já descontada a taxa)">lucro {fmt(c.profit)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {p.catalogDesc && (
+            <div className="j2-sec">
+              <h4>Descrição</h4>
+              <div className="j2-desc">{p.catalogDesc}</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="j2-foot">
         <Btn kind="ghost" onClick={() => setModal(null)}>Fechar</Btn>
         <Btn onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} />Editar projeto</Btn>
       </div>
+      {zoom && photo && <div className="j2-zoom" onClick={() => setZoom(false)} title="Clique para fechar"><img src={photo} alt={p.name} /></div>}
     </Modal>
   );
 }

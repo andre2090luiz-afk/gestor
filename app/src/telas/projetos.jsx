@@ -106,7 +106,7 @@ export function Projects() {
       ) : (
         <div className="d3wrap"><div className="neo-pgrid d3grid">
           {shown.map((p, idx) => (
-            <ProjectCardD3 key={p.id} p={p} idx={idx} sold={soldMap[p.id] || 0} rank={rankIds.indexOf(p.id)} cols={colorsOf(p)} mg={marginOf(p)} menu={menu} setMenu={setMenu} />
+            <ProjectCardPick key={p.id} p={p} idx={idx} sold={soldMap[p.id] || 0} rank={rankIds.indexOf(p.id)} cols={colorsOf(p)} mg={marginOf(p)} menu={menu} setMenu={setMenu} />
           ))}
         </div></div>
       )}
@@ -123,78 +123,67 @@ export const CoinsIc = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4
 export const BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
 export const CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
 const D3_MAX_DOTS = 7;
-/* foto em pé (mais alta que larga) fica à direita com a altura toda; as outras cobrem o card */
-function D3Photo({ src, alt }) {
-  const [cls, setCls] = useState("");
-  const fit = (i) => { if (i && i.complete && i.naturalWidth) setCls(i.naturalWidth / i.naturalHeight < 0.85 ? "tall" : "wide"); };
-  return <img ref={fit} src={src} alt={alt} className={cls} onLoad={(e) => fit(e.currentTarget)} />;
+/* v5.18: card "Ficha lateral" (opção C escolhida pelo André): foto quadrada à esquerda, números à direita, sem a faixa Final/Shopee/ML */
+export function ProjectCardPick(props) { return <ProjectCardOpt {...props} v="c" />; }
+function CardActs({ p, menu, setMenu, compact }) {
+  const { delItem, logAs, saveItem, setModal } = useApp();
+  return (
+    <div className="neo-oacts left pc-acts">
+      <button className="neo-bp pj-order" title="Novo pedido com este projeto" onClick={() => setModal({ type: "order", projectId: p.id })}><Plus size={13} />Pedido</button>
+      <button className="neo-bg2 pj-quote" title="Novo orçamento com este projeto" onClick={() => setModal({ type: "quote", projectId: p.id })}><Plus size={13} />{compact ? "Orç." : "Orçamento"}</button>
+      <button className="neo-bg2 ic" title="Duplicar projeto" onClick={() => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true })}><CopyIc size={14} /></button>
+      <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} /></button>
+      <button className={"neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === p.id ? null : p.id)}>⋯</button>
+      {menu === p.id && (
+        <div className="neo-qmenu up">
+          <button className="pj-toggle" onClick={() => { setMenu(null); logAs(`${p.active === false ? "Ativou" : "Inativou"} o projeto ${p.name}`); saveItem("projects", { ...p, active: p.active === false }); }}>{p.active === false ? "▶ Ativar projeto" : "⏸ Inativar projeto"}</button>
+          <hr />
+          <button className="r pj-del" title="Excluir" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir o projeto "${p.name}"?`)) delItem("projects", p.id); }}><Trash2 size={13} />Excluir</button>
+        </div>
+      )}
+    </div>
+  );
 }
-
-export function ProjectCardD3({ p, idx, sold, rank, cols, mg, menu, setMenu }) {
-  const { data, delItem, isPartsProj, logAs, marginTone, prodQty, projFilaments, saveItem, setModal } = useApp();
+export function ProjectCardOpt({ p, idx, sold, rank, cols, mg, menu, setMenu, v }) {
+  const { isPartsProj, marginTone, prodQty, projFilaments, setModal } = useApp();
   const inStock = prodQty(p.id);
-  const ch = num(p.cost) > 0 ? calcChannelPrices(p.cost, data.settings) : null;
   const grams = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
   const noFil = projFilaments(p).length === 0;
   const extras = (p.extras || []).length;
   const price = num(p.salePrice);
   const open = () => setModal({ type: "projectView", item: p });
+  const niches = projNiches(p).slice(0, 2).map((n) => <span key={n} className="nch">{n}</span>);
+  const bdgs = <>
+    {rank >= 0 && <span className="bdg g">🏆 {rank + 1}º</span>}
+    {inStock > 0 && <span className="bdg o">{fmtN(inStock)} em estoque</span>}
+    {isPartsProj(p) && <span className="bdg pt">{p.parts.length} partes</span>}
+    {extras > 0 && <span className="bdg xt">+{extras} extra{extras > 1 ? "s" : ""}</span>}
+    {p.active === false && <span className="bdg off">Inativo</span>}
+  </>;
+  const dots = cols.length > 0 && <div className="dots">{cols.slice(0, 7).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cols.length > 7 && <em>+{cols.length - 7}</em>}</div>;
+  const photo = p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>;
+  const priceTxt = price > 0 ? fmt(price) : "sem preço";
+  const mgTxt = mg == null ? "—" : `${fmtN(mg, 0)}%`;
+  const specs = noFil ? <span className="warn"><AlertTriangle size={12} />sem filamento</span>
+    : <><span><CubeIc size={13} />{fmtN(grams)}g</span><span><ClockIc size={13} />{fmtN(p.hours, 1)}h</span></>;
+  const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "");
+  const style = menu === p.id ? { zIndex: 30 } : undefined;
+
+  /* C — Ficha lateral: foto quadrada à esquerda, números à direita (mais compacto, cabe mais por tela) */
   return (
-    <Reveal className={"neo-pcard d3" + (p.active === false ? " off" : "") + (p.image ? "" : " semfoto")} delay={Math.min(idx, 11) * 35} style={menu === p.id ? { zIndex: 30 } : undefined} title={p.name}>
-      <div className="d3-bg" aria-hidden="true">{p.image && <img className="blur" src={p.image} alt="" loading="lazy" />}</div>
-      <div className="d3-photo" onClick={open}>
-        {p.image ? <D3Photo src={p.image} alt={p.name} /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>}
-      </div>
-      <div className="d3-shade" aria-hidden="true" />
-      <div className="d3-top">
-        <div className="tl">{projNiches(p).slice(0, 2).map((n) => <span key={n} className="nch">{n}</span>)}</div>
-        <span className="d3-sold" title="Peças vendidas"><BagIc size={13} />Vendidos: <b>{fmtN(sold)}</b></span>
-      </div>
-      <div className="d3-mid" onClick={open}>
-        <div className="d3-stack">
-          <div className="d3-price">
-            <TagIc size={16} />
-            <div><em>Preço de venda</em><b className={price > 0 ? "" : "none"}>{price > 0 ? fmt(price) : "sem preço"}</b></div>
-          </div>
-          <div className={"d3-mg " + marginTone(mg)}>
-            <BarsIc size={16} />
-            <div><em>Margem</em><b>{mg == null ? "—" : `${fmtN(mg, 0)}%`}</b></div>
-          </div>
-          {noFil ? <div className="d3-row warn"><AlertTriangle size={13} />sem filamento</div>
-            : <div className="d3-row" title="Filamento por peça"><CubeIc size={13} />{fmtN(grams)}g<i>/pç</i></div>}
-          <div className="d3-row" title="Tempo de impressão por peça"><ClockIc size={13} />{fmtN(p.hours, 1)}h<i>/pç</i></div>
-          <div className="d3-row" title="Custo de produção por peça"><CoinsIc size={13} />Custo: {fmt(num(p.cost))}</div>
-        </div>
-        <div className="d3-id">
-          <b className="d3-name">{p.name}</b>
-          {cols.length > 0 && <div className="dots">{cols.slice(0, D3_MAX_DOTS).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cols.length > D3_MAX_DOTS && <em>+{cols.length - D3_MAX_DOTS}</em>}</div>}
-          <div className="d3-bdgs">
-            {rank >= 0 && <span className="bdg g">🏆 {rank + 1}º mais vendido</span>}
-            {inStock > 0 && <span className="bdg o">{fmtN(inStock)} em estoque</span>}
-            {isPartsProj(p) && <span className="bdg pt">{p.parts.length} partes</span>}
-            {extras > 0 && <span className="bdg xt" title="Materiais extras (argola, ímã, embalagem...)">+{extras} extra{extras > 1 ? "s" : ""}</span>}
-            {p.active === false && <span className="bdg off">Inativo</span>}
-          </div>
+    <Reveal className={cls} delay={Math.min(idx, 11) * 35} style={style} title={p.name}>
+      <div className="pc-main" onClick={open}>
+        <div className="pc-ph">{p.image && <img className="blur" src={p.image} alt="" aria-hidden="true" />}{photo}<div className="pc-bdgs">{bdgs}</div></div>
+        <div className="pc-info">
+          <div className="tl">{niches}</div>
+          <b className="pc-name">{p.name}</b>
+          {dots}
+          <strong className={"pc-price" + (price > 0 ? "" : " none")}>{priceTxt}</strong>
+          <span className={"pc-mg " + marginTone(mg)}><BarsIc size={12} />margem {mgTxt}</span>
         </div>
       </div>
-      <div className="d3-ch">
-        {ch ? <><span><em>Final</em>{fmt(ch.final.price)}</span><span><em>Shopee</em>{fmt(ch.shopee.price)}</span><span><em>ML</em>{fmt(ch.mlClassic.price)}</span></>
-          : <span className="none">Defina o custo para ver os preços por canal</span>}
-      </div>
-      <div className="neo-oacts left d3-acts">
-        <button className="neo-bp pj-order" title="Novo pedido com este projeto" onClick={() => setModal({ type: "order", projectId: p.id })}><Plus size={13} />Pedido</button>
-        <button className="neo-bg2 pj-quote" title="Novo orçamento com este projeto" onClick={() => setModal({ type: "quote", projectId: p.id })}><Plus size={13} />Orçamento</button>
-        <button className="neo-bg2 ic" title="Duplicar projeto" onClick={() => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true })}><CopyIc size={14} /></button>
-        <button className="neo-bg2 ic" title="Editar" onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} /></button>
-        <button className={"neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === p.id ? null : p.id)}>⋯</button>
-        {menu === p.id && (
-          <div className="neo-qmenu up">
-            <button className="pj-toggle" onClick={() => { setMenu(null); logAs(`${p.active === false ? "Ativou" : "Inativou"} o projeto ${p.name}`); saveItem("projects", { ...p, active: p.active === false }); }}>{p.active === false ? "▶ Ativar projeto" : "⏸ Inativar projeto"}</button>
-            <hr />
-            <button className="r pj-del" title="Excluir" onClick={async () => { setMenu(null); if (await askConfirm(`Excluir o projeto "${p.name}"?`)) delItem("projects", p.id); }}><Trash2 size={13} />Excluir</button>
-          </div>
-        )}
-      </div>
+      <div className="pc-specs">{specs}<span><CoinsIc size={13} />{fmt(num(p.cost))}</span><span><BagIc size={13} />{fmtN(sold)} vend.</span></div>
+      <CardActs p={p} menu={menu} setMenu={setMenu} />
     </Reveal>
   );
 }

@@ -1,19 +1,19 @@
   /* ===== v5.19 Estoque de produtos: cards EC4 "Floating Product" ===== */
   .ec4-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;}
   .ec4{position:relative;display:block;width:100%;aspect-ratio:4/5;min-height:150px;max-height:200px;padding:0;margin:0;overflow:hidden;cursor:pointer;text-align:center;color:#fff;
-    border-radius:13px;border:1.5px solid rgba(13,139,138,.55);
+    border-radius:13px;border:1.5px solid rgba(63,209,206,.85);
     background:radial-gradient(120% 55% at 50% 108%,rgba(63,209,206,.30),rgba(63,209,206,0) 62%),linear-gradient(180deg,#10201F 0%,#0A1617 100%);
-    box-shadow:0 8px 18px rgba(0,0,0,.30),inset 0 -12px 18px -10px rgba(63,209,206,.35);
+    box-shadow:0 8px 18px rgba(0,0,0,.30),0 0 10px rgba(63,209,206,.35),inset 0 0 8px rgba(63,209,206,.18),inset 0 -14px 20px -10px rgba(63,209,206,.45);
     transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;}
-  .ec4:hover{transform:translateY(-3px);border-color:rgba(63,209,206,.85);box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 14px rgba(63,209,206,.22),inset 0 -12px 18px -10px rgba(63,209,206,.45);}
+  .ec4:hover{transform:translateY(-3px);border-color:#6FEAE6;box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 16px rgba(63,209,206,.5),inset 0 0 10px rgba(63,209,206,.22),inset 0 -14px 20px -10px rgba(63,209,206,.55);}
   .ec4:focus-visible{outline:2px solid #3FD1CE;outline-offset:2px;}
-  .ec4.on{border-color:#5FE3DF;box-shadow:0 0 0 2px rgba(95,227,223,.30),0 0 22px rgba(63,209,206,.40),inset 0 -14px 20px -10px rgba(63,209,206,.55);}
+  .ec4.on{border-color:#8FF3F0;box-shadow:0 0 0 2px rgba(95,227,223,.35),0 0 24px rgba(63,209,206,.6),inset 0 0 12px rgba(63,209,206,.25),inset 0 -14px 20px -10px rgba(63,209,206,.6);}
   /* parado há +30 dias */
-  .ec4.park{border-color:rgba(244,122,32,.75);
+  .ec4.park{border-color:rgba(255,150,70,.95);
     background:radial-gradient(120% 55% at 50% 108%,rgba(244,122,32,.38),rgba(244,122,32,0) 62%),linear-gradient(180deg,#14191A 0%,#0D1213 100%);
-    box-shadow:0 8px 18px rgba(0,0,0,.30),inset 0 -12px 18px -10px rgba(244,122,32,.45);}
-  .ec4.park:hover{border-color:#FF9A4A;box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 14px rgba(244,122,32,.25),inset 0 -12px 18px -10px rgba(244,122,32,.55);}
-  .ec4.park.on{border-color:#FFB070;box-shadow:0 0 0 2px rgba(255,176,112,.30),0 0 22px rgba(244,122,32,.40),inset 0 -14px 20px -10px rgba(244,122,32,.6);}
+    box-shadow:0 8px 18px rgba(0,0,0,.30),0 0 10px rgba(244,122,32,.40),inset 0 0 8px rgba(244,122,32,.2),inset 0 -14px 20px -10px rgba(244,122,32,.55);}
+  .ec4.park:hover{border-color:#FFB070;box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 16px rgba(244,122,32,.5),inset 0 0 10px rgba(244,122,32,.24),inset 0 -14px 20px -10px rgba(244,122,32,.65);}
+  .ec4.park.on{border-color:#FFC796;box-shadow:0 0 0 2px rgba(255,176,112,.35),0 0 24px rgba(244,122,32,.6),inset 0 0 12px rgba(244,122,32,.26),inset 0 -14px 20px -10px rgba(244,122,32,.7);}
   /* foto integrada ao fundo: some em degradê na base do card */
   .ec4-ph{position:absolute;left:0;right:0;top:0;height:76%;display:grid;place-items:center;overflow:hidden;
     -webkit-mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 100%);}
@@ -37,15 +37,14 @@
 
   /* ===== v5.19 Janela EJ2.2 "Pop-up contextual" ===== */
   .ej2{position:fixed;z-index:70;width:470px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);overflow:visible;color:#EAF4F4;
-    background:linear-gradient(180deg,rgba(18,36,38,.97),rgba(10,22,24,.97));border:1.5px solid rgba(63,209,206,.6);border-radius:16px;padding:12px 14px 14px;
-    box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 26px rgba(63,209,206,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:linear-gradient(180deg,rgba(18,36,38,.97),rgba(10,22,24,.97));border:1.5px solid #3FD1CE;border-radius:16px;padding:12px 14px 14px;
+    box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 22px rgba(63,209,206,.45),inset 0 0 14px rgba(63,209,206,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     animation:ej2In .14s ease-out both;}
   .ej2.measuring{visibility:hidden;top:0;left:0;animation:none;}
-  .ej2.park{border-color:rgba(63,209,206,.6);}
-  .ej2.center{top:50%;left:50%;transform:translate(-50%,-50%);width:min(470px,calc(100vw - 20px));overflow-y:auto;animation:none;}
+    .ej2.center{top:50%;left:50%;transform:translate(-50%,-50%);width:min(470px,calc(100vw - 20px));overflow-y:auto;animation:none;}
   .ej2-dim{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35);}
   @keyframes ej2In{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-  .ej2-arrow{position:absolute;width:14px;height:14px;margin-left:-7px;background:#12262A;border:1.5px solid rgba(63,209,206,.6);transform:rotate(45deg);}
+  .ej2-arrow{position:absolute;width:14px;height:14px;margin-left:-7px;background:#12262A;border:1.5px solid #3FD1CE;transform:rotate(45deg);}
   .ej2.s-b .ej2-arrow{top:-8.5px;border-right:0;border-bottom:0;background:rgb(18,36,38);}
   .ej2.s-t .ej2-arrow{bottom:-8.5px;border-left:0;border-top:0;background:rgb(10,22,24);}
   .ej2-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
@@ -96,3 +95,17 @@
     .ej2-acts{grid-template-columns:1fr 1fr;}
     .ej2-b{height:38px;}
   }
+
+  /* ===== v5.19 Brilho que percorre a borda quando uma janela abre (todas as janelas) ===== */
+  @property --glow-ang{syntax:'<angle>';inherits:false;initial-value:0deg;}
+  .neo-dlg{position:relative;}
+  .glow-run{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;z-index:3;
+    filter:drop-shadow(0 0 5px rgba(95,227,223,1)) drop-shadow(0 0 14px rgba(63,209,206,.9));opacity:0;animation:glowFade 1.6s ease-out .05s 1 both;}
+  .glow-run:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3.5px;
+    background:conic-gradient(from var(--glow-ang),rgba(63,209,206,0) 0deg,rgba(63,209,206,0) 170deg,rgba(63,209,206,.7) 260deg,#8FF8F4 320deg,#FFFFFF 350deg,rgba(63,209,206,0) 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+    animation:glowSpin 1.6s cubic-bezier(.4,.1,.3,1) .05s 1 both;}
+  @keyframes glowSpin{from{--glow-ang:0deg}to{--glow-ang:420deg}}
+  @keyframes glowFade{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){ .glow-run{display:none;} }
+  .ej2 > .glow-run{inset:-3px;}

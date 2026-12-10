@@ -101,6 +101,7 @@ export function Products() {
       <>
       {pos && pos.mode === "center" && <div className="ej2-dim" onClick={() => setPop(null)} />}
       <div ref={popRef} className={cls} style={st} role="dialog" aria-label={"Detalhes de " + x.p.name}>
+        {pos && <i className="glow-run" aria-hidden="true" />}
         {pos && pos.mode === "ctx" && pos.arrow && <i className="ej2-arrow" style={{ left: pos.ax }} />}
         <div className="ej2-hd">
           <span className="ej2-tag">Pronta entrega</span>

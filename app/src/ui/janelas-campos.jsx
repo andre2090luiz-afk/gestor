@@ -37,6 +37,7 @@ export const AppDialog = ({ dlg, done }) => {
   return (
     <div className="neo-dlgov" onMouseDown={(e) => { if (e.target === e.currentTarget) cancel(); }}>
       <div className={"neo-dlg app-dlg" + (danger ? " danger" : "")} role="dialog" aria-modal="true">
+        <i className="glow-run" aria-hidden="true" />
         <div className="hd"><span className="ic">{danger ? "🗑" : dlg.kind === "alert" ? "!" : dlg.kind === "text" ? "✎" : "?"}</span><b>{title}</b></div>
         {body && body !== title && <div className="bd">{body}</div>}
         {dlg.kind === "text" && <input ref={inRef} className="dlg-input" value={val} onChange={(e) => setVal(e.target.value)} placeholder={dlg.placeholder || "Digite aqui…"} />}
@@ -67,6 +68,7 @@ export const Modal = ({ title, onClose, children, wide, code, cls }) => {
   return (
   <div className="neo-ov">
     <div data-modal className={"neo-modal" + (cls ? " " + cls : "")} onClick={(e) => e.stopPropagation()} style={{ maxWidth: wide ? 780 : 520 }}>
+      <i className="glow-run" aria-hidden="true" />
       <div className="neo-mhead">
         <span className="neo-code">{code || modalCode(title)}</span>
         <h3>{title}</h3>

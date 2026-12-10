@@ -44,6 +44,7 @@ man.short_name = "Gestor TESTE";
 fs.writeFileSync(path.join(out, "manifest.webmanifest"), JSON.stringify(man, null, 2) + "\n");
 
 fs.cpSync(path.join(root, "icons"), path.join(out, "icons"), { recursive: true });
+if (fs.existsSync(path.join(root, "ilustracoes"))) fs.cpSync(path.join(root, "ilustracoes"), path.join(out, "ilustracoes"), { recursive: true });
 fs.writeFileSync(path.join(out, "README.md"),
   "# Gestor PrintAR 3D · VERSÃO DE TESTE\n\nEsta é a cópia de teste do Gestor. Não use para o dia a dia.\n" +
   "Os dados daqui ficam separados do Gestor oficial (https://andre2090luiz-afk.github.io/gestor/).\n\n" +

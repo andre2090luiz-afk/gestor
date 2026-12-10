@@ -48,7 +48,7 @@ export const AppDialog = ({ dlg, done }) => {
     </div>
   );
 };
-export const Modal = ({ title, onClose, children, wide, code }) => {
+export const Modal = ({ title, onClose, children, wide, code, cls }) => {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") { e.preventDefault(); onClose && onClose(); return; }
@@ -66,7 +66,7 @@ export const Modal = ({ title, onClose, children, wide, code }) => {
   }, [onClose]);
   return (
   <div className="neo-ov">
-    <div data-modal className="neo-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: wide ? 780 : 520 }}>
+    <div data-modal className={"neo-modal" + (cls ? " " + cls : "")} onClick={(e) => e.stopPropagation()} style={{ maxWidth: wide ? 780 : 520 }}>
       <div className="neo-mhead">
         <span className="neo-code">{code || modalCode(title)}</span>
         <h3>{title}</h3>

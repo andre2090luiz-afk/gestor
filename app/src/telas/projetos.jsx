@@ -123,8 +123,8 @@ export const CoinsIc = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4
 export const BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
 export const CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
 const D3_MAX_DOTS = 7;
-/* v5.18: card "Vitrine" (opção A escolhida pelo André): foto em cima que se funde na ficha escura, sem a faixa Final/Shopee/ML */
-export function ProjectCardPick(props) { return <ProjectCardOpt {...props} v="a" />; }
+/* v5.18: card "Ficha lateral" (opção C escolhida pelo André): foto quadrada à esquerda, números à direita, sem a faixa Final/Shopee/ML */
+export function ProjectCardPick(props) { return <ProjectCardOpt {...props} v="c" />; }
 function CardActs({ p, menu, setMenu, compact }) {
   const { delItem, logAs, saveItem, setModal } = useApp();
   return (
@@ -169,26 +169,23 @@ export function ProjectCardOpt({ p, idx, sold, rank, cols, mg, menu, setMenu, v 
   const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "");
   const style = menu === p.id ? { zIndex: 30 } : undefined;
 
-  /* A — Vitrine: foto grande em cima que se funde na ficha escura embaixo */
+  /* C — Ficha lateral: foto quadrada à esquerda, números à direita (mais compacto, cabe mais por tela) */
   return (
-      <Reveal className={cls} delay={Math.min(idx, 11) * 35} style={style} title={p.name}>
-        <div className="pc-ph" onClick={open}>
-          {p.image && <img className="blur" src={p.image} alt="" aria-hidden="true" />}{photo}
-          <div className="pc-top"><div className="tl">{niches}</div><span className="pc-sold"><BagIc size={12} />{fmtN(sold)} vendidos</span></div>
-          <div className="pc-bdgs">{bdgs}</div>
-        </div>
-        <div className="pc-body">
-          <b className="pc-name" onClick={open}>{p.name}</b>
+    <Reveal className={cls} delay={Math.min(idx, 11) * 35} style={style} title={p.name}>
+      <div className="pc-main" onClick={open}>
+        <div className="pc-ph">{p.image && <img className="blur" src={p.image} alt="" aria-hidden="true" />}{photo}<div className="pc-bdgs">{bdgs}</div></div>
+        <div className="pc-info">
+          <div className="tl">{niches}</div>
+          <b className="pc-name">{p.name}</b>
           {dots}
-          <div className="pc-pr">
-            <div><em>Preço de venda</em><strong className={price > 0 ? "" : "none"}>{priceTxt}</strong></div>
-            <span className={"pc-mg " + marginTone(mg)}><BarsIc size={13} />{mgTxt}</span>
-          </div>
-          <div className="pc-specs">{specs}<span><CoinsIc size={13} />{fmt(num(p.cost))}</span></div>
-          <CardActs p={p} menu={menu} setMenu={setMenu} />
+          <strong className={"pc-price" + (price > 0 ? "" : " none")}>{priceTxt}</strong>
+          <span className={"pc-mg " + marginTone(mg)}><BarsIc size={12} />margem {mgTxt}</span>
         </div>
-      </Reveal>
-    );
+      </div>
+      <div className="pc-specs">{specs}<span><CoinsIc size={13} />{fmt(num(p.cost))}</span><span><BagIc size={13} />{fmtN(sold)} vend.</span></div>
+      <CardActs p={p} menu={menu} setMenu={setMenu} />
+    </Reveal>
+  );
 }
 
 /* =============================== KITS (v4.39) =============================== */

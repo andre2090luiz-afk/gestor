@@ -1306,90 +1306,6 @@
   @container (max-width: 759px){ .neo-pgrid.d3grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;} }
   @container (max-width: 499px){ .neo-pgrid.d3grid{grid-template-columns:minmax(0,1fr);} }
 
-  /* --- card --- (sempre escuro: fica por cima da foto, em qualquer tema) */
-  .neo-pcard.d3{container-type:inline-size;aspect-ratio:1/1.12;display:flex;flex-direction:column;gap:8px;padding:11px;
-    background:#0B1A1C;border:1.5px solid rgba(63,209,206,.85);border-radius:22px;backdrop-filter:none;color:#EAF4F4;
-    box-shadow:0 10px 28px rgba(0,0,0,.30),0 0 18px rgba(63,209,206,.30),inset 0 0 22px rgba(63,209,206,.18);}
-  .neo-pcard.d3.in:hover{border-color:rgba(63,209,206,.62);box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 22px rgba(13,139,138,.28);}
-  .neo-pcard.d3 > *{position:relative;z-index:2;}
-  .neo-pcard.d3 > .d3-bg,.neo-pcard.d3 > .d3-photo,.neo-pcard.d3 > .d3-shade{position:absolute;z-index:0;}
-  .neo-pcard.d3 .d3-bg{inset:0;border-radius:21px;overflow:hidden;background:radial-gradient(120% 90% at 80% 30%,#163a3b 0%,#0B1A1C 60%);}
-  .neo-pcard.d3 .d3-bg img.blur{width:100%;height:100%;object-fit:cover;filter:blur(26px) saturate(1.1) brightness(.5);transform:scale(1.3);}
-  /* foto inteira, sem cortar, ocupando o lado direito */
-  /* foto no fundo do card: foto em pé fica à direita com a altura toda; foto deitada/quadrada cobre o card.
-     As beiradas somem suavemente no fundo desfocado (como na referência). */
-  .neo-pcard.d3 .d3-photo{inset:0;z-index:1;cursor:zoom-in;overflow:hidden;border-radius:21px;display:flex;align-items:center;justify-content:center;
-    -webkit-mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%);}
-  .neo-pcard.d3 .d3-photo img{position:absolute;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1);}
-  .neo-pcard.d3 .d3-photo img.tall{right:0;top:0;height:100%;width:auto;max-width:none;
-    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 30%);}
-  .neo-pcard.d3 .d3-photo img.wide,.neo-pcard.d3 .d3-photo img:not(.tall){inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 55%;}
-  .neo-pcard.d3:hover .d3-photo img{transform:scale(1.04);}
-  .neo-pcard.d3 .d3-photo .noimg{align-self:center;display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(214,226,226,.38);font:500 11px Inter,sans-serif;}
-  .neo-pcard.d3 .d3-shade{inset:0;border-radius:21px;pointer-events:none;z-index:1;
-    background:linear-gradient(90deg,rgba(6,16,18,.35) 0%,rgba(6,16,18,.1) 40%,rgba(6,16,18,0) 60%),
-               linear-gradient(180deg,rgba(6,16,18,.30) 0%,rgba(6,16,18,0) 18%,rgba(6,16,18,0) 70%,rgba(6,16,18,.55) 100%);}
-  /* topo */
-  .neo-pcard.d3 .d3-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-height:22px;}
-  .neo-pcard.d3 .d3-top .tl{position:static;max-width:none;display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;min-width:0;}
-  .neo-pcard.d3 .d3-top .nch{white-space:nowrap;}
-  .neo-pcard.d3 .nch{background:linear-gradient(135deg,#3FD1CE,#1FA9A6);color:#05201F;font:700 10.5px Inter,sans-serif;padding:3px 10px;box-shadow:0 0 12px rgba(63,209,206,.25);}
-  .neo-pcard.d3 .d3-sold{display:inline-flex;align-items:center;gap:5px;font:600 11px Inter,sans-serif;color:#EAF4F4;white-space:nowrap;
-    background:rgba(8,22,24,.62);border:1px solid rgba(63,209,206,.32);border-radius:999px;padding:3px 10px;backdrop-filter:blur(8px);}
-  .neo-pcard.d3 .d3-sold b{color:#fff;}
-  /* meio: números à esquerda, nome à direita */
-  .neo-pcard.d3 .d3-mid{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:9px;cursor:zoom-in;}
-  .neo-pcard.d3 .d3-stack{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;align-self:start;
-    background:rgba(10,26,28,.55);border:1px solid rgba(63,209,206,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
-  .neo-pcard.d3 .d3-price,.neo-pcard.d3 .d3-mg{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;}
-  .neo-pcard.d3 .d3-price svg{color:#EAF4F4;opacity:.9;}
-  .neo-pcard.d3 .d3-price em,.neo-pcard.d3 .d3-mg em{display:block;white-space:nowrap;font:500 clamp(9.5px,3.6cqi,11.5px) Inter,sans-serif;font-style:normal;color:rgba(234,244,244,.78);}
-  .neo-pcard.d3 .d3-price b{display:block;font:700 clamp(15px,6.4cqi,22px)/1.1 'Space Grotesk',sans-serif;color:#3FD1CE;white-space:nowrap;text-shadow:0 0 14px rgba(63,209,206,.25);}
-  .neo-pcard.d3 .d3-price b.none{color:rgba(234,244,244,.55);font-size:14px;}
-  .neo-pcard.d3 .d3-mg{border:1px solid currentColor;background:rgba(0,0,0,.18);}
-  .neo-pcard.d3 .d3-mg b{display:block;font:700 clamp(15px,6cqi,21px)/1.1 'Space Grotesk',sans-serif;}
-  .neo-pcard.d3 .d3-mg.t{color:#3FD1CE;background:rgba(63,209,206,.10);}
-  .neo-pcard.d3 .d3-mg.o{color:#FFAA5C;background:rgba(244,122,32,.12);box-shadow:0 0 14px rgba(244,122,32,.14);}
-  .neo-pcard.d3 .d3-mg.r{color:#FF8A8A;background:rgba(255,90,90,.10);}
-  .neo-pcard.d3 .d3-mg em{color:inherit;opacity:.9;}
-  .neo-pcard.d3 .d3-row{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:9px;font:600 clamp(10px,4cqi,13px) Inter,sans-serif;color:#fff;
-    background:rgba(8,22,24,.35);border:1px solid rgba(63,209,206,.30);white-space:nowrap;overflow:hidden;}
-  .neo-pcard.d3 .d3-row svg{opacity:.85;}
-  .neo-pcard.d3 .d3-row i{font-style:normal;color:#fff;font-weight:600;margin-left:-7px;}
-  .neo-pcard.d3 .d3-row .xt{margin-left:auto;font:600 9.5px Inter,sans-serif;color:#FFC48C;}
-  .neo-pcard.d3 .d3-row.warn{color:#FFC48C;border-color:rgba(255,170,92,.35);}
-  .neo-pcard.d3 .d3-id{min-width:0;display:flex;flex-direction:column;gap:6px;}
-  .neo-pcard.d3 .d3-name{font:700 clamp(14px,6cqi,20px)/1.12 'Space Grotesk',sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.55);
-    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
-  .neo-pcard.d3 .dots{display:flex;gap:5px;margin:0;align-items:center;flex-wrap:wrap;}
-  .neo-pcard.d3 .dots i{width:clamp(12px,5.4cqi,18px);height:clamp(12px,5.4cqi,18px);border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.5);}
-  .neo-pcard.d3 .dots em{font:600 10px Inter,sans-serif;color:#EAF4F4;font-style:normal;}
-  .neo-pcard.d3 .d3-bdgs{display:flex;gap:4px;flex-wrap:wrap;}
-  .neo-pcard.d3 .d3-bdgs .bdg{font-size:9.5px;padding:2px 7px;}
-  .neo-pcard.d3 .bdg.pt{background:rgba(8,22,24,.7);color:#FFC48C;border:1px solid rgba(255,170,92,.45);}
-  .neo-pcard.d3 .bdg.xt{background:rgba(8,22,24,.7);color:#EAF4F4;border:1px solid rgba(63,209,206,.4);}
-  .neo-pcard.d3 .bdg.off{background:rgba(8,22,24,.7);color:#EAF4F4;border:1px solid rgba(255,255,255,.3);}
-  /* faixa de preços por canal */
-  .neo-pcard.d3 .d3-ch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:14px;padding:7px 0;
-    background:rgba(10,26,28,.55);border:1px solid rgba(63,209,206,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
-  .neo-pcard.d3 .d3-ch span{text-align:center;font:700 clamp(11.5px,5cqi,16px) 'Space Grotesk',sans-serif;color:#fff;white-space:nowrap;border-left:1px solid rgba(63,209,206,.22);}
-  .neo-pcard.d3 .d3-ch span:first-child{border-left:0;}
-  .neo-pcard.d3 .d3-ch em{display:block;font:500 clamp(10px,4cqi,12.5px) Inter,sans-serif;color:#EAF4F4;font-style:normal;margin-bottom:1px;}
-  .neo-pcard.d3 .d3-ch span.none{grid-column:1/-1;font:500 11px Inter,sans-serif;color:rgba(234,244,244,.6);border:0;}
-  /* botões */
-  .neo-pcard.d3 .d3-acts{margin-top:0;gap:6px;flex-wrap:nowrap;}
-  .neo-pcard.d3 .d3-acts .neo-bp{flex:1 1 auto;justify-content:center;height:34px;padding:0 6px;border-radius:11px;font:700 clamp(11.5px,4.4cqi,14.5px) Inter,sans-serif;color:#1a0d02;
-    background:linear-gradient(180deg,#FFA94D,#F47A20);box-shadow:0 6px 16px rgba(244,122,32,.35);}
-  .neo-pcard.d3 .d3-acts .neo-bg2{height:34px;border-radius:11px;background:rgba(8,22,24,.55);color:#3FD1CE;border:1.5px solid rgba(63,209,206,.7);backdrop-filter:blur(8px);box-shadow:0 0 10px rgba(63,209,206,.15);}
-  .neo-pcard.d3 .d3-acts .pj-quote{flex:1.3 1 auto;justify-content:center;padding:0 6px;font:700 clamp(11.5px,4.4cqi,14.5px) Inter,sans-serif;}
-  .neo-pcard.d3 .d3-acts .neo-bg2.ic{width:clamp(30px,11cqi,36px);padding:0;justify-content:center;flex:0 0 clamp(30px,11cqi,36px);}
-  .neo-pcard.d3 .d3-acts{gap:clamp(4px,1.6cqi,7px);}
-  .neo-pcard.d3.off{opacity:.62;}
-  @container (max-width: 265px){
-    .neo-pcard.d3 .d3-acts .pj-quote{font-size:0;gap:0;flex:0 0 auto;padding:7px 9px;}
-    .neo-pcard.d3 .d3-acts .pj-quote:after{content:"Orç.";font-size:11px;}
-  }
-
   /* --- janela J2.2 (Production Studio) --- */
   .neo-modal.j2{max-width:1180px !important;}
   .neo-modal.j2 .neo-mbody{padding-bottom:0;}
@@ -1531,7 +1447,58 @@
     .neo-modal.j2 .neo-mhead h3{font-size:17px;}
     .j2-tech > div{justify-content:flex-start;}
   }
-</style>
+  /* ===== v5.18 Projetos: card "Ficha lateral" (opção C) ===== */
+  .neo-pcard.pc{container-type:inline-size;display:flex;flex-direction:column;overflow:visible;color:#EAF4F4;
+    background:#0B1A1C;border:1.5px solid rgba(63,209,206,.55);border-radius:20px;backdrop-filter:none;
+    box-shadow:0 10px 26px rgba(0,0,0,.28),0 0 14px rgba(63,209,206,.16);}
+  .neo-pcard.pc.in:hover{border-color:rgba(63,209,206,.9);box-shadow:0 16px 36px rgba(0,0,0,.35),0 0 22px rgba(63,209,206,.28);}
+  .neo-pcard.pc.off{opacity:.62;}
+  .neo-pcard.pc .pc-ph{position:relative;overflow:hidden;cursor:zoom-in;background:#0B1A1C;}
+  .neo-pcard.pc .pc-ph img{position:relative;display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1);}
+  .neo-pcard.pc .pc-ph img.blur{position:absolute;inset:0;filter:blur(22px) brightness(.55);transform:scale(1.25);}
+  .neo-pcard.pc:hover .pc-ph img:not(.blur){transform:scale(1.04);}
+  .neo-pcard.pc .noimg{position:relative;height:100%;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;color:rgba(214,226,226,.38);font:500 11px Inter,sans-serif;}
+  .neo-pcard.pc .tl{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;min-width:0;}
+  .neo-pcard.pc .nch{background:linear-gradient(135deg,#3FD1CE,#1FA9A6);color:#05201F;font:700 10.5px Inter,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap;}
+  .neo-pcard.pc .pc-sold{display:inline-flex;align-items:center;gap:4px;font:600 11px Inter,sans-serif;color:#fff;white-space:nowrap;background:rgba(8,22,24,.62);border:1px solid rgba(63,209,206,.35);border-radius:999px;padding:3px 9px;backdrop-filter:blur(8px);}
+  .neo-pcard.pc .pc-top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;z-index:3;}
+  .neo-pcard.pc .pc-bdgs{display:flex;gap:4px;flex-wrap:wrap;}
+  .neo-pcard.pc .bdg{font:700 9.5px Inter,sans-serif;border-radius:999px;padding:2px 7px;white-space:nowrap;}
+  .neo-pcard.pc .bdg.pt,.neo-pcard.pc .bdg.xt,.neo-pcard.pc .bdg.off{background:rgba(8,22,24,.72);color:#EAF4F4;border:1px solid rgba(63,209,206,.4);}
+  .neo-pcard.pc .bdg.pt{color:#FFC48C;border-color:rgba(255,170,92,.5);}
+  .neo-pcard.pc .pc-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:700 clamp(14px,5.6cqi,18px)/1.18 'Space Grotesk',sans-serif;color:#fff;cursor:zoom-in;}
+  .neo-pcard.pc .dots{display:flex;gap:5px;align-items:center;flex-wrap:wrap;}
+  .neo-pcard.pc .dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 1px 4px rgba(0,0,0,.5);}
+  .neo-pcard.pc .dots em{font:600 10px Inter,sans-serif;color:#EAF4F4;font-style:normal;}
+  .neo-pcard.pc .pc-mg{display:inline-flex;align-items:center;gap:5px;font:700 12.5px Inter,sans-serif;border-radius:999px;padding:4px 10px;border:1.5px solid currentColor;white-space:nowrap;}
+  .neo-pcard.pc .pc-mg.t{color:#3FD1CE;background:rgba(63,209,206,.10);}
+  .neo-pcard.pc .pc-mg.o{color:#FFAA5C;background:rgba(244,122,32,.14);}
+  .neo-pcard.pc .pc-mg.r{color:#FF8A8A;background:rgba(255,90,90,.10);}
+  .neo-pcard.pc .pc-specs{display:flex;gap:6px;flex-wrap:nowrap;}
+  .neo-pcard.pc .pc-specs span{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;font:600 clamp(10.5px,4cqi,12.5px) Inter,sans-serif;color:#EAF4F4;
+    background:rgba(255,255,255,.04);border:1px solid rgba(63,209,206,.25);border-radius:9px;padding:5px 4px;white-space:nowrap;}
+  .neo-pcard.pc .pc-specs .warn{color:#FFC48C;border-color:rgba(255,170,92,.4);}
+  .neo-pcard.pc .none{color:rgba(234,244,244,.55) !important;font-size:15px !important;}
+  .neo-pcard.pc .pc-acts{margin-top:0;gap:5px;flex-wrap:nowrap;}
+  .neo-pcard.pc .pc-acts .neo-bp,.neo-pcard.pc .pc-acts .pj-quote{flex:1 1 auto;justify-content:center;height:34px;padding:0 6px;border-radius:10px;font:700 clamp(11.5px,4.3cqi,13.5px) Inter,sans-serif;}
+  .neo-pcard.pc .pc-acts .neo-bp{background:linear-gradient(180deg,#FFA94D,#F47A20);color:#1a0d02;}
+  .neo-pcard.pc .pc-acts .neo-bg2{height:34px;border-radius:10px;background:rgba(8,22,24,.55);color:#3FD1CE;border:1.5px solid rgba(63,209,206,.6);}
+  .neo-pcard.pc .pc-acts .neo-bg2.ic{width:clamp(30px,11cqi,34px);flex:0 0 clamp(30px,11cqi,34px);padding:0;justify-content:center;}
+
+  /* C — Ficha lateral */
+  .neo-pcard.pc-c{padding:10px;gap:9px;}
+  .neo-pcard.pc-c .pc-main{display:grid;grid-template-columns:46% 1fr;gap:10px;cursor:zoom-in;}
+  .neo-pcard.pc-c .pc-ph{aspect-ratio:1/1.15;border-radius:14px;border:1px solid rgba(63,209,206,.3);}
+  .neo-pcard.pc-c .pc-ph img:not(.blur){object-fit:cover;}
+  .neo-pcard.pc-c .pc-ph .pc-bdgs{position:absolute;left:6px;right:6px;bottom:6px;z-index:2;}
+  .neo-pcard.pc-c .pc-info{display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .neo-pcard.pc-c .pc-name{-webkit-line-clamp:3;}
+  .neo-pcard.pc-c .pc-price{margin-top:auto;font:700 clamp(18px,7.4cqi,24px)/1 'Space Grotesk',sans-serif;color:#3FD1CE;}
+  .neo-pcard.pc-c .pc-mg{align-self:flex-start;font-size:11.5px;padding:3px 9px;}
+  .neo-pcard.pc-c .pc-specs span{padding:5px 2px;}
+  .neo-pcard.pc .tl{position:static;max-width:none;}
+  .neo-pcard.pc .pc-acts > button{min-width:0;}
+  </style>
 </head>
 <body>
 <!-- v5.0: abertura do app (logo impressa camada por camada) -->
@@ -1747,7 +1714,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var APP_VERSION = "5.17";
+  var APP_VERSION = "5.18";
   var APP_UPDATED = "05/12/2026";
   var STORAGE_KEY = "gestor3d-data-v1";
   var BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -7508,37 +7475,44 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
       if (p.colorsOn !== false) (p.extraColors || []).forEach((c) => add(c.hex, c.name));
       return out;
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "neo-projects" }, tabsEl, helpEl, /* @__PURE__ */ React.createElement("div", { className: "neo-ckpis" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 0 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Projetos ativos"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: activeProjects.length })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, inactiveCount, " inativo", inactiveCount === 1 ? "" : "s", " · ", Object.keys(nicheCount).length, " nicho", Object.keys(nicheCount).length === 1 ? "" : "s")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 60 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Margem média"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: avgMargin == null ? void 0 : avgMargin >= 50 ? "#3FD1CE" : avgMargin >= 30 ? "#FFAA5C" : "#FF8A8A" } }, avgMargin == null ? "—" : /* @__PURE__ */ React.createElement(CountUp, { value: avgMargin, format: (v) => fmtN(v, 0) + "%" })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "preço de venda × custo")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 120 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Mais vendido"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { fontSize: 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, top ? `🏆 ${top.name}` : "—"), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, top ? `${fmtN(soldMap[top.id])} peças vendidas` : "sem vendas ainda")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k or", delay: 180, onClick: () => setTab("prod") }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Prontos em estoque"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: stockPieces, format: (v) => `${fmtN(Math.round(v))} peça${Math.round(v) === 1 ? "" : "s"}` })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, fmt(stockVal), " a preço de venda"))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar" }, /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (pNiche === "Todos" ? " on" : ""), "data-n": "Todos", onClick: () => setPNiche("Todos") }, "Todos ", activeProjects.length), (data.settings.niches || []).filter((n) => nicheCount[n]).map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "neo-fchip pj-niche" + (pNiche === n ? " on" : ""), "data-n": n, onClick: () => setPNiche(n) }, n, " ", nicheCount[n])), inactiveCount > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (isInactiveView ? " on" : ""), "data-n": "__inativos", onClick: () => setPNiche(isInactiveView ? "Todos" : "__inativos") }, "Inativos ", inactiveCount)), /* @__PURE__ */ React.createElement(Sel, { value: pSort, onChange: (e) => setPSort(e.target.value), style: { width: 210, marginLeft: "auto", height: 36, padding: "6px 10px" }, title: "Ordenar" }, /* @__PURE__ */ React.createElement("option", { value: "vendidos" }, "Ordenar: mais vendidos"), /* @__PURE__ */ React.createElement("option", { value: "recentes" }, "Ordenar: últimos adicionados"), /* @__PURE__ */ React.createElement("option", { value: "nome" }, "Ordenar: nome (A–Z)"), /* @__PURE__ */ React.createElement("option", { value: "margem" }, "Ordenar: maior margem")), /* @__PURE__ */ React.createElement("div", { className: "neo-search", style: { marginLeft: 0 } }, /* @__PURE__ */ React.createElement(SearchIc, { size: 14 }), /* @__PURE__ */ React.createElement("input", { value: pq, onChange: (e) => setPq(e.target.value), placeholder: "Nome ou descrição…" }), pq && /* @__PURE__ */ React.createElement("button", { onClick: () => setPq("") }, "×"))), shown.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: Boxes, action: data.projects.length ? null : "Cadastrar projeto", onAction: () => setModal({ type: "project" }), text: data.projects.length ? "Nenhum projeto neste filtro" : "Nenhum projeto cadastrado", hint: "Cadastre seu primeiro projeto para poder produzir e vender a partir dele." })) : /* @__PURE__ */ React.createElement("div", { className: "d3wrap" }, /* @__PURE__ */ React.createElement("div", { className: "neo-pgrid d3grid" }, shown.map((p, idx) => /* @__PURE__ */ React.createElement(ProjectCardD3, { key: p.id, p, idx, sold: soldMap[p.id] || 0, rank: rankIds.indexOf(p.id), cols: colorsOf(p), mg: marginOf(p), menu, setMenu })))));
+    return /* @__PURE__ */ React.createElement("div", { className: "neo-projects" }, tabsEl, helpEl, /* @__PURE__ */ React.createElement("div", { className: "neo-ckpis" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 0 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Projetos ativos"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: activeProjects.length })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, inactiveCount, " inativo", inactiveCount === 1 ? "" : "s", " · ", Object.keys(nicheCount).length, " nicho", Object.keys(nicheCount).length === 1 ? "" : "s")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 60 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Margem média"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: avgMargin == null ? void 0 : avgMargin >= 50 ? "#3FD1CE" : avgMargin >= 30 ? "#FFAA5C" : "#FF8A8A" } }, avgMargin == null ? "—" : /* @__PURE__ */ React.createElement(CountUp, { value: avgMargin, format: (v) => fmtN(v, 0) + "%" })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "preço de venda × custo")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 120 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Mais vendido"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { fontSize: 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, top ? `🏆 ${top.name}` : "—"), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, top ? `${fmtN(soldMap[top.id])} peças vendidas` : "sem vendas ainda")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k or", delay: 180, onClick: () => setTab("prod") }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Prontos em estoque"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: stockPieces, format: (v) => `${fmtN(Math.round(v))} peça${Math.round(v) === 1 ? "" : "s"}` })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, fmt(stockVal), " a preço de venda"))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar" }, /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (pNiche === "Todos" ? " on" : ""), "data-n": "Todos", onClick: () => setPNiche("Todos") }, "Todos ", activeProjects.length), (data.settings.niches || []).filter((n) => nicheCount[n]).map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "neo-fchip pj-niche" + (pNiche === n ? " on" : ""), "data-n": n, onClick: () => setPNiche(n) }, n, " ", nicheCount[n])), inactiveCount > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (isInactiveView ? " on" : ""), "data-n": "__inativos", onClick: () => setPNiche(isInactiveView ? "Todos" : "__inativos") }, "Inativos ", inactiveCount)), /* @__PURE__ */ React.createElement(Sel, { value: pSort, onChange: (e) => setPSort(e.target.value), style: { width: 210, marginLeft: "auto", height: 36, padding: "6px 10px" }, title: "Ordenar" }, /* @__PURE__ */ React.createElement("option", { value: "vendidos" }, "Ordenar: mais vendidos"), /* @__PURE__ */ React.createElement("option", { value: "recentes" }, "Ordenar: últimos adicionados"), /* @__PURE__ */ React.createElement("option", { value: "nome" }, "Ordenar: nome (A–Z)"), /* @__PURE__ */ React.createElement("option", { value: "margem" }, "Ordenar: maior margem")), /* @__PURE__ */ React.createElement("div", { className: "neo-search", style: { marginLeft: 0 } }, /* @__PURE__ */ React.createElement(SearchIc, { size: 14 }), /* @__PURE__ */ React.createElement("input", { value: pq, onChange: (e) => setPq(e.target.value), placeholder: "Nome ou descrição…" }), pq && /* @__PURE__ */ React.createElement("button", { onClick: () => setPq("") }, "×"))), shown.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: Boxes, action: data.projects.length ? null : "Cadastrar projeto", onAction: () => setModal({ type: "project" }), text: data.projects.length ? "Nenhum projeto neste filtro" : "Nenhum projeto cadastrado", hint: "Cadastre seu primeiro projeto para poder produzir e vender a partir dele." })) : /* @__PURE__ */ React.createElement("div", { className: "d3wrap" }, /* @__PURE__ */ React.createElement("div", { className: "neo-pgrid d3grid" }, shown.map((p, idx) => /* @__PURE__ */ React.createElement(ProjectCardPick, { key: p.id, p, idx, sold: soldMap[p.id] || 0, rank: rankIds.indexOf(p.id), cols: colorsOf(p), mg: marginOf(p), menu, setMenu })))));
   }
   var BarsIc = Ic('<path d="M4 20V14"/><path d="M9 20V10"/><path d="M14 20V6"/><path d="M19 20V3"/>');
   var CoinsIc2 = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.66 2.69 3 6 3s6-1.34 6-3V7"/><path d="M3 11v4c0 1.66 2.69 3 6 3 1.2 0 2.3-.17 3.2-.47"/><ellipse cx="16" cy="15" rx="5" ry="2.5"/><path d="M11 15v3.5c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5V15"/>');
   var BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
   var CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
-  var D3_MAX_DOTS = 7;
-  function D3Photo({ src, alt }) {
-    const [cls, setCls] = useState("");
-    const fit = (i) => {
-      if (i && i.complete && i.naturalWidth) setCls(i.naturalWidth / i.naturalHeight < 0.85 ? "tall" : "wide");
-    };
-    return /* @__PURE__ */ React.createElement("img", { ref: fit, src, alt, className: cls, onLoad: (e) => fit(e.currentTarget) });
+  function ProjectCardPick(props) {
+    return /* @__PURE__ */ React.createElement(ProjectCardOpt, { ...props, v: "c" });
   }
-  function ProjectCardD3({ p, idx, sold, rank, cols, mg, menu, setMenu }) {
-    const { data, delItem, isPartsProj, logAs, marginTone, prodQty, projFilaments, saveItem, setModal } = useApp();
-    const inStock = prodQty(p.id);
-    const ch = num(p.cost) > 0 ? calcChannelPrices(p.cost, data.settings) : null;
-    const grams = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
-    const noFil = projFilaments(p).length === 0;
-    const extras = (p.extras || []).length;
-    const price = num(p.salePrice);
-    const open2 = () => setModal({ type: "projectView", item: p });
-    return /* @__PURE__ */ React.createElement(Reveal, { className: "neo-pcard d3" + (p.active === false ? " off" : "") + (p.image ? "" : " semfoto"), delay: Math.min(idx, 11) * 35, style: menu === p.id ? { zIndex: 30 } : void 0, title: p.name }, /* @__PURE__ */ React.createElement("div", { className: "d3-bg", "aria-hidden": "true" }, p.image && /* @__PURE__ */ React.createElement("img", { className: "blur", src: p.image, alt: "", loading: "lazy" })), /* @__PURE__ */ React.createElement("div", { className: "d3-photo", onClick: open2 }, p.image ? /* @__PURE__ */ React.createElement(D3Photo, { src: p.image, alt: p.name }) : /* @__PURE__ */ React.createElement("div", { className: "noimg" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 34 }), /* @__PURE__ */ React.createElement("span", null, "sem foto"))), /* @__PURE__ */ React.createElement("div", { className: "d3-shade", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("div", { className: "d3-top" }, /* @__PURE__ */ React.createElement("div", { className: "tl" }, projNiches(p).slice(0, 2).map((n) => /* @__PURE__ */ React.createElement("span", { key: n, className: "nch" }, n))), /* @__PURE__ */ React.createElement("span", { className: "d3-sold", title: "Peças vendidas" }, /* @__PURE__ */ React.createElement(BagIc, { size: 13 }), "Vendidos: ", /* @__PURE__ */ React.createElement("b", null, fmtN(sold)))), /* @__PURE__ */ React.createElement("div", { className: "d3-mid", onClick: open2 }, /* @__PURE__ */ React.createElement("div", { className: "d3-stack" }, /* @__PURE__ */ React.createElement("div", { className: "d3-price" }, /* @__PURE__ */ React.createElement(TagIc, { size: 16 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("em", null, "Preço de venda"), /* @__PURE__ */ React.createElement("b", { className: price > 0 ? "" : "none" }, price > 0 ? fmt(price) : "sem preço"))), /* @__PURE__ */ React.createElement("div", { className: "d3-mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 16 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("em", null, "Margem"), /* @__PURE__ */ React.createElement("b", null, mg == null ? "—" : `${fmtN(mg, 0)}%`))), noFil ? /* @__PURE__ */ React.createElement("div", { className: "d3-row warn" }, /* @__PURE__ */ React.createElement(AlertTriangle, { size: 13 }), "sem filamento") : /* @__PURE__ */ React.createElement("div", { className: "d3-row", title: "Filamento por peça" }, /* @__PURE__ */ React.createElement(CubeIc, { size: 13 }), fmtN(grams), "g", /* @__PURE__ */ React.createElement("i", null, "/pç")), /* @__PURE__ */ React.createElement("div", { className: "d3-row", title: "Tempo de impressão por peça" }, /* @__PURE__ */ React.createElement(ClockIc, { size: 13 }), fmtN(p.hours, 1), "h", /* @__PURE__ */ React.createElement("i", null, "/pç")), /* @__PURE__ */ React.createElement("div", { className: "d3-row", title: "Custo de produção por peça" }, /* @__PURE__ */ React.createElement(CoinsIc2, { size: 13 }), "Custo: ", fmt(num(p.cost)))), /* @__PURE__ */ React.createElement("div", { className: "d3-id" }, /* @__PURE__ */ React.createElement("b", { className: "d3-name" }, p.name), cols.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "dots" }, cols.slice(0, D3_MAX_DOTS).map((c, i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { background: c.hex }, title: c.name })), cols.length > D3_MAX_DOTS && /* @__PURE__ */ React.createElement("em", null, "+", cols.length - D3_MAX_DOTS)), /* @__PURE__ */ React.createElement("div", { className: "d3-bdgs" }, rank >= 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg g" }, "🏆 ", rank + 1, "º mais vendido"), inStock > 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg o" }, fmtN(inStock), " em estoque"), isPartsProj(p) && /* @__PURE__ */ React.createElement("span", { className: "bdg pt" }, p.parts.length, " partes"), extras > 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg xt", title: "Materiais extras (argola, ímã, embalagem...)" }, "+", extras, " extra", extras > 1 ? "s" : ""), p.active === false && /* @__PURE__ */ React.createElement("span", { className: "bdg off" }, "Inativo")))), /* @__PURE__ */ React.createElement("div", { className: "d3-ch" }, ch ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("em", null, "Final"), fmt(ch.final.price)), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("em", null, "Shopee"), fmt(ch.shopee.price)), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("em", null, "ML"), fmt(ch.mlClassic.price))) : /* @__PURE__ */ React.createElement("span", { className: "none" }, "Defina o custo para ver os preços por canal")), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left d3-acts" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bp pj-order", title: "Novo pedido com este projeto", onClick: () => setModal({ type: "order", projectId: p.id }) }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), "Pedido"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 pj-quote", title: "Novo orçamento com este projeto", onClick: () => setModal({ type: "quote", projectId: p.id }) }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), "Orçamento"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Duplicar projeto", onClick: () => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true }) }, /* @__PURE__ */ React.createElement(CopyIc, { size: 14 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Editar", onClick: () => setModal({ type: "project", item: p }) }, /* @__PURE__ */ React.createElement(Pencil, { size: 14 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : ""), title: "Mais opções", onClick: () => setMenu(menu === p.id ? null : p.id) }, "⋯"), menu === p.id && /* @__PURE__ */ React.createElement("div", { className: "neo-qmenu up" }, /* @__PURE__ */ React.createElement("button", { className: "pj-toggle", onClick: () => {
+  function CardActs({ p, menu, setMenu, compact }) {
+    const { delItem, logAs, saveItem, setModal } = useApp();
+    return /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left pc-acts" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bp pj-order", title: "Novo pedido com este projeto", onClick: () => setModal({ type: "order", projectId: p.id }) }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), "Pedido"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 pj-quote", title: "Novo orçamento com este projeto", onClick: () => setModal({ type: "quote", projectId: p.id }) }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), compact ? "Orç." : "Orçamento"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Duplicar projeto", onClick: () => setModal({ type: "project", item: { ...p, id: uid(), name: `${p.name} (cópia)` }, isCopy: true }) }, /* @__PURE__ */ React.createElement(CopyIc, { size: 14 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Editar", onClick: () => setModal({ type: "project", item: p }) }, /* @__PURE__ */ React.createElement(Pencil, { size: 14 })), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic neo-qmore" + (menu === p.id ? " on" : ""), title: "Mais opções", onClick: () => setMenu(menu === p.id ? null : p.id) }, "⋯"), menu === p.id && /* @__PURE__ */ React.createElement("div", { className: "neo-qmenu up" }, /* @__PURE__ */ React.createElement("button", { className: "pj-toggle", onClick: () => {
       setMenu(null);
       logAs(`${p.active === false ? "Ativou" : "Inativou"} o projeto ${p.name}`);
       saveItem("projects", { ...p, active: p.active === false });
     } }, p.active === false ? "▶ Ativar projeto" : "⏸ Inativar projeto"), /* @__PURE__ */ React.createElement("hr", null), /* @__PURE__ */ React.createElement("button", { className: "r pj-del", title: "Excluir", onClick: async () => {
       setMenu(null);
       if (await askConfirm(`Excluir o projeto "${p.name}"?`)) delItem("projects", p.id);
-    } }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 }), "Excluir"))));
+    } }, /* @__PURE__ */ React.createElement(Trash2, { size: 13 }), "Excluir")));
+  }
+  function ProjectCardOpt({ p, idx, sold, rank, cols, mg, menu, setMenu, v }) {
+    const { isPartsProj, marginTone, prodQty, projFilaments, setModal } = useApp();
+    const inStock = prodQty(p.id);
+    const grams = projFilaments(p).reduce((s, x) => s + num(x.grams), 0);
+    const noFil = projFilaments(p).length === 0;
+    const extras = (p.extras || []).length;
+    const price = num(p.salePrice);
+    const open2 = () => setModal({ type: "projectView", item: p });
+    const niches = projNiches(p).slice(0, 2).map((n) => /* @__PURE__ */ React.createElement("span", { key: n, className: "nch" }, n));
+    const bdgs = /* @__PURE__ */ React.createElement(React.Fragment, null, rank >= 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg g" }, "🏆 ", rank + 1, "º"), inStock > 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg o" }, fmtN(inStock), " em estoque"), isPartsProj(p) && /* @__PURE__ */ React.createElement("span", { className: "bdg pt" }, p.parts.length, " partes"), extras > 0 && /* @__PURE__ */ React.createElement("span", { className: "bdg xt" }, "+", extras, " extra", extras > 1 ? "s" : ""), p.active === false && /* @__PURE__ */ React.createElement("span", { className: "bdg off" }, "Inativo"));
+    const dots = cols.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "dots" }, cols.slice(0, 7).map((c, i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { background: c.hex }, title: c.name })), cols.length > 7 && /* @__PURE__ */ React.createElement("em", null, "+", cols.length - 7));
+    const photo = p.image ? /* @__PURE__ */ React.createElement("img", { src: p.image, alt: p.name, loading: "lazy" }) : /* @__PURE__ */ React.createElement("div", { className: "noimg" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 34 }), /* @__PURE__ */ React.createElement("span", null, "sem foto"));
+    const priceTxt = price > 0 ? fmt(price) : "sem preço";
+    const mgTxt = mg == null ? "—" : `${fmtN(mg, 0)}%`;
+    const specs = noFil ? /* @__PURE__ */ React.createElement("span", { className: "warn" }, /* @__PURE__ */ React.createElement(AlertTriangle, { size: 12 }), "sem filamento") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(CubeIc, { size: 13 }), fmtN(grams), "g"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(ClockIc, { size: 13 }), fmtN(p.hours, 1), "h"));
+    const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "");
+    const style = menu === p.id ? { zIndex: 30 } : void 0;
+    return /* @__PURE__ */ React.createElement(Reveal, { className: cls, delay: Math.min(idx, 11) * 35, style, title: p.name }, /* @__PURE__ */ React.createElement("div", { className: "pc-main", onClick: open2 }, /* @__PURE__ */ React.createElement("div", { className: "pc-ph" }, p.image && /* @__PURE__ */ React.createElement("img", { className: "blur", src: p.image, alt: "", "aria-hidden": "true" }), photo, /* @__PURE__ */ React.createElement("div", { className: "pc-bdgs" }, bdgs)), /* @__PURE__ */ React.createElement("div", { className: "pc-info" }, /* @__PURE__ */ React.createElement("div", { className: "tl" }, niches), /* @__PURE__ */ React.createElement("b", { className: "pc-name" }, p.name), dots, /* @__PURE__ */ React.createElement("strong", { className: "pc-price" + (price > 0 ? "" : " none") }, priceTxt), /* @__PURE__ */ React.createElement("span", { className: "pc-mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 12 }), "margem ", mgTxt))), /* @__PURE__ */ React.createElement("div", { className: "pc-specs" }, specs, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(CoinsIc2, { size: 13 }), fmt(num(p.cost))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(BagIc, { size: 13 }), fmtN(sold), " vend.")), /* @__PURE__ */ React.createElement(CardActs, { p, menu, setMenu }));
   }
   function KitsTab({ tabs }) {
     const { data, delItem, kitCost, kitItemsText, kitReady, kitSum, marginTone, setModal } = useApp();

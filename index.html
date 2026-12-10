@@ -1498,7 +1498,118 @@
   .neo-pcard.pc-c .pc-specs span{padding:5px 2px;}
   .neo-pcard.pc .tl{position:static;max-width:none;}
   .neo-pcard.pc .pc-acts > button{min-width:0;}
-  </style>
+    /* ===== v5.19 Estoque de produtos: cards EC4 "Floating Product" ===== */
+  .ec4-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;}
+  .ec4{position:relative;display:block;width:100%;aspect-ratio:4/5;min-height:150px;max-height:200px;padding:0;margin:0;overflow:hidden;cursor:pointer;text-align:center;color:#fff;
+    border-radius:13px;border:1.5px solid rgba(63,209,206,.85);
+    background:radial-gradient(120% 55% at 50% 108%,rgba(63,209,206,.30),rgba(63,209,206,0) 62%),linear-gradient(180deg,#10201F 0%,#0A1617 100%);
+    box-shadow:0 8px 18px rgba(0,0,0,.30),0 0 10px rgba(63,209,206,.35),inset 0 0 8px rgba(63,209,206,.18),inset 0 -14px 20px -10px rgba(63,209,206,.45);
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;}
+  .ec4:hover{transform:translateY(-3px);border-color:#6FEAE6;box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 16px rgba(63,209,206,.5),inset 0 0 10px rgba(63,209,206,.22),inset 0 -14px 20px -10px rgba(63,209,206,.55);}
+  .ec4:focus-visible{outline:2px solid #3FD1CE;outline-offset:2px;}
+  .ec4.on{border-color:#8FF3F0;box-shadow:0 0 0 2px rgba(95,227,223,.35),0 0 24px rgba(63,209,206,.6),inset 0 0 12px rgba(63,209,206,.25),inset 0 -14px 20px -10px rgba(63,209,206,.6);}
+  /* parado há +30 dias */
+  .ec4.park{border-color:rgba(255,150,70,.95);
+    background:radial-gradient(120% 55% at 50% 108%,rgba(244,122,32,.38),rgba(244,122,32,0) 62%),linear-gradient(180deg,#14191A 0%,#0D1213 100%);
+    box-shadow:0 8px 18px rgba(0,0,0,.30),0 0 10px rgba(244,122,32,.40),inset 0 0 8px rgba(244,122,32,.2),inset 0 -14px 20px -10px rgba(244,122,32,.55);}
+  .ec4.park:hover{border-color:#FFB070;box-shadow:0 12px 24px rgba(0,0,0,.38),0 0 16px rgba(244,122,32,.5),inset 0 0 10px rgba(244,122,32,.24),inset 0 -14px 20px -10px rgba(244,122,32,.65);}
+  .ec4.park.on{border-color:#FFC796;box-shadow:0 0 0 2px rgba(255,176,112,.35),0 0 24px rgba(244,122,32,.6),inset 0 0 12px rgba(244,122,32,.26),inset 0 -14px 20px -10px rgba(244,122,32,.7);}
+  /* foto integrada ao fundo: some em degradê na base do card */
+  .ec4-ph{position:absolute;left:0;right:0;top:0;height:76%;display:grid;place-items:center;overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 58%,rgba(0,0,0,0) 100%);}
+  .ec4-ph img{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block;transition:transform .35s ease;}
+  .ec4:hover .ec4-ph img{transform:scale(1.04);}
+  .ec4-ph.none{color:rgba(160,205,204,.38);background:radial-gradient(60% 50% at 50% 50%,rgba(63,209,206,.07),transparent 70%);}
+  .ec4.park .ec4-ph.none{color:rgba(255,190,140,.35);}
+  .ec4-q{position:absolute;top:7px;right:7px;z-index:2;font:700 11.5px Inter,sans-serif;color:#5FE3DF;background:rgba(6,18,19,.72);border:1px solid rgba(63,209,206,.55);border-radius:999px;padding:2px 9px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);white-space:nowrap;}
+  .ec4.park .ec4-q{color:#FFC48C;border-color:rgba(244,122,32,.6);}
+  .ec4-park{position:absolute;left:8px;bottom:44px;z-index:2;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#FFAA5C;background:rgba(20,12,4,.72);border:1.5px solid #F47A20;box-shadow:0 0 8px rgba(244,122,32,.45);}
+  .ec4-rz{position:absolute;top:7px;left:7px;z-index:2;font-size:11px;background:rgba(6,18,19,.72);border-radius:999px;padding:2px 5px;}
+  .ec4-nm{position:absolute;left:6px;right:6px;bottom:8px;z-index:2;min-height:32px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    font:700 13px/1.2 'Space Grotesk',Inter,sans-serif;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.75);word-break:break-word;align-content:end;}
+  @media (max-width:640px){
+    .ec4-grid{grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:9px;}
+    .ec4{min-height:132px;}
+    .ec4-nm{font-size:12px;}
+    .ec4-park{bottom:40px;}
+  }
+  @media (prefers-reduced-motion:reduce){ .ec4,.ec4-ph img{transition:none;} .ec4:hover{transform:none;} }
+
+  /* ===== v5.19 Janela EJ2.2 "Pop-up contextual" ===== */
+  .ej2{position:fixed;z-index:70;width:470px;max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);overflow:visible;color:#EAF4F4;
+    background:linear-gradient(180deg,rgba(18,36,38,.97),rgba(10,22,24,.97));border:1.5px solid #3FD1CE;border-radius:16px;padding:12px 14px 14px;
+    box-shadow:0 22px 50px rgba(0,0,0,.55),0 0 22px rgba(63,209,206,.45),inset 0 0 14px rgba(63,209,206,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    animation:ej2In .14s ease-out both;}
+  .ej2.measuring{visibility:hidden;top:0;left:0;animation:none;}
+    .ej2.center{top:50%;left:50%;transform:translate(-50%,-50%);width:min(470px,calc(100vw - 20px));overflow-y:auto;animation:none;}
+  .ej2-dim{position:fixed;inset:0;z-index:69;background:rgba(0,0,0,.35);}
+  @keyframes ej2In{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .ej2-arrow{position:absolute;width:14px;height:14px;margin-left:-7px;background:#12262A;border:1.5px solid #3FD1CE;transform:rotate(45deg);}
+  .ej2.s-b .ej2-arrow{top:-8.5px;border-right:0;border-bottom:0;background:rgb(18,36,38);}
+  .ej2.s-t .ej2-arrow{bottom:-8.5px;border-left:0;border-top:0;background:rgb(10,22,24);}
+  .ej2-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  .ej2-tag{font:700 11.5px Inter,sans-serif;color:#05201F;background:linear-gradient(135deg,#3FD1CE,#1FA9A6);border-radius:999px;padding:4px 12px;}
+  .ej2-x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#EAF4F4;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);}
+  .ej2-x:hover{border-color:#3FD1CE;color:#3FD1CE;}
+  .ej2-bd{display:grid;grid-template-columns:40% minmax(0,1fr);gap:14px;align-items:start;}
+  .ej2-ph{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#0B1A1C;border:1px solid rgba(63,209,206,.22);display:grid;place-items:center;}
+  .ej2-ph img{position:relative;width:100%;height:100%;object-fit:contain;display:block;}
+  .ej2-ph img.bg{position:absolute;inset:0;object-fit:cover;filter:blur(18px) brightness(.55);transform:scale(1.2);}
+  .ej2-ph .noimg{display:flex;flex-direction:column;align-items:center;gap:6px;color:rgba(214,226,226,.38);font:500 11px Inter,sans-serif;}
+  .ej2-in{min-width:0;}
+  .ej2-in h3{margin:0;font:700 19px/1.15 'Space Grotesk',Inter,sans-serif;color:#fff;word-break:break-word;}
+  .ej2-qty{display:flex;align-items:center;gap:7px;margin-top:7px;font:500 12.5px Inter,sans-serif;color:#C9DADA;flex-wrap:wrap;}
+  .ej2-qty .dots{display:inline-flex;gap:4px;align-items:center;}
+  .ej2-qty .dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);}
+  .ej2-qty .dots em{font:600 10px Inter,sans-serif;font-style:normal;color:#EAF4F4;}
+  .ej2-cn{font:400 11px Inter,sans-serif;color:#8FA9A9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ej2-pr{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(63,209,206,.18);}
+  .ej2-pr .l{font:600 9.5px Inter,sans-serif;letter-spacing:.1em;color:#9DB4B4;}
+  .ej2-pr .v{font:700 22px 'Space Grotesk',Inter,sans-serif;color:#3FD1CE;line-height:1.15;}
+  .ej2-pr .mg{font:700 11px Inter,sans-serif;border-radius:999px;padding:3px 9px;border:1.5px solid currentColor;white-space:nowrap;margin-bottom:3px;}
+  .ej2-pr .mg.t{color:#3FD1CE;background:rgba(63,209,206,.08);} .ej2-pr .mg.o{color:#FFAA5C;background:rgba(244,122,32,.10);} .ej2-pr .mg.r{color:#FF8A8A;background:rgba(255,138,138,.08);}
+  .ej2-cs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid rgba(63,209,206,.18);}
+  .ej2-cs > div{display:flex;align-items:center;gap:7px;min-width:0;}
+  .ej2-cs > div svg{color:#9DB4B4;flex:none;}
+  .ej2-cs small{display:block;font:500 11px Inter,sans-serif;color:#9DB4B4;}
+  .ej2-cs b{display:block;font:700 14px Inter,sans-serif;color:#fff;white-space:nowrap;}
+  .ej2-ft{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
+  .ej2-ft:empty{display:none;}
+  .ej2-age{display:flex;align-items:center;gap:9px;font:500 13px Inter,sans-serif;color:#EAF4F4;padding:2px 4px;}
+  .ej2-age svg{color:#3FD1CE;}
+  .ej2-res{font:600 12px Inter,sans-serif;color:#FFAA5C;padding:0 4px;}
+  .ej2-park{display:flex;align-items:center;gap:9px;font:600 13px Inter,sans-serif;color:#FFAA5C;border:1.5px solid rgba(244,122,32,.75);background:rgba(244,122,32,.08);border-radius:10px;padding:8px 11px;}
+  .ej2-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px;}
+  .ej2-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 6px;border-radius:9px;cursor:pointer;white-space:nowrap;
+    font:600 12.5px Inter,sans-serif;color:#EAF4F4;background:rgba(10,24,26,.9);border:1.5px solid rgba(13,139,138,.85);transition:border-color .12s,background .12s;}
+  .ej2-b svg{color:#3FD1CE;}
+  .ej2-b:hover{border-color:#3FD1CE;background:rgba(63,209,206,.10);}
+  .ej2-b.sell{background:#F47A20;border-color:#F47A20;color:#1a0d02;font-weight:700;}
+  .ej2-b.sell svg{color:#1a0d02;}
+  .ej2-b.sell:hover{background:#FF8C36;border-color:#FF8C36;}
+  .ej2-b:focus-visible,.ej2-x:focus-visible{outline:2px solid #3FD1CE;outline-offset:2px;}
+  @media (max-width:640px){
+    .ej2{padding:12px;}
+    .ej2-in h3{font-size:17px;}
+    .ej2-pr .v{font-size:20px;}
+    .ej2-acts{grid-template-columns:1fr 1fr;}
+    .ej2-b{height:38px;}
+  }
+
+  /* ===== v5.19 Brilho que percorre a borda quando uma janela abre (todas as janelas) ===== */
+  @property --glow-ang{syntax:'<angle>';inherits:false;initial-value:0deg;}
+  .neo-dlg{position:relative;}
+  .glow-run{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;z-index:3;
+    filter:drop-shadow(0 0 5px rgba(95,227,223,1)) drop-shadow(0 0 14px rgba(63,209,206,.9));opacity:0;animation:glowFade 1.6s ease-out .05s 1 both;}
+  .glow-run:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:3.5px;
+    background:conic-gradient(from var(--glow-ang),rgba(63,209,206,0) 0deg,rgba(63,209,206,0) 170deg,rgba(63,209,206,.7) 260deg,#8FF8F4 320deg,#FFFFFF 350deg,rgba(63,209,206,0) 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+    animation:glowSpin 1.6s cubic-bezier(.4,.1,.3,1) .05s 1 both;}
+  @keyframes glowSpin{from{--glow-ang:0deg}to{--glow-ang:420deg}}
+  @keyframes glowFade{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){ .glow-run{display:none;} }
+  .ej2 > .glow-run{inset:-3px;}
+</style>
 </head>
 <body>
 <!-- v5.0: abertura do app (logo impressa camada por camada) -->
@@ -1714,7 +1825,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var APP_VERSION = "5.18";
+  var APP_VERSION = "5.19";
   var APP_UPDATED = "05/12/2026";
   var STORAGE_KEY = "gestor3d-data-v1";
   var BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -2405,7 +2516,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const okLabel = dlg.ok || (dlg.kind === "text" ? "Salvar" : dlg.kind === "alert" ? "Entendi" : verb || "Confirmar");
     return /* @__PURE__ */ React.createElement("div", { className: "neo-dlgov", onMouseDown: (e) => {
       if (e.target === e.currentTarget) cancel();
-    } }, /* @__PURE__ */ React.createElement("div", { className: "neo-dlg app-dlg" + (danger ? " danger" : ""), role: "dialog", "aria-modal": "true" }, /* @__PURE__ */ React.createElement("div", { className: "hd" }, /* @__PURE__ */ React.createElement("span", { className: "ic" }, danger ? "🗑" : dlg.kind === "alert" ? "!" : dlg.kind === "text" ? "✎" : "?"), /* @__PURE__ */ React.createElement("b", null, title)), body && body !== title && /* @__PURE__ */ React.createElement("div", { className: "bd" }, body), dlg.kind === "text" && /* @__PURE__ */ React.createElement("input", { ref: inRef, className: "dlg-input", value: val, onChange: (e) => setVal(e.target.value), placeholder: dlg.placeholder || "Digite aqui…" }), /* @__PURE__ */ React.createElement("div", { className: "ft" }, dlg.kind !== "alert" && /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 dlg-cancel", onClick: cancel }, dlg.cancel || "Cancelar"), /* @__PURE__ */ React.createElement("button", { className: "neo-bp dlg-ok" + (danger ? " red" : ""), onClick: ok }, okLabel))));
+    } }, /* @__PURE__ */ React.createElement("div", { className: "neo-dlg app-dlg" + (danger ? " danger" : ""), role: "dialog", "aria-modal": "true" }, /* @__PURE__ */ React.createElement("i", { className: "glow-run", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("div", { className: "hd" }, /* @__PURE__ */ React.createElement("span", { className: "ic" }, danger ? "🗑" : dlg.kind === "alert" ? "!" : dlg.kind === "text" ? "✎" : "?"), /* @__PURE__ */ React.createElement("b", null, title)), body && body !== title && /* @__PURE__ */ React.createElement("div", { className: "bd" }, body), dlg.kind === "text" && /* @__PURE__ */ React.createElement("input", { ref: inRef, className: "dlg-input", value: val, onChange: (e) => setVal(e.target.value), placeholder: dlg.placeholder || "Digite aqui…" }), /* @__PURE__ */ React.createElement("div", { className: "ft" }, dlg.kind !== "alert" && /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 dlg-cancel", onClick: cancel }, dlg.cancel || "Cancelar"), /* @__PURE__ */ React.createElement("button", { className: "neo-bp dlg-ok" + (danger ? " red" : ""), onClick: ok }, okLabel))));
   };
   var Modal = ({ title, onClose, children, wide, code, cls }) => {
     useEffect(() => {
@@ -2430,7 +2541,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       document.addEventListener("keydown", onKey);
       return () => document.removeEventListener("keydown", onKey);
     }, [onClose]);
-    return /* @__PURE__ */ React.createElement("div", { className: "neo-ov" }, /* @__PURE__ */ React.createElement("div", { "data-modal": true, className: "neo-modal" + (cls ? " " + cls : ""), onClick: (e) => e.stopPropagation(), style: { maxWidth: wide ? 780 : 520 } }, /* @__PURE__ */ React.createElement("div", { className: "neo-mhead" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, code || modalCode(title)), /* @__PURE__ */ React.createElement("h3", null, title), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "neo-mx", "aria-label": "Fechar", title: "Fechar (Esc)" }, /* @__PURE__ */ React.createElement(XIc, { size: 17 }))), /* @__PURE__ */ React.createElement("div", { className: "neo-mbody" }, children)));
+    return /* @__PURE__ */ React.createElement("div", { className: "neo-ov" }, /* @__PURE__ */ React.createElement("div", { "data-modal": true, className: "neo-modal" + (cls ? " " + cls : ""), onClick: (e) => e.stopPropagation(), style: { maxWidth: wide ? 780 : 520 } }, /* @__PURE__ */ React.createElement("i", { className: "glow-run", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("div", { className: "neo-mhead" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, code || modalCode(title)), /* @__PURE__ */ React.createElement("h3", null, title), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "neo-mx", "aria-label": "Fechar", title: "Fechar (Esc)" }, /* @__PURE__ */ React.createElement(XIc, { size: 17 }))), /* @__PURE__ */ React.createElement("div", { className: "neo-mbody" }, children)));
   };
   var L = ({ children }) => /* @__PURE__ */ React.createElement("label", { style: { display: "block", font: "600 11px Inter,sans-serif", color: "var(--t18)", marginBottom: 6, letterSpacing: ".08em", textTransform: "uppercase" } }, children);
   var inputStyle = { width: "100%", padding: "10px 12px", border: "1px solid var(--t215)", borderRadius: 10, font: "400 14px Inter,sans-serif", color: "var(--t30)", background: "var(--t140)", boxSizing: "border-box", outline: "none", transition: "border-color .15s, box-shadow .15s" };
@@ -5356,8 +5467,24 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
   }
 
   // src/telas/estoque-produtos.jsx
+  var HourglassIc = Ic('<path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2"/><path d="M7 22v-4a5 5 0 0 1 10 0v4"/>');
+  var CoinsIc2 = Ic('<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>');
+  function placeEj(anchor, w, h) {
+    const vw = window.innerWidth, vh = window.innerHeight, m = 10, gap = 12;
+    if (vw < 640 || !anchor) return { mode: "center" };
+    const r = anchor.getBoundingClientRect();
+    const below = vh - r.bottom - gap - m, above = r.top - gap - m;
+    let side = below >= h || below >= above ? "b" : "t";
+    let top = side === "b" ? r.bottom + gap : r.top - gap - h;
+    top = Math.max(m, Math.min(top, vh - h - m));
+    let left = r.left + r.width / 2 - w / 2;
+    left = Math.max(m, Math.min(left, vw - w - m));
+    const ax = Math.max(22, Math.min(w - 22, r.left + r.width / 2 - left));
+    const fits = side === "b" ? top >= r.bottom + gap - 1 : top + h <= r.top - gap + 1;
+    return { mode: "ctx", top, left, side, ax, arrow: fits };
+  }
   function Products() {
-    const { data, daysSince, filMap, marginTone, oldestStockDate, projFilaments, projMap, reservedQty, setModal } = useApp();
+    const { colorName, data, daysSince, filMap, marginTone, oldestStockDate, projFilaments, projMap, reservedQty, setModal } = useApp();
     const [f, setFS] = useState(PRD_UI.f);
     const setF = (v) => {
       PRD_UI.f = v;
@@ -5375,19 +5502,52 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     };
     const [help, setHelp] = useState(false);
     const [pop, setPop] = useState(null);
+    const [pos, setPos] = useState(null);
+    const popRef = useRef(null);
+    const place = () => {
+      if (!pop || !popRef.current) return;
+      const a = document.querySelector('.ec4[data-row="' + pop.id + '"]');
+      if (!a) {
+        setPop(null);
+        return;
+      }
+      const r = a.getBoundingClientRect();
+      if (window.innerWidth >= 640 && (r.bottom < 0 || r.top > window.innerHeight)) {
+        setPop(null);
+        return;
+      }
+      setPos(placeEj(a, popRef.current.offsetWidth, popRef.current.offsetHeight));
+    };
+    React.useLayoutEffect(() => {
+      setPos(null);
+    }, [pop && pop.id]);
+    React.useLayoutEffect(() => {
+      if (pop && !pos) place();
+    });
     useEffect(() => {
       if (!pop) return;
       const close = (e) => {
-        if (!(e.target.closest && e.target.closest(".neo-fpop, .neo-ptile"))) setPop(null);
+        if (!(e.target.closest && e.target.closest(".ej2, .ec4"))) setPop(null);
       };
       const esc = (e) => {
-        if (e.key === "Escape") setPop(null);
+        if (e.key === "Escape") {
+          setPop(null);
+          const a = document.querySelector('.ec4[data-row="' + pop.id + '"]');
+          if (a) a.focus();
+        }
       };
+      const re = () => place();
       document.addEventListener("mousedown", close);
+      document.addEventListener("touchstart", close, { passive: true });
       document.addEventListener("keydown", esc);
+      window.addEventListener("resize", re);
+      window.addEventListener("scroll", re, true);
       return () => {
         document.removeEventListener("mousedown", close);
+        document.removeEventListener("touchstart", close);
         document.removeEventListener("keydown", esc);
+        window.removeEventListener("resize", re);
+        window.removeEventListener("scroll", re, true);
       };
     }, [pop]);
     const all = data.products.filter((p) => num(p.qty) > 0 && projMap[p.projectId]).map((row) => {
@@ -5416,52 +5576,56 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     const costValue = all.reduce((s, x) => s + x.qty * x.cost, 0);
     const saleValue = all.reduce((s, x) => s + x.qty * x.price, 0);
     const parkedVal = parked.reduce((s, x) => s + x.qty * x.price, 0);
-    const big = (x) => {
-      const mg = x.price > 0 ? (x.price - x.cost) / x.price * 100 : null;
-      const cs = (() => {
-        const out = [];
-        const seen = /* @__PURE__ */ new Set();
-        projFilaments(x.p).forEach((y) => {
-          const fl = filMap[y.filamentId];
-          if (fl && !seen.has(fl.colorHex)) {
-            seen.add(fl.colorHex);
-            out.push(fl.colorHex);
-          }
-        });
-        return out;
-      })();
-      return /* @__PURE__ */ React.createElement("div", { className: "neo-pcard big" }, /* @__PURE__ */ React.createElement("button", { className: "neo-mx sm", title: "Fechar", onClick: () => setPop(null), style: { position: "absolute", top: 8, right: 8, zIndex: 5, width: 26, height: 26 } }, /* @__PURE__ */ React.createElement(XIc, { size: 14 })), /* @__PURE__ */ React.createElement("div", { className: "ph", onClick: () => setModal({ type: "projectView", item: x.p }) }, x.p.image ? /* @__PURE__ */ React.createElement("img", { src: x.p.image, alt: x.p.name }) : /* @__PURE__ */ React.createElement("div", { className: "noimg" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 30 })), /* @__PURE__ */ React.createElement("div", { className: "tl" }, /* @__PURE__ */ React.createElement("span", { className: "nch" }, "Pronta entrega")), /* @__PURE__ */ React.createElement("div", { className: "nm", style: { right: 90 } }, /* @__PURE__ */ React.createElement("b", null, x.p.name), cs.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "dots" }, cs.slice(0, 8).map((c, i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { background: c } })))), /* @__PURE__ */ React.createElement("div", { className: "neo-pqty" }, /* @__PURE__ */ React.createElement("b", null, fmtN(x.qty)), /* @__PURE__ */ React.createElement("small", null, "EM ESTOQUE"))), /* @__PURE__ */ React.createElement("div", { className: "bd" }, /* @__PURE__ */ React.createElement("div", { className: "pr" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "l" }, "PREÇO DE VENDA", x.fromMargin ? " (SUGERIDO)" : ""), /* @__PURE__ */ React.createElement("div", { className: "v" }, fmt(x.price))), mg != null && /* @__PURE__ */ React.createElement("span", { className: "mg " + marginTone(mg) }, "margem ", fmtN(mg, 0), "%")), /* @__PURE__ */ React.createElement("div", { className: "sold" }, /* @__PURE__ */ React.createElement("span", null, "custo ", fmt(x.cost), "/un · total ", /* @__PURE__ */ React.createElement("b", null, fmt(x.cost * x.qty))), /* @__PURE__ */ React.createElement("span", null, x.age != null ? x.age === 0 ? "entrou hoje" : `mais antiga há ${x.age} dia${x.age > 1 ? "s" : ""}` : "")), x.res > 0 && /* @__PURE__ */ React.createElement("div", { className: "neo-pres" }, "🔒 ", fmtN(x.res), " reservada", x.res > 1 ? "s" : "", " em orçamento", x.res > 1 ? "s" : "", " pendente", x.res > 1 ? "s" : ""), x.age != null && x.age > 30 && /* @__PURE__ */ React.createElement("div", { className: "neo-ppark" }, "⏳ parado há mais de 30 dias — vale divulgar"), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bp prd-sell", onClick: () => {
-        setPop(null);
-        setModal({ type: "sell", presetProjectId: x.row.projectId });
-      } }, /* @__PURE__ */ React.createElement(BoxSellIc, { size: 13 }), "Vender"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 prd-gift", title: "Dar como brinde — sai do estoque sem gerar receita", onClick: () => {
-        setPop(null);
-        setModal({ type: "sell", presetProjectId: x.row.projectId, presetMode: "brinde" });
-      } }, /* @__PURE__ */ React.createElement(GiftIc, { size: 13 }), "Brinde"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 prd-adj", title: "Ajuste manual deste produto", onClick: () => {
-        setPop(null);
-        setModal({ type: "prodAdjust", projectId: x.row.projectId });
-      } }, "± Ajustar"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 ic", title: "Movimentações deste produto", onClick: () => {
-        setPop(null);
-        setModal({ type: "prodHistory", projectId: x.row.projectId });
-      } }, /* @__PURE__ */ React.createElement(FileTextIc, { size: 13 })))));
+    const colorsOf = (p) => {
+      const out = [];
+      const seen = /* @__PURE__ */ new Set();
+      const add = (hex, name) => {
+        const k = String(hex || "").toLowerCase();
+        if (!hex || seen.has(k)) return;
+        seen.add(k);
+        out.push({ hex, name });
+      };
+      projFilaments(p).forEach((y) => {
+        const fl = filMap[y.filamentId];
+        if (fl) add(fl.colorHex, colorName(fl));
+      });
+      if (p.colorsOn !== false) (p.extraColors || []).forEach((c) => add(c.hex, c.name));
+      return out;
     };
-    return /* @__PURE__ */ React.createElement("div", { className: "neo-products" }, /* @__PURE__ */ React.createElement("div", { className: "neo-pagehead" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "PRONTA ENTREGA"), /* @__PURE__ */ React.createElement("h2", null, "Estoque de produtos"), /* @__PURE__ */ React.createElement("button", { className: "neo-help" + (help ? " on" : ""), onClick: () => setHelp(!help), title: "Como funciona" }, "?"), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts", style: { marginLeft: "auto" } }, /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "prodHistory" }), disabled: data.projects.length === 0 }, /* @__PURE__ */ React.createElement(FileTextIc, { size: 15 }), "Movimentações"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "prodAdjust" }), disabled: data.projects.length === 0 }, /* @__PURE__ */ React.createElement(UploadIc, { size: 15 }), "Ajuste manual"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "sell", presetMode: "brinde" }), disabled: all.length === 0 }, /* @__PURE__ */ React.createElement(GiftIc, { size: 15 }), "Dar brinde"), /* @__PURE__ */ React.createElement(Btn, { kind: "orange", onClick: () => setModal({ type: "sell" }), disabled: all.length === 0 }, /* @__PURE__ */ React.createElement(BoxSellIc, { size: 16 }), "Vender do estoque"))), help && /* @__PURE__ */ React.createElement("div", { className: "neo-hud neo-helpbox" }, '💡 Produtos prontos para venda. Eles entram aqui quando você conclui um pedido de "Produção para estoque" na aba Pedidos. Clique num produto para vender, dar de brinde ou ajustar — o produto sai do estoque e a receita entra no financeiro.'), /* @__PURE__ */ React.createElement("div", { className: "neo-ckpis" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k or", delay: 0 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Peças prontas"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: pieces, format: (v) => fmtN(Math.round(v)) + " un" })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, all.length, " produto", all.length === 1 ? "" : "s", resTotal ? ` · ${fmtN(resTotal)} reservada${resTotal > 1 ? "s" : ""}` : "")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 60 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Custo investido"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: costValue, format: fmt })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "soma do custo de produção")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 120 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Potencial de venda"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: "var(--t7)" } }, /* @__PURE__ */ React.createElement(CountUp, { value: saleValue, format: fmt })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "pelo preço de venda · lucro ", fmt(saleValue - costValue))), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 180, onClick: () => parked.length && setF("__park") }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Parado há +30 dias"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: parked.length ? "var(--t48)" : void 0 } }, parked.length ? `${parked.length} produto${parked.length > 1 ? "s" : ""}` : "nenhum"), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, parked.length ? `${fmt(parkedVal)} · vale divulgar` : "estoque girando bem ✓"))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar" }, /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip prd-f" + (f === "Todos" ? " on" : ""), "data-f": "Todos", onClick: () => setF("Todos") }, "Todos ", all.length), Object.keys(nicheCount).sort().map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "neo-fchip prd-f" + (f === n ? " on" : ""), "data-f": n, onClick: () => setF(n) }, n, " ", nicheCount[n])), resTotal > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip prd-f" + (f === "__res" ? " on" : ""), "data-f": "__res", onClick: () => setF(f === "__res" ? "Todos" : "__res") }, "🔒 Reservados ", all.filter((x) => x.res > 0).length), parked.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip o prd-f" + (f === "__park" ? " on" : ""), "data-f": "__park", onClick: () => setF(f === "__park" ? "Todos" : "__park") }, "⏳ Parados ", parked.length)), /* @__PURE__ */ React.createElement(Sel, { value: sortBy, onChange: (e) => setSortBy(e.target.value), style: { width: 200, marginLeft: "auto", height: 36, padding: "6px 10px" }, title: "Ordenar" }, /* @__PURE__ */ React.createElement("option", { value: "qtd" }, "Ordenar: mais peças"), /* @__PURE__ */ React.createElement("option", { value: "antigos" }, "Ordenar: mais antigos"), /* @__PURE__ */ React.createElement("option", { value: "valor" }, "Ordenar: maior valor"), /* @__PURE__ */ React.createElement("option", { value: "nome" }, "Ordenar: nome")), /* @__PURE__ */ React.createElement("div", { className: "neo-search", style: { marginLeft: 0 } }, /* @__PURE__ */ React.createElement(SearchIc, { size: 14 }), /* @__PURE__ */ React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Produto…" }), q && /* @__PURE__ */ React.createElement("button", { onClick: () => setQ("") }, "×"))), all.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: BoxSellIc, text: "Nenhum produto pronto em estoque", hint: 'Na aba Pedidos, crie um pedido com destino "Produção para estoque" e conclua — as peças aparecem aqui.' })) : /* @__PURE__ */ React.createElement("div", { className: "neo-ptgrid" }, list.map((x) => /* @__PURE__ */ React.createElement("div", { key: x.row.id, className: "neo-fcell" }, /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        className: "neo-ptile" + (pop && pop.id === x.row.id ? " on" : "") + (x.age != null && x.age > 30 ? " park" : ""),
-        "data-prod": x.row.projectId,
-        title: `${x.p.name} — clique para ver detalhes`,
-        onClick: (e) => {
-          if (pop && pop.id === x.row.id) {
-            setPop(null);
-            return;
-          }
-          const r = e.currentTarget.getBoundingClientRect();
-          setPop({ id: x.row.id, align: r.left + 300 > window.innerWidth ? "r" : r.left < 300 ? "l" : "c", up: r.top + 430 > window.innerHeight && r.top > 430 });
-        }
-      },
-      /* @__PURE__ */ React.createElement("div", { className: "pimg" }, x.p.image ? /* @__PURE__ */ React.createElement("img", { src: x.p.image, alt: "" }) : /* @__PURE__ */ React.createElement(ImageIcon, { size: 24 }), /* @__PURE__ */ React.createElement("span", { className: "q" }, fmtN(x.qty), " un"), x.res > 0 && /* @__PURE__ */ React.createElement("span", { className: "rz", title: "Tem peças reservadas" }, "🔒")),
-      /* @__PURE__ */ React.createElement("b", null, x.p.name)
-    ), pop && pop.id === x.row.id && /* @__PURE__ */ React.createElement("div", { className: "neo-fpop wide a-" + pop.align + (pop.up ? " up" : "") }, big(x)))), list.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Nenhum produto neste filtro.")));
+    const go = (m) => {
+      setPop(null);
+      setModal(m);
+    };
+    const ej2 = (x) => {
+      const mg = x.price > 0 ? (x.price - x.cost) / x.price * 100 : null;
+      const cs = colorsOf(x.p);
+      const park = x.age != null && x.age > 30;
+      const st = pos && pos.mode === "ctx" ? { top: pos.top, left: pos.left } : void 0;
+      const cls = "ej2" + (park ? " park" : "") + (!pos ? " measuring" : pos.mode === "center" ? " center" : " ctx s-" + pos.side + (pos.arrow ? "" : " noarrow"));
+      return /* @__PURE__ */ React.createElement(React.Fragment, null, pos && pos.mode === "center" && /* @__PURE__ */ React.createElement("div", { className: "ej2-dim", onClick: () => setPop(null) }), /* @__PURE__ */ React.createElement("div", { ref: popRef, className: cls, style: st, role: "dialog", "aria-label": "Detalhes de " + x.p.name }, pos && /* @__PURE__ */ React.createElement("i", { className: "glow-run", "aria-hidden": "true" }), pos && pos.mode === "ctx" && pos.arrow && /* @__PURE__ */ React.createElement("i", { className: "ej2-arrow", style: { left: pos.ax } }), /* @__PURE__ */ React.createElement("div", { className: "ej2-hd" }, /* @__PURE__ */ React.createElement("span", { className: "ej2-tag" }, "Pronta entrega"), /* @__PURE__ */ React.createElement("button", { className: "ej2-x", title: "Fechar (Esc)", "aria-label": "Fechar", onClick: () => setPop(null) }, /* @__PURE__ */ React.createElement(XIc, { size: 15 }))), /* @__PURE__ */ React.createElement("div", { className: "ej2-bd" }, /* @__PURE__ */ React.createElement("div", { className: "ej2-ph", title: "Abrir o projeto", onClick: () => go({ type: "projectView", item: x.p }) }, x.p.image ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("img", { className: "bg", src: x.p.image, alt: "", "aria-hidden": "true" }), /* @__PURE__ */ React.createElement("img", { src: x.p.image, alt: x.p.name })) : /* @__PURE__ */ React.createElement("div", { className: "noimg" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 30 }), /* @__PURE__ */ React.createElement("span", null, "sem foto"))), /* @__PURE__ */ React.createElement("div", { className: "ej2-in" }, /* @__PURE__ */ React.createElement("h3", null, x.p.name), /* @__PURE__ */ React.createElement("div", { className: "ej2-qty" }, cs.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "dots" }, cs.slice(0, 6).map((c, i) => /* @__PURE__ */ React.createElement("i", { key: i, style: { background: c.hex }, title: c.name })), cs.length > 6 && /* @__PURE__ */ React.createElement("em", null, "+", cs.length - 6)), /* @__PURE__ */ React.createElement("span", null, fmtN(x.qty), " un em estoque")), cs.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ej2-cn" }, cs.slice(0, 4).map((c) => c.name).filter(Boolean).join(" · "), cs.length > 4 ? " …" : ""), /* @__PURE__ */ React.createElement("div", { className: "ej2-pr" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "l" }, "PREÇO DE VENDA", x.fromMargin ? " (SUGERIDO)" : ""), /* @__PURE__ */ React.createElement("div", { className: "v" }, fmt(x.price))), mg != null && /* @__PURE__ */ React.createElement("span", { className: "mg " + marginTone(mg) }, "margem ", fmtN(mg, 0), "%")), /* @__PURE__ */ React.createElement("div", { className: "ej2-cs" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("small", null, "Custo unitário"), /* @__PURE__ */ React.createElement("b", null, fmt(x.cost)))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CoinsIc2, { size: 17 }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("small", null, "Custo total"), /* @__PURE__ */ React.createElement("b", null, fmt(x.cost * x.qty))))))), /* @__PURE__ */ React.createElement("div", { className: "ej2-ft" }, x.age != null && /* @__PURE__ */ React.createElement("div", { className: "ej2-age" }, /* @__PURE__ */ React.createElement(CalendarIc, { size: 16 }), x.age === 0 ? "Unidade mais antiga entrou hoje" : `Unidade mais antiga há ${x.age} dia${x.age > 1 ? "s" : ""}`), x.res > 0 && /* @__PURE__ */ React.createElement("div", { className: "ej2-res" }, "🔒 ", fmtN(x.res), " reservada", x.res > 1 ? "s" : "", " em orçamento", x.res > 1 ? "s" : "", " pendente", x.res > 1 ? "s" : ""), park && /* @__PURE__ */ React.createElement("div", { className: "ej2-park" }, /* @__PURE__ */ React.createElement(HourglassIc, { size: 15 }), "Parado há mais de 30 dias — vale divulgar")), /* @__PURE__ */ React.createElement("div", { className: "ej2-acts" }, /* @__PURE__ */ React.createElement("button", { className: "ej2-b sell prd-sell", onClick: () => go({ type: "sell", presetProjectId: x.row.projectId }) }, /* @__PURE__ */ React.createElement(BoxSellIc, { size: 14 }), "Vender"), /* @__PURE__ */ React.createElement("button", { className: "ej2-b prd-gift", title: "Dar como brinde — sai do estoque sem gerar receita", onClick: () => go({ type: "sell", presetProjectId: x.row.projectId, presetMode: "brinde" }) }, /* @__PURE__ */ React.createElement(GiftIc, { size: 14 }), "Brinde"), /* @__PURE__ */ React.createElement("button", { className: "ej2-b prd-adj", title: "Ajuste manual deste produto", onClick: () => go({ type: "prodAdjust", projectId: x.row.projectId }) }, /* @__PURE__ */ React.createElement(Plus, { size: 14 }), "Ajustar"), /* @__PURE__ */ React.createElement("button", { className: "ej2-b prd-hist", title: "Movimentações deste produto", onClick: () => go({ type: "prodHistory", projectId: x.row.projectId }) }, /* @__PURE__ */ React.createElement(FileTextIc, { size: 14 }), "Histórico"))));
+    };
+    const popItem = pop ? all.find((x) => x.row.id === pop.id) : null;
+    return /* @__PURE__ */ React.createElement("div", { className: "neo-products" }, /* @__PURE__ */ React.createElement("div", { className: "neo-pagehead" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "PRONTA ENTREGA"), /* @__PURE__ */ React.createElement("h2", null, "Estoque de produtos"), /* @__PURE__ */ React.createElement("button", { className: "neo-help" + (help ? " on" : ""), onClick: () => setHelp(!help), title: "Como funciona" }, "?"), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts", style: { marginLeft: "auto" } }, /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "prodHistory" }), disabled: data.projects.length === 0 }, /* @__PURE__ */ React.createElement(FileTextIc, { size: 15 }), "Movimentações"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "prodAdjust" }), disabled: data.projects.length === 0 }, /* @__PURE__ */ React.createElement(UploadIc, { size: 15 }), "Ajuste manual"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "sell", presetMode: "brinde" }), disabled: all.length === 0 }, /* @__PURE__ */ React.createElement(GiftIc, { size: 15 }), "Dar brinde"), /* @__PURE__ */ React.createElement(Btn, { kind: "orange", onClick: () => setModal({ type: "sell" }), disabled: all.length === 0 }, /* @__PURE__ */ React.createElement(BoxSellIc, { size: 16 }), "Vender do estoque"))), help && /* @__PURE__ */ React.createElement("div", { className: "neo-hud neo-helpbox" }, '💡 Produtos prontos para venda. Eles entram aqui quando você conclui um pedido de "Produção para estoque" na aba Pedidos. Clique num produto para vender, dar de brinde ou ajustar — o produto sai do estoque e a receita entra no financeiro.'), /* @__PURE__ */ React.createElement("div", { className: "neo-ckpis" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k or", delay: 0 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Peças prontas"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: pieces, format: (v) => fmtN(Math.round(v)) + " un" })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, all.length, " produto", all.length === 1 ? "" : "s", resTotal ? ` · ${fmtN(resTotal)} reservada${resTotal > 1 ? "s" : ""}` : "")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 60 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Custo investido"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: costValue, format: fmt })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "soma do custo de produção")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 120 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Potencial de venda"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: "var(--t7)" } }, /* @__PURE__ */ React.createElement(CountUp, { value: saleValue, format: fmt })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "pelo preço de venda · lucro ", fmt(saleValue - costValue))), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 180, onClick: () => parked.length && setF("__park") }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Parado há +30 dias"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: parked.length ? "var(--t48)" : void 0 } }, parked.length ? `${parked.length} produto${parked.length > 1 ? "s" : ""}` : "nenhum"), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, parked.length ? `${fmt(parkedVal)} · vale divulgar` : "estoque girando bem ✓"))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar" }, /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip prd-f" + (f === "Todos" ? " on" : ""), "data-f": "Todos", onClick: () => setF("Todos") }, "Todos ", all.length), Object.keys(nicheCount).sort().map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "neo-fchip prd-f" + (f === n ? " on" : ""), "data-f": n, onClick: () => setF(n) }, n, " ", nicheCount[n])), resTotal > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip prd-f" + (f === "__res" ? " on" : ""), "data-f": "__res", onClick: () => setF(f === "__res" ? "Todos" : "__res") }, "🔒 Reservados ", all.filter((x) => x.res > 0).length), parked.length > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip o prd-f" + (f === "__park" ? " on" : ""), "data-f": "__park", onClick: () => setF(f === "__park" ? "Todos" : "__park") }, "⏳ Parados ", parked.length)), /* @__PURE__ */ React.createElement(Sel, { value: sortBy, onChange: (e) => setSortBy(e.target.value), style: { width: 200, marginLeft: "auto", height: 36, padding: "6px 10px" }, title: "Ordenar" }, /* @__PURE__ */ React.createElement("option", { value: "qtd" }, "Ordenar: mais peças"), /* @__PURE__ */ React.createElement("option", { value: "antigos" }, "Ordenar: mais antigos"), /* @__PURE__ */ React.createElement("option", { value: "valor" }, "Ordenar: maior valor"), /* @__PURE__ */ React.createElement("option", { value: "nome" }, "Ordenar: nome")), /* @__PURE__ */ React.createElement("div", { className: "neo-search", style: { marginLeft: 0 } }, /* @__PURE__ */ React.createElement(SearchIc, { size: 14 }), /* @__PURE__ */ React.createElement("input", { value: q, onChange: (e) => setQ(e.target.value), placeholder: "Produto…" }), q && /* @__PURE__ */ React.createElement("button", { onClick: () => setQ("") }, "×"))), all.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: BoxSellIc, text: "Nenhum produto pronto em estoque", hint: 'Na aba Pedidos, crie um pedido com destino "Produção para estoque" e conclua — as peças aparecem aqui.' })) : /* @__PURE__ */ React.createElement("div", { className: "ec4-grid" }, list.map((x) => {
+      const park = x.age != null && x.age > 30;
+      const on = pop && pop.id === x.row.id;
+      return /* @__PURE__ */ React.createElement(
+        "button",
+        {
+          key: x.row.id,
+          className: "ec4" + (on ? " on" : "") + (park ? " park" : ""),
+          "data-row": x.row.id,
+          "data-prod": x.row.projectId,
+          "aria-expanded": !!on,
+          title: `${x.p.name} — ${fmtN(x.qty)} un${park ? ` · parado há ${x.age} dias` : ""}`,
+          onClick: () => setPop(on ? null : { id: x.row.id })
+        },
+        /* @__PURE__ */ React.createElement("span", { className: "ec4-ph" + (x.p.image ? "" : " none") }, x.p.image ? /* @__PURE__ */ React.createElement("img", { src: x.p.image, alt: "", loading: "lazy", decoding: "async" }) : /* @__PURE__ */ React.createElement(ImageIcon, { size: 26 })),
+        /* @__PURE__ */ React.createElement("span", { className: "ec4-q" }, fmtN(x.qty), " un"),
+        park && /* @__PURE__ */ React.createElement("span", { className: "ec4-park", title: `Parado há ${x.age} dias` }, /* @__PURE__ */ React.createElement(HourglassIc, { size: 13 })),
+        x.res > 0 && /* @__PURE__ */ React.createElement("span", { className: "ec4-rz", title: "Tem peças reservadas" }, "🔒"),
+        /* @__PURE__ */ React.createElement("span", { className: "ec4-nm" }, x.p.name)
+      );
+    }), list.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Nenhum produto neste filtro.")), popItem && ReactDOM.createPortal(ej2(popItem), document.body));
   }
   function SellModal({ presetProjectId, presetMode }) {
     const { availableQty, data, payBox, projMap, reservedQty, saveItem, sellFromStock, setModal } = useApp();
@@ -7478,7 +7642,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
     return /* @__PURE__ */ React.createElement("div", { className: "neo-projects" }, tabsEl, helpEl, /* @__PURE__ */ React.createElement("div", { className: "neo-ckpis" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 0 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Projetos ativos"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: activeProjects.length })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, inactiveCount, " inativo", inactiveCount === 1 ? "" : "s", " · ", Object.keys(nicheCount).length, " nicho", Object.keys(nicheCount).length === 1 ? "" : "s")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 60 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Margem média"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { color: avgMargin == null ? void 0 : avgMargin >= 50 ? "#3FD1CE" : avgMargin >= 30 ? "#FFAA5C" : "#FF8A8A" } }, avgMargin == null ? "—" : /* @__PURE__ */ React.createElement(CountUp, { value: avgMargin, format: (v) => fmtN(v, 0) + "%" })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, "preço de venda × custo")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k", delay: 120 }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Mais vendido"), /* @__PURE__ */ React.createElement("div", { className: "v", style: { fontSize: 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, top ? `🏆 ${top.name}` : "—"), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, top ? `${fmtN(soldMap[top.id])} peças vendidas` : "sem vendas ainda")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-k or", delay: 180, onClick: () => setTab("prod") }, /* @__PURE__ */ React.createElement("div", { className: "l" }, "Prontos em estoque"), /* @__PURE__ */ React.createElement("div", { className: "v" }, /* @__PURE__ */ React.createElement(CountUp, { value: stockPieces, format: (v) => `${fmtN(Math.round(v))} peça${Math.round(v) === 1 ? "" : "s"}` })), /* @__PURE__ */ React.createElement("span", { className: "neo-kd" }, fmt(stockVal), " a preço de venda"))), /* @__PURE__ */ React.createElement("div", { className: "neo-penbar" }, /* @__PURE__ */ React.createElement("div", { className: "neo-fchips" }, /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (pNiche === "Todos" ? " on" : ""), "data-n": "Todos", onClick: () => setPNiche("Todos") }, "Todos ", activeProjects.length), (data.settings.niches || []).filter((n) => nicheCount[n]).map((n) => /* @__PURE__ */ React.createElement("button", { key: n, className: "neo-fchip pj-niche" + (pNiche === n ? " on" : ""), "data-n": n, onClick: () => setPNiche(n) }, n, " ", nicheCount[n])), inactiveCount > 0 && /* @__PURE__ */ React.createElement("button", { className: "neo-fchip pj-niche" + (isInactiveView ? " on" : ""), "data-n": "__inativos", onClick: () => setPNiche(isInactiveView ? "Todos" : "__inativos") }, "Inativos ", inactiveCount)), /* @__PURE__ */ React.createElement(Sel, { value: pSort, onChange: (e) => setPSort(e.target.value), style: { width: 210, marginLeft: "auto", height: 36, padding: "6px 10px" }, title: "Ordenar" }, /* @__PURE__ */ React.createElement("option", { value: "vendidos" }, "Ordenar: mais vendidos"), /* @__PURE__ */ React.createElement("option", { value: "recentes" }, "Ordenar: últimos adicionados"), /* @__PURE__ */ React.createElement("option", { value: "nome" }, "Ordenar: nome (A–Z)"), /* @__PURE__ */ React.createElement("option", { value: "margem" }, "Ordenar: maior margem")), /* @__PURE__ */ React.createElement("div", { className: "neo-search", style: { marginLeft: 0 } }, /* @__PURE__ */ React.createElement(SearchIc, { size: 14 }), /* @__PURE__ */ React.createElement("input", { value: pq, onChange: (e) => setPq(e.target.value), placeholder: "Nome ou descrição…" }), pq && /* @__PURE__ */ React.createElement("button", { onClick: () => setPq("") }, "×"))), shown.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: Boxes, action: data.projects.length ? null : "Cadastrar projeto", onAction: () => setModal({ type: "project" }), text: data.projects.length ? "Nenhum projeto neste filtro" : "Nenhum projeto cadastrado", hint: "Cadastre seu primeiro projeto para poder produzir e vender a partir dele." })) : /* @__PURE__ */ React.createElement("div", { className: "d3wrap" }, /* @__PURE__ */ React.createElement("div", { className: "neo-pgrid d3grid" }, shown.map((p, idx) => /* @__PURE__ */ React.createElement(ProjectCardPick, { key: p.id, p, idx, sold: soldMap[p.id] || 0, rank: rankIds.indexOf(p.id), cols: colorsOf(p), mg: marginOf(p), menu, setMenu })))));
   }
   var BarsIc = Ic('<path d="M4 20V14"/><path d="M9 20V10"/><path d="M14 20V6"/><path d="M19 20V3"/>');
-  var CoinsIc2 = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.66 2.69 3 6 3s6-1.34 6-3V7"/><path d="M3 11v4c0 1.66 2.69 3 6 3 1.2 0 2.3-.17 3.2-.47"/><ellipse cx="16" cy="15" rx="5" ry="2.5"/><path d="M11 15v3.5c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5V15"/>');
+  var CoinsIc3 = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4c0 1.66 2.69 3 6 3s6-1.34 6-3V7"/><path d="M3 11v4c0 1.66 2.69 3 6 3 1.2 0 2.3-.17 3.2-.47"/><ellipse cx="16" cy="15" rx="5" ry="2.5"/><path d="M11 15v3.5c0 1.38 2.24 2.5 5 2.5s5-1.12 5-2.5V15"/>');
   var BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
   var CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
   function ProjectCardPick(props) {
@@ -7512,7 +7676,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
     const specs = noFil ? /* @__PURE__ */ React.createElement("span", { className: "warn" }, /* @__PURE__ */ React.createElement(AlertTriangle, { size: 12 }), "sem filamento") : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(CubeIc, { size: 13 }), fmtN(grams), "g"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(ClockIc, { size: 13 }), fmtN(p.hours, 1), "h"));
     const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "");
     const style = menu === p.id ? { zIndex: 30 } : void 0;
-    return /* @__PURE__ */ React.createElement(Reveal, { className: cls, delay: Math.min(idx, 11) * 35, style, title: p.name }, /* @__PURE__ */ React.createElement("div", { className: "pc-main", onClick: open2 }, /* @__PURE__ */ React.createElement("div", { className: "pc-ph" }, p.image && /* @__PURE__ */ React.createElement("img", { className: "blur", src: p.image, alt: "", "aria-hidden": "true" }), photo, /* @__PURE__ */ React.createElement("div", { className: "pc-bdgs" }, bdgs)), /* @__PURE__ */ React.createElement("div", { className: "pc-info" }, /* @__PURE__ */ React.createElement("div", { className: "tl" }, niches), /* @__PURE__ */ React.createElement("b", { className: "pc-name" }, p.name), dots, /* @__PURE__ */ React.createElement("strong", { className: "pc-price" + (price > 0 ? "" : " none") }, priceTxt), /* @__PURE__ */ React.createElement("span", { className: "pc-mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 12 }), "margem ", mgTxt))), /* @__PURE__ */ React.createElement("div", { className: "pc-specs" }, specs, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(CoinsIc2, { size: 13 }), fmt(num(p.cost))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(BagIc, { size: 13 }), fmtN(sold), " vend.")), /* @__PURE__ */ React.createElement(CardActs, { p, menu, setMenu }));
+    return /* @__PURE__ */ React.createElement(Reveal, { className: cls, delay: Math.min(idx, 11) * 35, style, title: p.name }, /* @__PURE__ */ React.createElement("div", { className: "pc-main", onClick: open2 }, /* @__PURE__ */ React.createElement("div", { className: "pc-ph" }, p.image && /* @__PURE__ */ React.createElement("img", { className: "blur", src: p.image, alt: "", "aria-hidden": "true" }), photo, /* @__PURE__ */ React.createElement("div", { className: "pc-bdgs" }, bdgs)), /* @__PURE__ */ React.createElement("div", { className: "pc-info" }, /* @__PURE__ */ React.createElement("div", { className: "tl" }, niches), /* @__PURE__ */ React.createElement("b", { className: "pc-name" }, p.name), dots, /* @__PURE__ */ React.createElement("strong", { className: "pc-price" + (price > 0 ? "" : " none") }, priceTxt), /* @__PURE__ */ React.createElement("span", { className: "pc-mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 12 }), "margem ", mgTxt))), /* @__PURE__ */ React.createElement("div", { className: "pc-specs" }, specs, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(CoinsIc3, { size: 13 }), fmt(num(p.cost))), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement(BagIc, { size: 13 }), fmtN(sold), " vend.")), /* @__PURE__ */ React.createElement(CardActs, { p, menu, setMenu }));
   }
   function KitsTab({ tabs }) {
     const { data, delItem, kitCost, kitItemsText, kitReady, kitSum, marginTone, setModal } = useApp();
@@ -7631,7 +7795,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
       const i = e.currentTarget;
       const t = i.naturalWidth / i.naturalHeight < 0.95;
       if (t !== tall) setTall(t);
-    } }), /* @__PURE__ */ React.createElement("span", { className: "zoom" }, /* @__PURE__ */ React.createElement(ZoomIc, { size: 15 }))) : /* @__PURE__ */ React.createElement("div", { className: "main none" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 30 }), "Sem fotos cadastradas"), photos.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "thumbs" }, photos.map((src, i) => /* @__PURE__ */ React.createElement("button", { key: i, className: i === big ? "on" : "", onClick: () => setBig(i), title: `Foto ${i + 1}` }, /* @__PURE__ */ React.createElement("img", { src, alt: "" }))))), /* @__PURE__ */ React.createElement("div", { className: "j2-right" }, (projNiches(p).length > 0 || p.active === false || inStock > 0 || cores.length > 0) && /* @__PURE__ */ React.createElement("div", { className: "j2-chips" }, projNiches(p).map((n, i) => /* @__PURE__ */ React.createElement(NicheChip, { key: n }, i === 0 && projNiches(p).length > 1 ? "★ " : "", n)), p.active === false && /* @__PURE__ */ React.createElement("span", { className: "tag off" }, "Inativo"), inStock > 0 && /* @__PURE__ */ React.createElement("span", { className: "tag stk" }, fmtN(inStock), " em estoque"), cores.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "view-colors", style: { display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginLeft: 6 } }, "Cores disponíveis:", cores.map((c) => /* @__PURE__ */ React.createElement("span", { key: c.name, className: "cor" }, /* @__PURE__ */ React.createElement(ColorDot, { hex: c.hex, size: 12 }), c.name)))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpis" }, /* @__PURE__ */ React.createElement("div", { className: "j2-kpi price" }, /* @__PURE__ */ React.createElement(TagIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, price > 0 ? fmt(price) : "sem preço"), /* @__PURE__ */ React.createElement("span", null, "Venda"))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, mg == null ? "—" : `${fmtN(mg, 0)}%`), /* @__PURE__ */ React.createElement("span", null, "Margem"))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi" }, /* @__PURE__ */ React.createElement(PrinterIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(printed), " un"), /* @__PURE__ */ React.createElement("span", { title: `${fmtN(ords.length)} pedido(s)` }, "Impressas · ", fmtN(ords.length), " ped."))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi" }, /* @__PURE__ */ React.createElement(BagIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(soldQty), " un"), /* @__PURE__ */ React.createElement("span", null, "Vendidas", brindeQ > 0 ? ` · ${fmtN(brindeQ)} brinde/teste` : "")))), /* @__PURE__ */ React.createElement("div", { className: "j2-tech" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CubeIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(gramsTotal), "g"), /* @__PURE__ */ React.createElement("span", null, "Consumo total por peça"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ClockIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtHM(p.hours)), /* @__PURE__ */ React.createElement("span", null, parts ? `de máquina · pronta em ${fmtHM(projWallHours(p))}` : "Tempo total por peça"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CoinsIc2, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmt(p.cost)), /* @__PURE__ */ React.createElement("span", null, "Custo por peça")))), /* @__PURE__ */ React.createElement("div", { className: "j2-sec" }, /* @__PURE__ */ React.createElement("h4", null, "Etapas de impressão ", /* @__PURE__ */ React.createElement("small", null, "(", parts ? `${p.parts.length} partes` : "peça única", ")")), steps.every((st) => st.fils.length === 0) && /* @__PURE__ */ React.createElement("div", { className: "j2-warn" }, "⚠ Nenhum filamento vinculado — o estoque não será baixado ao produzir."), /* @__PURE__ */ React.createElement("div", { className: "j2-flow" }, steps.map((st, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: st.id || i }, i > 0 && /* @__PURE__ */ React.createElement("span", { className: "arr", "aria-hidden": "true" }, "›"), /* @__PURE__ */ React.createElement("div", { className: "j2-step", style: { "--c": stepColor(st), "--cn": lightHex(stepColor(st)) ? "#10201F" : "#fff" } }, /* @__PURE__ */ React.createElement("span", { className: "n" }, i + 1), /* @__PURE__ */ React.createElement("div", { className: "pn", title: st.name || "Parte" }, st.name || `Parte ${i + 1}`), st.fils.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "fl" }, "—") : st.fils.map((x, k) => {
+    } }), /* @__PURE__ */ React.createElement("span", { className: "zoom" }, /* @__PURE__ */ React.createElement(ZoomIc, { size: 15 }))) : /* @__PURE__ */ React.createElement("div", { className: "main none" }, /* @__PURE__ */ React.createElement(ImageIcon, { size: 30 }), "Sem fotos cadastradas"), photos.length > 1 && /* @__PURE__ */ React.createElement("div", { className: "thumbs" }, photos.map((src, i) => /* @__PURE__ */ React.createElement("button", { key: i, className: i === big ? "on" : "", onClick: () => setBig(i), title: `Foto ${i + 1}` }, /* @__PURE__ */ React.createElement("img", { src, alt: "" }))))), /* @__PURE__ */ React.createElement("div", { className: "j2-right" }, (projNiches(p).length > 0 || p.active === false || inStock > 0 || cores.length > 0) && /* @__PURE__ */ React.createElement("div", { className: "j2-chips" }, projNiches(p).map((n, i) => /* @__PURE__ */ React.createElement(NicheChip, { key: n }, i === 0 && projNiches(p).length > 1 ? "★ " : "", n)), p.active === false && /* @__PURE__ */ React.createElement("span", { className: "tag off" }, "Inativo"), inStock > 0 && /* @__PURE__ */ React.createElement("span", { className: "tag stk" }, fmtN(inStock), " em estoque"), cores.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "view-colors", style: { display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginLeft: 6 } }, "Cores disponíveis:", cores.map((c) => /* @__PURE__ */ React.createElement("span", { key: c.name, className: "cor" }, /* @__PURE__ */ React.createElement(ColorDot, { hex: c.hex, size: 12 }), c.name)))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpis" }, /* @__PURE__ */ React.createElement("div", { className: "j2-kpi price" }, /* @__PURE__ */ React.createElement(TagIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, price > 0 ? fmt(price) : "sem preço"), /* @__PURE__ */ React.createElement("span", null, "Venda"))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi mg " + marginTone(mg) }, /* @__PURE__ */ React.createElement(BarsIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, mg == null ? "—" : `${fmtN(mg, 0)}%`), /* @__PURE__ */ React.createElement("span", null, "Margem"))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi" }, /* @__PURE__ */ React.createElement(PrinterIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(printed), " un"), /* @__PURE__ */ React.createElement("span", { title: `${fmtN(ords.length)} pedido(s)` }, "Impressas · ", fmtN(ords.length), " ped."))), /* @__PURE__ */ React.createElement("div", { className: "j2-kpi" }, /* @__PURE__ */ React.createElement(BagIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(soldQty), " un"), /* @__PURE__ */ React.createElement("span", null, "Vendidas", brindeQ > 0 ? ` · ${fmtN(brindeQ)} brinde/teste` : "")))), /* @__PURE__ */ React.createElement("div", { className: "j2-tech" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CubeIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtN(gramsTotal), "g"), /* @__PURE__ */ React.createElement("span", null, "Consumo total por peça"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(ClockIc, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmtHM(p.hours)), /* @__PURE__ */ React.createElement("span", null, parts ? `de máquina · pronta em ${fmtHM(projWallHours(p))}` : "Tempo total por peça"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(CoinsIc3, { size: 22 }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, fmt(p.cost)), /* @__PURE__ */ React.createElement("span", null, "Custo por peça")))), /* @__PURE__ */ React.createElement("div", { className: "j2-sec" }, /* @__PURE__ */ React.createElement("h4", null, "Etapas de impressão ", /* @__PURE__ */ React.createElement("small", null, "(", parts ? `${p.parts.length} partes` : "peça única", ")")), steps.every((st) => st.fils.length === 0) && /* @__PURE__ */ React.createElement("div", { className: "j2-warn" }, "⚠ Nenhum filamento vinculado — o estoque não será baixado ao produzir."), /* @__PURE__ */ React.createElement("div", { className: "j2-flow" }, steps.map((st, i) => /* @__PURE__ */ React.createElement(React.Fragment, { key: st.id || i }, i > 0 && /* @__PURE__ */ React.createElement("span", { className: "arr", "aria-hidden": "true" }, "›"), /* @__PURE__ */ React.createElement("div", { className: "j2-step", style: { "--c": stepColor(st), "--cn": lightHex(stepColor(st)) ? "#10201F" : "#fff" } }, /* @__PURE__ */ React.createElement("span", { className: "n" }, i + 1), /* @__PURE__ */ React.createElement("div", { className: "pn", title: st.name || "Parte" }, st.name || `Parte ${i + 1}`), st.fils.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "fl" }, "—") : st.fils.map((x, k) => {
       const f = filMap[x.filamentId];
       return /* @__PURE__ */ React.createElement("div", { key: k, className: "fl" }, f && (k === 0 || !filMap[st.fils[k - 1].filamentId] || filMap[st.fils[k - 1].filamentId].type !== f.type) && /* @__PURE__ */ React.createElement("span", { className: "ty" }, f.type), /* @__PURE__ */ React.createElement("span", { className: "x" }, st.fils.length > 1 && /* @__PURE__ */ React.createElement("i", { style: { background: f && f.colorHex || "#888" } }), filLabel(f)), /* @__PURE__ */ React.createElement("div", { className: "g" }, fmtN(x.grams, 1), "g"));
     }), /* @__PURE__ */ React.createElement("div", { className: "tm" }, /* @__PURE__ */ React.createElement(ClockIc, { size: 13 }), fmtHM(st.hours)), st.printer ? /* @__PURE__ */ React.createElement("div", { className: "prn" }, /* @__PURE__ */ React.createElement(PrinterIc, { size: 11 }), st.printer.name) : parts ? /* @__PURE__ */ React.createElement("div", { className: "prn" }, "sem impressora") : null)))), totals.length > 0 && /* @__PURE__ */ React.createElement("details", { className: "j2-sum" }, /* @__PURE__ */ React.createElement("summary", null, "Ver consumo somado por filamento"), totals.map(([fid, g]) => {

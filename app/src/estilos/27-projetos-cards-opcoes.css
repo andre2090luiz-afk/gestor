@@ -1,4 +1,4 @@
-  /* ===== v5.18 (prévia) Projetos: 3 opções de card (A vitrine, B pôster, C ficha lateral) ===== */
+  /* ===== v5.18 Projetos: card "Vitrine" (opção A) ===== */
   .neo-pcard.pc{container-type:inline-size;display:flex;flex-direction:column;overflow:visible;color:#EAF4F4;
     background:#0B1A1C;border:1.5px solid rgba(63,209,206,.55);border-radius:20px;backdrop-filter:none;
     box-shadow:0 10px 26px rgba(0,0,0,.28),0 0 14px rgba(63,209,206,.16);}
@@ -46,30 +46,6 @@
   .neo-pcard.pc-a .pc-pr em{display:block;font:500 11px Inter,sans-serif;font-style:normal;color:rgba(234,244,244,.7);}
   .neo-pcard.pc-a .pc-pr strong{display:block;font:700 clamp(19px,8cqi,26px)/1.05 'Space Grotesk',sans-serif;color:#3FD1CE;}
 
-  /* B — Pôster */
-  .neo-pcard.pc-b{position:relative;aspect-ratio:3/4;padding:10px;justify-content:flex-end;gap:8px;}
-  .neo-pcard.pc-b > .pc-ph{position:absolute;inset:0;border-radius:18px;z-index:0;}
-  .neo-pcard.pc-b > .pc-ph img:not(.blur){object-fit:cover;}
-  .neo-pcard.pc-b > .pc-ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,16,18,.35) 0%,transparent 22%,transparent 45%,rgba(6,16,18,.85) 100%);pointer-events:none;}
-  .neo-pcard.pc-b .pc-bdgs{position:absolute;top:40px;left:10px;right:10px;z-index:3;}
-  .neo-pcard.pc-b .pc-glass{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:15px;cursor:zoom-in;
-    background:rgba(10,26,28,.55);border:1px solid rgba(63,209,206,.4);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
-  .neo-pcard.pc-b .pc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-  .neo-pcard.pc-b .pc-row strong{font:700 clamp(19px,8cqi,26px)/1 'Space Grotesk',sans-serif;color:#3FD1CE;}
-  .neo-pcard.pc-b .pc-specs span{background:rgba(8,22,24,.35);}
-  .neo-pcard.pc-b .pc-acts{position:relative;z-index:2;}
-
-  /* C — Ficha lateral */
-  .neo-pcard.pc-c{padding:10px;gap:9px;}
-  .neo-pcard.pc-c .pc-main{display:grid;grid-template-columns:46% 1fr;gap:10px;cursor:zoom-in;}
-  .neo-pcard.pc-c .pc-ph{aspect-ratio:1/1.15;border-radius:14px;border:1px solid rgba(63,209,206,.3);}
-  .neo-pcard.pc-c .pc-ph img:not(.blur){object-fit:cover;}
-  .neo-pcard.pc-c .pc-ph .pc-bdgs{position:absolute;left:6px;right:6px;bottom:6px;z-index:2;}
-  .neo-pcard.pc-c .pc-info{display:flex;flex-direction:column;gap:6px;min-width:0;}
-  .neo-pcard.pc-c .pc-name{-webkit-line-clamp:3;}
-  .neo-pcard.pc-c .pc-price{margin-top:auto;font:700 clamp(18px,7.4cqi,24px)/1 'Space Grotesk',sans-serif;color:#3FD1CE;}
-  .neo-pcard.pc-c .pc-mg{align-self:flex-start;font-size:11.5px;padding:3px 9px;}
-  .neo-pcard.pc-c .pc-specs span{padding:5px 2px;}
   .neo-pcard.pc .tl{position:static;max-width:none;}
   .neo-pcard.pc .pc-acts > button{min-width:0;}
   .neo-pcard.pc-a .pc-body{padding:6px 10px 10px;}

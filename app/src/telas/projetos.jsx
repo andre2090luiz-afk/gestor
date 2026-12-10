@@ -123,6 +123,12 @@ export const CoinsIc = Ic('<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v4
 export const BagIc = Ic('<path d="M6 7h12l1.2 13H4.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>');
 export const CubeIc = Ic('<path d="M21 16V8l-9-5-9 5v8l9 5z"/><path d="m3.3 7.5 8.7 5 8.7-5"/><path d="M12 22.5v-10"/>');
 const D3_MAX_DOTS = 7;
+/* foto em pé (mais alta que larga) fica à direita com a altura toda; as outras cobrem o card */
+function D3Photo({ src, alt }) {
+  const [cls, setCls] = useState("");
+  const fit = (i) => { if (i && i.complete && i.naturalWidth) setCls(i.naturalWidth / i.naturalHeight < 0.85 ? "tall" : "wide"); };
+  return <img ref={fit} src={src} alt={alt} className={cls} onLoad={(e) => fit(e.currentTarget)} />;
+}
 
 export function ProjectCardD3({ p, idx, sold, rank, cols, mg, menu, setMenu }) {
   const { data, delItem, isPartsProj, logAs, marginTone, prodQty, projFilaments, saveItem, setModal } = useApp();
@@ -137,7 +143,7 @@ export function ProjectCardD3({ p, idx, sold, rank, cols, mg, menu, setMenu }) {
     <Reveal className={"neo-pcard d3" + (p.active === false ? " off" : "") + (p.image ? "" : " semfoto")} delay={Math.min(idx, 11) * 35} style={menu === p.id ? { zIndex: 30 } : undefined} title={p.name}>
       <div className="d3-bg" aria-hidden="true">{p.image && <img className="blur" src={p.image} alt="" loading="lazy" />}</div>
       <div className="d3-photo" onClick={open}>
-        {p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>}
+        {p.image ? <D3Photo src={p.image} alt={p.name} /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>}
       </div>
       <div className="d3-shade" aria-hidden="true" />
       <div className="d3-top">

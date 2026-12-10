@@ -349,6 +349,7 @@ export function ProjectViewModal({ item: p }) {
   const { colorName, data, filMap, isDone, isPartsProj, isSale, marginTone, prodQty, projColors, projFilaments, projWallHours, setModal } = useApp();
   const [big, setBig] = useState(0);
   const [zoom, setZoom] = useState(false);
+  const [tall, setTall] = useState(false);
   if (!p) return null;
   const photos = [p.image, ...(Array.isArray(p.gallery) ? p.gallery : [])].filter((x) => typeof x === "string" && x.length > 8);
   const photo = photos[Math.min(big, photos.length - 1)];
@@ -380,9 +381,9 @@ export function ProjectViewModal({ item: p }) {
       <div className="j2-grid">
         <div className="j2-photo">
           {photos.length > 0 ? (
-            <div className="main" onClick={() => setZoom(true)} title="Clique para ampliar">
+            <div className={"main" + (tall ? " tall" : "")} onClick={() => setZoom(true)} title="Clique para ampliar (foto inteira)">
               <img className="blur" src={photo} alt="" aria-hidden="true" />
-              <img className="pic" src={photo} alt={p.name} />
+              <img className="pic" src={photo} alt={p.name} ref={(i) => { if (i && i.complete && i.naturalWidth) { const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); } }} onLoad={(e) => { const i = e.currentTarget; const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); }} />
               <span className="zoom"><ZoomIc size={15} /></span>
             </div>
           ) : (
@@ -406,7 +407,7 @@ export function ProjectViewModal({ item: p }) {
           <div className="j2-kpis">
             <div className="j2-kpi price"><TagIc size={22} /><div><b>{price > 0 ? fmt(price) : "sem preço"}</b><span>Venda</span></div></div>
             <div className={"j2-kpi mg " + marginTone(mg)}><BarsIc size={22} /><div><b>{mg == null ? "—" : `${fmtN(mg, 0)}%`}</b><span>Margem</span></div></div>
-            <div className="j2-kpi"><PrinterIc size={22} /><div><b>{fmtN(printed)} un</b><span>Impressas · {fmtN(ords.length)} pedido{ords.length === 1 ? "" : "s"}</span></div></div>
+            <div className="j2-kpi"><PrinterIc size={22} /><div><b>{fmtN(printed)} un</b><span title={`${fmtN(ords.length)} pedido(s)`}>Impressas · {fmtN(ords.length)} ped.</span></div></div>
             <div className="j2-kpi"><BagIc size={22} /><div><b>{fmtN(soldQty)} un</b><span>Vendidas{brindeQ > 0 ? ` · ${fmtN(brindeQ)} brinde/teste` : ""}</span></div></div>
           </div>
 

@@ -4,9 +4,9 @@ import { STK_UI } from "../base/acoes-historico.jsx";
 import { DEFAULT_FTYPES } from "../base/cores-kits.jsx";
 import { EyeIc, Layers, Pencil, Plus, Th, Trash2, UploadIc, WarehouseIc, XIc, addDays, fmt, fmtDate, fmtN, num, sortRows, todayISO, uid, useEffect, useSort, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
-import { hexShade, isDarkHex } from "../ui/comando-pecas.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm } from "../ui/janelas-campos.jsx";
-import { CountUp, Reveal, Ring } from "../ui/numeros.jsx";
+import { CountUp, Reveal } from "../ui/numeros.jsx";
+import { Carretel, spoolCount } from "../ui/carretel.jsx";
 
 /* ================================ ESTOQUE =============================== */
 export function Stock() {
@@ -71,7 +71,6 @@ export function Stock() {
   const lowIds = new Set(lowStock.map((f) => f.id));
   let fils = data.filaments.filter((f) => typeF === "Todos" || (typeF === "__low" ? lowIds.has(f.id) || shortIds.includes(f.id) : String(f.type || "").trim() === typeF));
   fils = fils.slice().sort((a, b) => sortBy === "nome" ? (a.name || "").localeCompare(b.name || "", "pt-BR") : sortBy === "tipo" ? (String(a.type).localeCompare(String(b.type)) || (a.name || "").localeCompare(b.name || "")) : sortBy === "mais" ? num(b.stockG) - num(a.stockG) : (num(a.stockG) / Math.max(1, num(a.qtyG))) - (num(b.stockG) / Math.max(1, num(b.qtyG))));
-  const ringColor = (f) => { const c = f.colorHex || "#4A5257"; return isDarkHex(c) ? "#6B7A7D" : hexShade(c, 0); };
   const fcard = (f) => {
     const pct = Math.min(100, (num(f.stockG) / Math.max(1, num(f.qtyG))) * 100);
     const low = lowIds.has(f.id);
@@ -83,7 +82,7 @@ export function Stock() {
     return (
       <div className={"neo-fcard" + (low ? " low" : short ? " need" : "")}>
         <button className="neo-mx sm" title="Fechar" onClick={() => setPop(null)}><XIc size={14} /></button>
-        <Ring pct={pct} size={96} stroke={12} color={ringColor(f)} track="rgba(127,154,155,.12)"><div className="rc"><b style={low ? { color: "var(--t84)" } : undefined}>{fmtN(pct, 0)}%</b><small>restante</small></div></Ring>
+        <Carretel f={f} pct={pct} capG={f.qtyG} low={low} size={150} />
         <div className="nm">{f.name}</div>
         {f.type && <span className="ty">{f.type}</span>}
         <div className="g">{fmtN(f.stockG)} g <span>de {fmtN(f.qtyG)} g</span></div>
@@ -149,8 +148,10 @@ export function Stock() {
                 <div key={f.id} className="neo-fcell">
                   <button className={"neo-ftile" + (low ? " low" : short ? " need" : "") + (pop && pop.id === f.id ? " on" : "")} data-fil={f.id} title={`${f.name} — clique para ver detalhes`}
                     onClick={(e) => { if (pop && pop.id === f.id) { setPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); setPop({ id: f.id, align: r.left + 260 > window.innerWidth ? "r" : r.left < 280 ? "l" : "c", up: r.top + 380 > window.innerHeight && r.top > 380 }); }}>
-                    <Ring pct={pct} size={58} stroke={8} color={ringColor(f)} track="rgba(127,154,155,.13)"><span className="hub" /></Ring>
-                    <b>{f.name}</b><small>{fmtN(f.stockG)} g{low || short ? " ⚠" : ""}</small>
+                    {(low || short) && <span className="neo-falert" title={low ? `Abaixo do mínimo (${fmtN(data.settings.lowStockG)} g)` : "A fila precisa de mais do que tem"}>⚠</span>}
+                    {spoolCount(f.qtyG) > 1 && <span className="neo-fqty" title={`${spoolCount(f.qtyG)} carretéis (${fmtN(f.qtyG)} g comprados)`}>×{spoolCount(f.qtyG)}</span>}
+                    <Carretel f={f} pct={pct} capG={f.qtyG} low={low} />
+                    <b>{f.name}</b><small>{fmtN(f.stockG)} g</small>
                   </button>
                   {pop && pop.id === f.id && <div className={"neo-fpop a-" + pop.align + (pop.up ? " up" : "")}>{fcard(f)}</div>}
                 </div>

@@ -2,14 +2,34 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { PRD_UI } from "../base/acoes-historico.jsx";
 import { nichesText, projNiches } from "../base/cores-kits.jsx";
-import { BoxSellIc, FileTextIc, GiftIc, ImageIcon, Plus, PrintIc, SearchIc, UploadIc, XIc, fmt, fmtDate, fmtN, nowStamp, num, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { BoxSellIc, CalendarIc, FileTextIc, GiftIc, Ic, ImageIcon, Plus, PrintIc, SearchIc, UploadIc, XIc, fmt, fmtDate, fmtN, nowStamp, num, todayISO, uid, useEffect, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askText } from "../ui/janelas-campos.jsx";
 import { CountUp, Reveal } from "../ui/numeros.jsx";
 
+/* v5.19: ícones do estoque EC4/EJ2.2 */
+const HourglassIc = Ic('<path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2"/><path d="M7 22v-4a5 5 0 0 1 10 0v4"/>');
+const CoinsIc = Ic('<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>');
+
+/* v5.19 EJ2.2: calcula onde a janela fica, perto do card clicado, sem sair da tela */
+export function placeEj(anchor, w, h) {
+  const vw = window.innerWidth, vh = window.innerHeight, m = 10, gap = 12;
+  if (vw < 640 || !anchor) return { mode: "center" };
+  const r = anchor.getBoundingClientRect();
+  const below = vh - r.bottom - gap - m, above = r.top - gap - m;
+  let side = below >= h || below >= above ? "b" : "t";
+  let top = side === "b" ? r.bottom + gap : r.top - gap - h;
+  top = Math.max(m, Math.min(top, vh - h - m));
+  let left = r.left + r.width / 2 - w / 2;
+  left = Math.max(m, Math.min(left, vw - w - m));
+  const ax = Math.max(22, Math.min(w - 22, r.left + r.width / 2 - left));
+  const fits = side === "b" ? top >= r.bottom + gap - 1 : top + h <= r.top - gap + 1;
+  return { mode: "ctx", top, left, side, ax, arrow: fits };
+}
+
 export function Products() {
-  const { data, daysSince, filMap, marginTone, oldestStockDate, projFilaments, projMap, reservedQty, setModal } = useApp();
+  const { colorName, data, daysSince, filMap, marginTone, oldestStockDate, projFilaments, projMap, reservedQty, setModal } = useApp();
   const [f, setFS] = useState(PRD_UI.f);
   const setF = (v) => { PRD_UI.f = v; setFS(v); };
   const [sortBy, setSortS] = useState(PRD_UI.sort);
@@ -17,13 +37,27 @@ export function Products() {
   const [q, setQS] = useState(PRD_UI.q);
   const setQ = (v) => { PRD_UI.q = v; setQS(v); };
   const [help, setHelp] = useState(false);
-  const [pop, setPop] = useState(null);
+  const [pop, setPop] = useState(null); /* { id } do produto aberto na janela EJ2.2 */
+  const [pos, setPos] = useState(null);
+  const popRef = useRef(null);
+  const place = () => {
+    if (!pop || !popRef.current) return;
+    const a = document.querySelector('.ec4[data-row="' + pop.id + '"]');
+    if (!a) { setPop(null); return; }
+    const r = a.getBoundingClientRect();
+    if (window.innerWidth >= 640 && (r.bottom < 0 || r.top > window.innerHeight)) { setPop(null); return; }
+    setPos(placeEj(a, popRef.current.offsetWidth, popRef.current.offsetHeight));
+  };
+  React.useLayoutEffect(() => { setPos(null); }, [pop && pop.id]);
+  React.useLayoutEffect(() => { if (pop && !pos) place(); });
   useEffect(() => {
     if (!pop) return;
-    const close = (e) => { if (!(e.target.closest && e.target.closest(".neo-fpop, .neo-ptile"))) setPop(null); };
-    const esc = (e) => { if (e.key === "Escape") setPop(null); };
-    document.addEventListener("mousedown", close); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+    const close = (e) => { if (!(e.target.closest && e.target.closest(".ej2, .ec4"))) setPop(null); };
+    const esc = (e) => { if (e.key === "Escape") { setPop(null); const a = document.querySelector('.ec4[data-row="' + pop.id + '"]'); if (a) a.focus(); } };
+    const re = () => place();
+    document.addEventListener("mousedown", close); document.addEventListener("touchstart", close, { passive: true }); document.addEventListener("keydown", esc);
+    window.addEventListener("resize", re); window.addEventListener("scroll", re, true);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); document.removeEventListener("keydown", esc); window.removeEventListener("resize", re); window.removeEventListener("scroll", re, true); };
   }, [pop]);
   const all = data.products.filter((p) => num(p.qty) > 0 && projMap[p.projectId]).map((row) => {
     const p = projMap[row.projectId];
@@ -48,36 +82,67 @@ export function Products() {
   const costValue = all.reduce((s, x) => s + x.qty * x.cost, 0);
   const saleValue = all.reduce((s, x) => s + x.qty * x.price, 0);
   const parkedVal = parked.reduce((s, x) => s + x.qty * x.price, 0);
-  const big = (x) => {
+  const colorsOf = (p) => {
+    const out = []; const seen = new Set();
+    const add = (hex, name) => { const k = String(hex || "").toLowerCase(); if (!hex || seen.has(k)) return; seen.add(k); out.push({ hex, name }); };
+    projFilaments(p).forEach((y) => { const fl = filMap[y.filamentId]; if (fl) add(fl.colorHex, colorName(fl)); });
+    if (p.colorsOn !== false) (p.extraColors || []).forEach((c) => add(c.hex, c.name));
+    return out;
+  };
+  const go = (m) => { setPop(null); setModal(m); };
+  /* v5.19 EJ2.2 — janela contextual "Comercial Studio" */
+  const ej2 = (x) => {
     const mg = x.price > 0 ? ((x.price - x.cost) / x.price) * 100 : null;
-    const cs = (() => { const out = []; const seen = new Set(); projFilaments(x.p).forEach((y) => { const fl = filMap[y.filamentId]; if (fl && !seen.has(fl.colorHex)) { seen.add(fl.colorHex); out.push(fl.colorHex); } }); return out; })();
+    const cs = colorsOf(x.p);
+    const park = x.age != null && x.age > 30;
+    const st = pos && pos.mode === "ctx" ? { top: pos.top, left: pos.left } : undefined;
+    const cls = "ej2" + (park ? " park" : "") + (!pos ? " measuring" : pos.mode === "center" ? " center" : " ctx s-" + pos.side + (pos.arrow ? "" : " noarrow"));
     return (
-      <div className="neo-pcard big">
-        <button className="neo-mx sm" title="Fechar" onClick={() => setPop(null)} style={{ position: "absolute", top: 8, right: 8, zIndex: 5, width: 26, height: 26 }}><XIc size={14} /></button>
-        <div className="ph" onClick={() => setModal({ type: "projectView", item: x.p })}>
-          {x.p.image ? <img src={x.p.image} alt={x.p.name} /> : <div className="noimg"><ImageIcon size={30} /></div>}
-          <div className="tl"><span className="nch">Pronta entrega</span></div>
-          <div className="nm" style={{ right: 90 }}><b>{x.p.name}</b>{cs.length > 0 && <div className="dots">{cs.slice(0, 8).map((c, i) => <i key={i} style={{ background: c }} />)}</div>}</div>
-          <div className="neo-pqty"><b>{fmtN(x.qty)}</b><small>EM ESTOQUE</small></div>
+      <>
+      {pos && pos.mode === "center" && <div className="ej2-dim" onClick={() => setPop(null)} />}
+      <div ref={popRef} className={cls} style={st} role="dialog" aria-label={"Detalhes de " + x.p.name}>
+        {pos && pos.mode === "ctx" && pos.arrow && <i className="ej2-arrow" style={{ left: pos.ax }} />}
+        <div className="ej2-hd">
+          <span className="ej2-tag">Pronta entrega</span>
+          <button className="ej2-x" title="Fechar (Esc)" aria-label="Fechar" onClick={() => setPop(null)}><XIc size={15} /></button>
         </div>
-        <div className="bd">
-          <div className="pr">
-            <div><div className="l">PREÇO DE VENDA{x.fromMargin ? " (SUGERIDO)" : ""}</div><div className="v">{fmt(x.price)}</div></div>
-            {mg != null && <span className={"mg " + marginTone(mg)}>margem {fmtN(mg, 0)}%</span>}
+        <div className="ej2-bd">
+          <div className="ej2-ph" title="Abrir o projeto" onClick={() => go({ type: "projectView", item: x.p })}>
+            {x.p.image ? <><img className="bg" src={x.p.image} alt="" aria-hidden="true" /><img src={x.p.image} alt={x.p.name} /></> : <div className="noimg"><ImageIcon size={30} /><span>sem foto</span></div>}
           </div>
-          <div className="sold"><span>custo {fmt(x.cost)}/un · total <b>{fmt(x.cost * x.qty)}</b></span><span>{x.age != null ? (x.age === 0 ? "entrou hoje" : `mais antiga há ${x.age} dia${x.age > 1 ? "s" : ""}`) : ""}</span></div>
-          {x.res > 0 && <div className="neo-pres">🔒 {fmtN(x.res)} reservada{x.res > 1 ? "s" : ""} em orçamento{x.res > 1 ? "s" : ""} pendente{x.res > 1 ? "s" : ""}</div>}
-          {x.age != null && x.age > 30 && <div className="neo-ppark">⏳ parado há mais de 30 dias — vale divulgar</div>}
-          <div className="neo-oacts left">
-            <button className="neo-bp prd-sell" onClick={() => { setPop(null); setModal({ type: "sell", presetProjectId: x.row.projectId }); }}><BoxSellIc size={13} />Vender</button>
-            <button className="neo-bg2 prd-gift" title="Dar como brinde — sai do estoque sem gerar receita" onClick={() => { setPop(null); setModal({ type: "sell", presetProjectId: x.row.projectId, presetMode: "brinde" }); }}><GiftIc size={13} />Brinde</button>
-            <button className="neo-bg2 prd-adj" title="Ajuste manual deste produto" onClick={() => { setPop(null); setModal({ type: "prodAdjust", projectId: x.row.projectId }); }}>± Ajustar</button>
-            <button className="neo-bg2 ic" title="Movimentações deste produto" onClick={() => { setPop(null); setModal({ type: "prodHistory", projectId: x.row.projectId }); }}><FileTextIc size={13} /></button>
+          <div className="ej2-in">
+            <h3>{x.p.name}</h3>
+            <div className="ej2-qty">
+              {cs.length > 0 && <span className="dots">{cs.slice(0, 6).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cs.length > 6 && <em>+{cs.length - 6}</em>}</span>}
+              <span>{fmtN(x.qty)} un em estoque</span>
+            </div>
+            {cs.length > 0 && <div className="ej2-cn">{cs.slice(0, 4).map((c) => c.name).filter(Boolean).join(" · ")}{cs.length > 4 ? " …" : ""}</div>}
+            <div className="ej2-pr">
+              <div><div className="l">PREÇO DE VENDA{x.fromMargin ? " (SUGERIDO)" : ""}</div><div className="v">{fmt(x.price)}</div></div>
+              {mg != null && <span className={"mg " + marginTone(mg)}>margem {fmtN(mg, 0)}%</span>}
+            </div>
+            <div className="ej2-cs">
+              <div><span><small>Custo unitário</small><b>{fmt(x.cost)}</b></span></div>
+              <div><CoinsIc size={17} /><span><small>Custo total</small><b>{fmt(x.cost * x.qty)}</b></span></div>
+            </div>
           </div>
+        </div>
+        <div className="ej2-ft">
+          {x.age != null && <div className="ej2-age"><CalendarIc size={16} />{x.age === 0 ? "Unidade mais antiga entrou hoje" : `Unidade mais antiga há ${x.age} dia${x.age > 1 ? "s" : ""}`}</div>}
+          {x.res > 0 && <div className="ej2-res">🔒 {fmtN(x.res)} reservada{x.res > 1 ? "s" : ""} em orçamento{x.res > 1 ? "s" : ""} pendente{x.res > 1 ? "s" : ""}</div>}
+          {park && <div className="ej2-park"><HourglassIc size={15} />Parado há mais de 30 dias — vale divulgar</div>}
+        </div>
+        <div className="ej2-acts">
+          <button className="ej2-b sell prd-sell" onClick={() => go({ type: "sell", presetProjectId: x.row.projectId })}><BoxSellIc size={14} />Vender</button>
+          <button className="ej2-b prd-gift" title="Dar como brinde — sai do estoque sem gerar receita" onClick={() => go({ type: "sell", presetProjectId: x.row.projectId, presetMode: "brinde" })}><GiftIc size={14} />Brinde</button>
+          <button className="ej2-b prd-adj" title="Ajuste manual deste produto" onClick={() => go({ type: "prodAdjust", projectId: x.row.projectId })}><Plus size={14} />Ajustar</button>
+          <button className="ej2-b prd-hist" title="Movimentações deste produto" onClick={() => go({ type: "prodHistory", projectId: x.row.projectId })}><FileTextIc size={14} />Histórico</button>
         </div>
       </div>
+      </>
     );
   };
+  const popItem = pop ? all.find((x) => x.row.id === pop.id) : null;
   return (
     <div className="neo-products">
       <div className="neo-pagehead">
@@ -110,20 +175,26 @@ export function Products() {
         <div className="neo-search" style={{ marginLeft: 0 }}><SearchIc size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Produto…" />{q && <button onClick={() => setQ("")}>×</button>}</div>
       </div>
       {all.length === 0 ? <Card><Empty icon={BoxSellIc} text="Nenhum produto pronto em estoque" hint='Na aba Pedidos, crie um pedido com destino "Produção para estoque" e conclua — as peças aparecem aqui.' /></Card> : (
-        <div className="neo-ptgrid">
-          {list.map((x) => (
-            <div key={x.row.id} className="neo-fcell">
-              <button className={"neo-ptile" + (pop && pop.id === x.row.id ? " on" : "") + (x.age != null && x.age > 30 ? " park" : "")} data-prod={x.row.projectId} title={`${x.p.name} — clique para ver detalhes`}
-                onClick={(e) => { if (pop && pop.id === x.row.id) { setPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); setPop({ id: x.row.id, align: r.left + 300 > window.innerWidth ? "r" : r.left < 300 ? "l" : "c", up: r.top + 430 > window.innerHeight && r.top > 430 }); }}>
-                <div className="pimg">{x.p.image ? <img src={x.p.image} alt="" /> : <ImageIcon size={24} />}<span className="q">{fmtN(x.qty)} un</span>{x.res > 0 && <span className="rz" title="Tem peças reservadas">🔒</span>}</div>
-                <b>{x.p.name}</b>
+        <div className="ec4-grid">
+          {list.map((x) => {
+            const park = x.age != null && x.age > 30;
+            const on = pop && pop.id === x.row.id;
+            return (
+              <button key={x.row.id} className={"ec4" + (on ? " on" : "") + (park ? " park" : "")} data-row={x.row.id} data-prod={x.row.projectId} aria-expanded={!!on}
+                title={`${x.p.name} — ${fmtN(x.qty)} un${park ? ` · parado há ${x.age} dias` : ""}`}
+                onClick={() => setPop(on ? null : { id: x.row.id })}>
+                <span className={"ec4-ph" + (x.p.image ? "" : " none")}>{x.p.image ? <img src={x.p.image} alt="" loading="lazy" decoding="async" /> : <ImageIcon size={26} />}</span>
+                <span className="ec4-q">{fmtN(x.qty)} un</span>
+                {park && <span className="ec4-park" title={`Parado há ${x.age} dias`}><HourglassIc size={13} /></span>}
+                {x.res > 0 && <span className="ec4-rz" title="Tem peças reservadas">🔒</span>}
+                <span className="ec4-nm">{x.p.name}</span>
               </button>
-              {pop && pop.id === x.row.id && <div className={"neo-fpop wide a-" + pop.align + (pop.up ? " up" : "")}>{big(x)}</div>}
-            </div>
-          ))}
+            );
+          })}
           {list.length === 0 && <div className="neo-empty">Nenhum produto neste filtro.</div>}
         </div>
       )}
+      {popItem && ReactDOM.createPortal(ej2(popItem), document.body)}
     </div>
   );
 }

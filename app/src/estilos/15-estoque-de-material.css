@@ -94,3 +94,10 @@
   .ilp-c{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0;}
   .ilp-c.on{border-color:#fff;box-shadow:0 0 0 2px var(--t7);}
   .ilp-note{font:400 11.5px Inter,sans-serif;color:var(--t18);margin-top:6px;}
+  /* v5.16 Comando: quadro Carretéis com o carretel 3D */
+  .neo-spools{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:400px;}
+  .neo-spool{position:relative;padding:6px 3px 8px;}
+  .neo-spool .crt{display:block;width:100%;max-width:130px;height:auto;margin:0 auto;}
+  .neo-spool b{margin-top:2px;}
+  .neo-spool.low{animation:none;border-color:rgba(255,107,107,.6);} .neo-spool.low small{color:#FF8A8A;}
+  .neo-spool .neo-falert{top:4px;right:5px;width:18px;height:18px;font-size:10px;}

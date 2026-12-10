@@ -6,6 +6,7 @@ import { useApp } from "../contexto.jsx";
 import { LayerA, PhotoPrinter, TrendChart, hexShade, isDarkHex } from "../ui/comando-pecas.jsx";
 import { Btn, Combo, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.jsx";
+import { Carretel } from "../ui/carretel.jsx";
 
 /* ============================== DASHBOARD ============================== */
 export function Dash() {
@@ -212,11 +213,11 @@ export function Dash() {
               {data.filaments.map((x) => {
                 const low = num(x.stockG) < num(data.settings.lowStockG);
                 const pct = Math.min(100, (num(x.stockG) / Math.max(1, num(x.qtyG))) * 100);
-                const c = x.colorHex || "#4A5257";
                 return (
                   <div key={x.id} className={"neo-spool" + (low ? " low" : "")} title={`${x.name} · ${x.type || ""} ${x.color || ""} · ${fmtN(x.stockG)} g de ${fmtN(x.qtyG)} g`} onClick={() => setTab("stk")}>
-                    <Ring pct={pct} size={62} stroke={9} color={isDarkHex(c) ? "var(--t261)" : hexShade(c, 0)} track="rgba(127,154,155,.12)"><span className="hub" /></Ring>
-                    <b>{x.name}</b><small>{fmtN(x.stockG)} g{low ? " ⚠" : ""}</small>
+                    {low && <span className="neo-falert" title={`Abaixo do mínimo (${fmtN(data.settings.lowStockG)} g)`}>⚠</span>}
+                    <Carretel f={x} pct={pct} capG={x.qtyG} low={low} />
+                    <b>{x.name}</b><small>{fmtN(x.stockG)} g</small>
                   </div>
                 );
               })}

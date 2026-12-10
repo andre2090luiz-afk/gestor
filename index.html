@@ -892,6 +892,13 @@
   .ilp-c{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.2);cursor:pointer;padding:0;}
   .ilp-c.on{border-color:#fff;box-shadow:0 0 0 2px var(--t7);}
   .ilp-note{font:400 11.5px Inter,sans-serif;color:var(--t18);margin-top:6px;}
+  /* v5.16 Comando: quadro Carretéis com o carretel 3D */
+  .neo-spools{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:400px;}
+  .neo-spool{position:relative;padding:6px 3px 8px;}
+  .neo-spool .crt{display:block;width:100%;max-width:130px;height:auto;margin:0 auto;}
+  .neo-spool b{margin-top:2px;}
+  .neo-spool.low{animation:none;border-color:rgba(255,107,107,.6);} .neo-spool.low small{color:#FF8A8A;}
+  .neo-spool .neo-falert{top:4px;right:5px;width:18px;height:18px;font-size:10px;}
   /* ===== v4.56 Estoque de produtos ===== */
   .neo-ptgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
   .neo-ptile{width:100%;padding:0;background:var(--t28);border:1px solid var(--t16);border-radius:12px;overflow:hidden;text-align:center;cursor:pointer;color:inherit;transition:border-color .15s,transform .15s,box-shadow .15s;}
@@ -1507,7 +1514,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var APP_VERSION = "5.15";
+  var APP_VERSION = "5.16";
   var APP_UPDATED = "05/12/2026";
   var STORAGE_KEY = "gestor3d-data-v1";
   var BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -3677,6 +3684,98 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }).map((o) => /* @__PURE__ */ React.createElement("tr", { key: o.id }, /* @__PURE__ */ React.createElement("td", null, fmtDate(o.date)), /* @__PURE__ */ React.createElement("td", { style: { fontWeight: 600 } }, projName(o), o.dest === "brinde" && /* @__PURE__ */ React.createElement("span", { style: { background: "var(--t254)", color: "var(--t251)", borderRadius: 999, padding: "2px 8px", font: "600 10.5px Inter,sans-serif", marginLeft: 6 } }, "brinde"), o.giftNote && /* @__PURE__ */ React.createElement("div", { style: { font: "400 11px Inter,sans-serif", color: "var(--t53)" } }, o.giftNote)), /* @__PURE__ */ React.createElement("td", { style: { fontFamily: "'JetBrains Mono',monospace" } }, fmtN(o.qty)), /* @__PURE__ */ React.createElement("td", { style: { fontFamily: "'JetBrains Mono',monospace", fontWeight: 600 } }, o.dest === "brinde" ? "—" : fmt(o.price)), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", { style: { background: (STATUS_STYLE[o.status] || {}).bg, color: (STATUS_STYLE[o.status] || {}).fg, borderRadius: 999, padding: "3px 10px", font: "600 11.5px Inter,sans-serif" } }, o.status)))))), sugg.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 14px" } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 12.5px Inter,sans-serif", color: "var(--t7)", marginBottom: 4 } }, "💡 Sugestões de oferta (projetos nos nichos deste cliente)"), /* @__PURE__ */ React.createElement("div", { style: { font: "400 13px Inter,sans-serif", color: "var(--t6)" } }, sugg.map((p) => p.name).join(" · "))));
   }
 
+  // app/src/ui/carretel.jsx
+  var hex2rgb = (h) => {
+    let s = String(h || "").trim().replace("#", "");
+    if (s.length === 3) s = s.split("").map((c) => c + c).join("");
+    if (!/^[0-9a-f]{6}$/i.test(s)) return [110, 120, 125];
+    return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16));
+  };
+  var rgb2hex = (r) => "#" + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  var tone = (h, t) => {
+    const c = hex2rgb(h);
+    return rgb2hex(c.map((v) => t >= 0 ? v + (255 - v) * t : v * (1 + t)));
+  };
+  var luma = (h) => {
+    const [r, g, b] = hex2rgb(h);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  };
+  var isBlackish = (h) => Math.max(...hex2rgb(h)) < 70;
+  var filFinish = (f) => {
+    if (f && f.finish) return f.finish;
+    const t = `${f && f.name || ""} ${f && f.type || ""} ${f && f.color || ""}`.toLowerCase();
+    if (/transl|transp|cristal|clear|glass/.test(t)) return "transl";
+    if (/seda|silk|cetim|perol|pérol/.test(t)) return "silk";
+    if (/metal|dourad|ouro|gold|cobre|copper|bronze|prata|silver|cromad/.test(t)) return "metal";
+    return "matte";
+  };
+  var spoolCount = (qtyG) => Math.max(1, Math.round((Number(qtyG) || 0) / 1e3));
+  var capTxt = (g) => {
+    g = Number(g) || 0;
+    return g >= 1e3 ? `de ${String(+(g / 1e3).toFixed(1)).replace(".", ",")} kg` : `de ${Math.round(g)} g`;
+  };
+  var gaugeColor = (hex) => isBlackish(hex) ? "#9AA6AC" : luma(hex) > 0.9 ? "#E9EEF0" : luma(hex) < 0.2 ? tone(hex, 0.22) : hex;
+  var SEQ = 0;
+  function Carretel({ f, pct, capG, low, size = 132, gauge = true, animate = true }) {
+    const [id] = useState(() => "cr" + ++SEQ);
+    const [on, setOn] = useState(!animate);
+    useEffect(() => {
+      if (!animate) return;
+      const t = setTimeout(() => setOn(true), 60);
+      return () => clearTimeout(t);
+    }, [animate]);
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    const fin = filFinish(f);
+    let base = f && f.colorHex || "#7A8488";
+    const dark = isBlackish(base);
+    if (dark) base = "#30353A";
+    const veryLight = luma(base) > 0.9;
+    const edge = veryLight ? "#C9D0D3" : tone(base, -0.42);
+    const hi = tone(base, dark ? 0.35 : 0.5), lo = tone(base, -0.55);
+    const R = 50, RIM_IN = 44, HUB = 16, HOLE = 8.5, D = 56;
+    const rf = HUB + 6 + (R - 2.5 - HUB - 6) * Math.max(0.08, p / 100);
+    const steps = 15;
+    const layers = [];
+    for (let i = 0; i <= steps; i++) layers.push(D - 2 - (D - 6) * i / steps);
+    const win = [];
+    const sw = 4.2;
+    for (let k = 0; k < 6; k++) {
+      const a0 = (k * 60 - 90) * Math.PI / 180, a1 = ((k + 1) * 60 - 90) * Math.PI / 180;
+      const ro = RIM_IN - 1.5, ri = HUB + 3;
+      const o0 = a0 + Math.asin(sw / ro), o1 = a1 - Math.asin(sw / ro), i0 = a0 + Math.asin(sw / ri), i1 = a1 - Math.asin(sw / ri);
+      const P = (r, a) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
+      win.push(`M${P(ro, o0)}A${ro},${ro} 0 0 1 ${P(ro, o1)}L${P(ri, i1)}A${ri},${ri} 0 0 0 ${P(ri, i0)}Z`);
+    }
+    const circ = (r) => `M${-r},0a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`;
+    const flangePath = circ(R) + win.join("") + circ(HOLE);
+    const shine = fin === "silk" ? [[0, hi, 0.9], [0.22, base, 1], [0.34, tone(base, 0.75), 1], [0.42, base, 1], [0.78, lo, 1], [1, tone(base, -0.7), 1]] : fin === "metal" ? [[0, tone(base, 0.7), 1], [0.18, tone(base, -0.25), 1], [0.36, tone(base, 0.6), 1], [0.55, tone(base, -0.3), 1], [0.72, tone(base, 0.25), 1], [1, tone(base, -0.65), 1]] : [[0, tone(base, 0.18), 1], [0.35, base, 1], [0.8, tone(base, -0.3), 1], [1, tone(base, -0.5), 1]];
+    const fop = fin === "transl" ? 0.62 : 1;
+    const W = 140, H = gauge ? 146 : 104, gx = 70, gy = 142, gr = 56;
+    const arcLen = Math.PI * gr;
+    const gcol = gaugeColor(f && f.colorHex || base);
+    const ticks = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI + Math.PI * i / 10;
+      const r1 = gr - 9, r2 = gr - (i % 5 === 0 ? 15 : 12);
+      ticks.push(/* @__PURE__ */ React.createElement("line", { key: i, x1: gx + r1 * Math.cos(a), y1: gy + r1 * Math.sin(a), x2: gx + r2 * Math.cos(a), y2: gy + r2 * Math.sin(a) }));
+    }
+    const G = "translate(60 50) rotate(24) scale(0.56 0.9)";
+    return /* @__PURE__ */ React.createElement("svg", { className: "crt" + (low ? " low" : ""), viewBox: `0 0 ${W} ${H}`, width: size, height: size * H / W, role: "img", "aria-label": `${f && f.name || "Filamento"}: ${Math.round(p)}%` }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("linearGradient", { id: id + "fl", x1: "0", y1: "0", x2: "1", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#5C666E" }), /* @__PURE__ */ React.createElement("stop", { offset: ".45", stopColor: "#2A3036" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#121518" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "rm", x1: "0", y1: "0", x2: "1", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#3A4249" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#0B0D0F" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "fi", gradientUnits: "userSpaceOnUse", x1: "0", y1: -rf, x2: "0", y2: rf }, shine.map(([o, c, a], i) => /* @__PURE__ */ React.createElement("stop", { key: i, offset: o, stopColor: c, stopOpacity: a }))), /* @__PURE__ */ React.createElement("radialGradient", { id: id + "sh", cx: "50%", cy: "50%", r: "50%" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#000", stopOpacity: ".55" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#000", stopOpacity: "0" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "ga", x1: "0", y1: "0", x2: "1", y2: "0" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: gcol, stopOpacity: ".75" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: gcol }))), /* @__PURE__ */ React.createElement("ellipse", { cx: "80", cy: "96", rx: "44", ry: "5", fill: `url(#${id}sh)` }), /* @__PURE__ */ React.createElement("g", { transform: G }, /* @__PURE__ */ React.createElement("path", { d: circ(R), transform: `translate(${D + 4} 0)`, fill: `url(#${id}rm)` }), /* @__PURE__ */ React.createElement("path", { d: circ(R), transform: `translate(${D} 0)`, fill: "#1A1E22", stroke: "#4A535B", strokeWidth: "1" }), /* @__PURE__ */ React.createElement("rect", { x: "0", y: -HUB, width: D, height: HUB * 2, fill: "#14181B" }), /* @__PURE__ */ React.createElement("g", { opacity: fop }, layers.map((x, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: circ(rf), transform: `translate(${x.toFixed(2)} 0)`, fill: `url(#${id}fi)`, stroke: edge, strokeOpacity: dark ? 0.9 : 0.55, strokeWidth: "0.9" })), /* @__PURE__ */ React.createElement("path", { d: circ(rf), transform: "translate(3 0)", fill: tone(base, dark ? 0 : -0.3) }), [0.92, 0.82, 0.72, 0.62].map((k, i) => rf * k > HUB + 2 && /* @__PURE__ */ React.createElement("path", { key: i, d: circ(rf * k), transform: "translate(3 0)", fill: "none", stroke: edge, strokeOpacity: ".5", strokeWidth: ".8" })), (fin === "silk" || fin === "metal") && /* @__PURE__ */ React.createElement("path", { d: `M-1,${-rf * 0.86} L${D - 4},${-rf * 0.86}`, stroke: "#fff", strokeOpacity: fin === "metal" ? 0.55 : 0.4, strokeWidth: "2", strokeLinecap: "round" })), /* @__PURE__ */ React.createElement("path", { d: circ(R) + circ(RIM_IN), fillRule: "evenodd", transform: "translate(2 0)", fill: "#0E1113" }), /* @__PURE__ */ React.createElement("path", { d: flangePath, fillRule: "evenodd", fill: `url(#${id}fl)`, stroke: "#6E7A83", strokeOpacity: ".55", strokeWidth: ".8" }), /* @__PURE__ */ React.createElement("path", { d: circ(R - 2.2), fill: "none", stroke: "#000", strokeOpacity: ".35", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement("path", { d: circ(HUB + 3), fill: "none", stroke: "#7D8992", strokeOpacity: ".35", strokeWidth: "1" }), /* @__PURE__ */ React.createElement("path", { d: `M${-R + 3},-6 A${R - 3},${R - 3} 0 0 1 -6,${-R + 3}`, fill: "none", stroke: "#fff", strokeOpacity: ".28", strokeWidth: "1.4", strokeLinecap: "round" })), gauge && /* @__PURE__ */ React.createElement("g", { className: "crt-g" }, /* @__PURE__ */ React.createElement("path", { d: `M${gx - gr},${gy} A${gr},${gr} 0 0 1 ${gx + gr},${gy}`, fill: "none", stroke: "rgba(127,154,155,.16)", strokeWidth: "7", strokeLinecap: "round" }), p > 0 && /* @__PURE__ */ React.createElement(
+      "path",
+      {
+        d: `M${gx - gr},${gy} A${gr},${gr} 0 0 1 ${gx + gr},${gy}`,
+        fill: "none",
+        stroke: `url(#${id}ga)`,
+        strokeWidth: "7",
+        strokeLinecap: "round",
+        strokeDasharray: arcLen,
+        strokeDashoffset: on ? arcLen * (1 - p / 100) : arcLen,
+        className: "crt-arc",
+        style: { filter: `drop-shadow(0 0 4px ${gcol}88)` }
+      }
+    ), /* @__PURE__ */ React.createElement("g", { stroke: "rgba(160,185,186,.35)", strokeWidth: "1" }, ticks)), gauge && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 17, textAnchor: "middle", className: "crt-pct" }, Math.round(p), "%"), /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 5, textAnchor: "middle", className: "crt-cap" }, capTxt(capG))));
+  }
+
   // app/src/telas/comando.jsx
   function Dash() {
     const { activeProjects, canMoney, cliMap, data, filMap, isDone, isSale, last6, lateOrders, lowMaterials, lowStock, maintDue, monthFixedTotal, monthHours, monthProfit, monthRevenue, projFilaments, projMap, projName, realProfit, setTab, stockTotal, thisMonth, unpaidSales } = useApp();
@@ -3874,8 +3973,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } })), /* @__PURE__ */ React.createElement("div", { className: "neo-leg" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { style: { background: "var(--c-fat)" } }), "Faturamento"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { style: { background: "var(--c-gas)" } }), "Gastos"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { style: { background: "var(--c-luc)", borderRadius: "50%" } }), "Lucro"))), /* @__PURE__ */ React.createElement("div", { className: "neo-col" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-health", delay: 80 }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "SAÚDE"), /* @__PURE__ */ React.createElement("b", null, "Saúde financeira"), /* @__PURE__ */ React.createElement("small", null, (/* @__PURE__ */ new Date(today + "T12:00:00")).toLocaleDateString("pt-BR", { month: "long" }))), /* @__PURE__ */ React.createElement("div", { className: "neo-gwrap" }, /* @__PURE__ */ React.createElement(Gauge, { score }), /* @__PURE__ */ React.createElement("div", { className: "neo-gscore", style: { color: health.color } }, /* @__PURE__ */ React.createElement(CountUp, { value: score }), /* @__PURE__ */ React.createElement("span", null, "/100 · ", health.label))), tips.length > 0 ? tips.slice(0, 3).map((t, i) => /* @__PURE__ */ React.createElement("div", { key: i, className: "neo-tip" }, t)) : /* @__PURE__ */ React.createElement("div", { className: "neo-tip" }, "Tudo em ordem: vendas no azul, produção em dia e recebimentos sob controle. 🎉"), alerts.length > 0 && /* @__PURE__ */ React.createElement("details", { className: "neo-alerts" }, /* @__PURE__ */ React.createElement("summary", null, "Ver avisos (", alerts.length, ")"), alerts.map((a, i) => /* @__PURE__ */ React.createElement("div", { key: i }, /* @__PURE__ */ React.createElement(a.icon, { size: 13 }), a.msg)))), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-goal", delay: 140 }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "META"), /* @__PURE__ */ React.createElement("b", null, "Meta do mês")), goal > 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-goalrow" }, /* @__PURE__ */ React.createElement(Ring, { pct: goalPct, size: 86, stroke: 9, color: goalPct >= 100 ? "var(--t83)" : "var(--t38)" }, /* @__PURE__ */ React.createElement("b", null, fmtN(Math.min(999, goalPct), 0), "%")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "big" }, /* @__PURE__ */ React.createElement(CountUp, { value: monthRevenue, format: fmt })), /* @__PURE__ */ React.createElement("div", { className: "sub" }, "de ", fmt(goal), " · ", daysLeft > 0 ? `faltam ${daysLeft} dia${daysLeft > 1 ? "s" : ""}` : "último dia"), /* @__PURE__ */ React.createElement("div", { className: "sub2" }, goalPct >= 100 ? "Meta batida! 🎉" : perDay > 0 ? `≈ ${fmt(perDay)} por dia para chegar lá` : ""))) : /* @__PURE__ */ React.createElement("div", { className: "neo-empty", style: { padding: "6px 0" } }, "Defina quanto quer faturar por mês em ", /* @__PURE__ */ React.createElement("a", { onClick: () => setTab("cfg") }, "Configurações → Central de Comando"), ".")))), /* @__PURE__ */ React.createElement("div", { className: "neo-champs" }, champ(0, "Produto que mais lucra", "🏆", "", iaProdRank[0], (x) => fmt(x.v) + " de lucro", "proj"), champ(1, "Cliente que mais compra", "👑", "o", iaCliRank[0], (x) => fmt(x.v), "cli"), champ(2, "Nicho que mais vende", "🎯", "", iaNicheRank[0], (x) => fmt(x.v), null), champ(3, "Filamento com mais retorno", "🧵", "o", iaFilRank[0], (x) => fmt(x.v) + " de lucro", "stk")), /* @__PURE__ */ React.createElement("div", { className: "neo-g3" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud" }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "MATERIAL"), /* @__PURE__ */ React.createElement("b", null, "Carretéis"), /* @__PURE__ */ React.createElement("small", null, fmtN(stockTotal / 1e3, 2), " kg disponível")), data.filaments.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Lance a compra de filamento na aba Investimentos e ele aparece aqui.") : /* @__PURE__ */ React.createElement("div", { className: "neo-spools" }, data.filaments.map((x) => {
       const low = num(x.stockG) < num(data.settings.lowStockG);
       const pct = Math.min(100, num(x.stockG) / Math.max(1, num(x.qtyG)) * 100);
-      const c = x.colorHex || "#4A5257";
-      return /* @__PURE__ */ React.createElement("div", { key: x.id, className: "neo-spool" + (low ? " low" : ""), title: `${x.name} · ${x.type || ""} ${x.color || ""} · ${fmtN(x.stockG)} g de ${fmtN(x.qtyG)} g`, onClick: () => setTab("stk") }, /* @__PURE__ */ React.createElement(Ring, { pct, size: 62, stroke: 9, color: isDarkHex(c) ? "var(--t261)" : hexShade(c, 0), track: "rgba(127,154,155,.12)" }, /* @__PURE__ */ React.createElement("span", { className: "hub" })), /* @__PURE__ */ React.createElement("b", null, x.name), /* @__PURE__ */ React.createElement("small", null, fmtN(x.stockG), " g", low ? " ⚠" : ""));
+      return /* @__PURE__ */ React.createElement("div", { key: x.id, className: "neo-spool" + (low ? " low" : ""), title: `${x.name} · ${x.type || ""} ${x.color || ""} · ${fmtN(x.stockG)} g de ${fmtN(x.qtyG)} g`, onClick: () => setTab("stk") }, low && /* @__PURE__ */ React.createElement("span", { className: "neo-falert", title: `Abaixo do mínimo (${fmtN(data.settings.lowStockG)} g)` }, "⚠"), /* @__PURE__ */ React.createElement(Carretel, { f: x, pct, capG: x.qtyG, low }), /* @__PURE__ */ React.createElement("b", null, x.name), /* @__PURE__ */ React.createElement("small", null, fmtN(x.stockG), " g"));
     }))), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud", delay: 80 }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "MÁQUINAS"), /* @__PURE__ */ React.createElement("b", null, "Impressoras se pagando")), iaPrinters.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Nenhuma impressora cadastrada.") : iaPrinters.map((it, i) => /* @__PURE__ */ React.createElement("div", { key: it.p.id, className: "neo-mach" }, /* @__PURE__ */ React.createElement(Ring, { pct: it.paybackPct, color: i % 2 ? "var(--t38)" : "var(--t7)" }, /* @__PURE__ */ React.createElement("b", null, fmtN(it.paybackPct, 0), "%")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", null, it.p.name), /* @__PURE__ */ React.createElement("small", null, fmt(it.custoHora), "/h · ", it.falta > 0 ? `falta ${fmt(it.falta)}` : "já se pagou ✓")))), data.printers.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "neo-cap" }, "USO DA CAPACIDADE NO MÊS · ", fmtN(iaUsePct, 0), "%", /* @__PURE__ */ React.createElement("div", { className: "bar" }, /* @__PURE__ */ React.createElement("i", { style: { width: iaUsePct + "%" } })), /* @__PURE__ */ React.createElement("small", null, "~", fmtN(Math.max(0, iaCap - monthHours), 0), " h livres de ", fmtN(iaCap, 0), " h"))), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud", delay: 160 }, board("Top clientes", "RANKING", iaCliRank, "t", (x) => fmt(x.v)), /* @__PURE__ */ React.createElement("div", { style: { height: 12 } }), board("Top produtos por lucro", "PRODUTOS", iaProdRank, "o", (x) => fmt(x.v)))), /* @__PURE__ */ React.createElement("div", { className: "neo-g2b" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud" }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "NICHOS"), /* @__PURE__ */ React.createElement("b", null, "Vendas por nicho"), /* @__PURE__ */ React.createElement("small", null, periods.find((x) => x[0] === iaP)[1].toLowerCase())), iaNicheRank.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Sem vendas no período.") : /* @__PURE__ */ React.createElement(HoloDonut, { gid: "nic", totalLabel: "TOTAL", unit: (v) => fmt(v), items: iaNicheRank.map((x, i) => ({ name: x.name, value: x.v, color: ["var(--t7)", "var(--t38)", "var(--t216)", "var(--t262)", "var(--t102)", "var(--t263)", "var(--t264)", "var(--t161)"][i % 8] })) })), hasFilCard && /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud", delay: 80 }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "CONSUMO"), /* @__PURE__ */ React.createElement("b", null, "Filamentos mais usados"), /* @__PURE__ */ React.createElement("div", { className: "neo-chips sm", style: { marginLeft: "auto" } }, [["proj", "Projetos ativos"], ["real", "Consumo real"]].map(([v, lb]) => /* @__PURE__ */ React.createElement("button", { key: v, className: filView === v ? "on" : "", onClick: () => setFilView(v) }, lb)))), filUsage.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Nenhum pedido produzido ainda — conclua pedidos de produção para ver o consumo real.") : /* @__PURE__ */ React.createElement(HoloDonut, { gid: "fil", totalLabel: "GRAMAS", unit: (v) => fmtN(v) + " g", items: filUsage.map((x, i) => ({ name: x.name, value: x.value, color: visColor(x.color, i), glow: x.color && isDarkHex(x.color) ? "#99AABB" : null })) }), /* @__PURE__ */ React.createElement("div", { className: "neo-foot" }, filView === "proj" ? "Gramas por peça somadas nos projetos ativos — de quais carretéis seu catálogo depende." : "Gramas baixadas nos pedidos produzidos — o que você realmente mais gasta."))));
   }
   function ProductionProgress({ o, compact }) {
@@ -4703,98 +4801,6 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     }, style: { width: "100%", justifyContent: "center", marginBottom: 8 } }, "Já fui aprovado(a) — entrar"), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: async () => {
       await sb.auth.signOut();
     }, style: { width: "100%", justifyContent: "center" } }, "Sair")));
-  }
-
-  // app/src/ui/carretel.jsx
-  var hex2rgb = (h) => {
-    let s = String(h || "").trim().replace("#", "");
-    if (s.length === 3) s = s.split("").map((c) => c + c).join("");
-    if (!/^[0-9a-f]{6}$/i.test(s)) return [110, 120, 125];
-    return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16));
-  };
-  var rgb2hex = (r) => "#" + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-  var tone = (h, t) => {
-    const c = hex2rgb(h);
-    return rgb2hex(c.map((v) => t >= 0 ? v + (255 - v) * t : v * (1 + t)));
-  };
-  var luma = (h) => {
-    const [r, g, b] = hex2rgb(h);
-    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  };
-  var isBlackish = (h) => Math.max(...hex2rgb(h)) < 70;
-  var filFinish = (f) => {
-    if (f && f.finish) return f.finish;
-    const t = `${f && f.name || ""} ${f && f.type || ""} ${f && f.color || ""}`.toLowerCase();
-    if (/transl|transp|cristal|clear|glass/.test(t)) return "transl";
-    if (/seda|silk|cetim|perol|pérol/.test(t)) return "silk";
-    if (/metal|dourad|ouro|gold|cobre|copper|bronze|prata|silver|cromad/.test(t)) return "metal";
-    return "matte";
-  };
-  var spoolCount = (qtyG) => Math.max(1, Math.round((Number(qtyG) || 0) / 1e3));
-  var capTxt = (g) => {
-    g = Number(g) || 0;
-    return g >= 1e3 ? `de ${String(+(g / 1e3).toFixed(1)).replace(".", ",")} kg` : `de ${Math.round(g)} g`;
-  };
-  var gaugeColor = (hex) => isBlackish(hex) ? "#9AA6AC" : luma(hex) > 0.9 ? "#E9EEF0" : luma(hex) < 0.2 ? tone(hex, 0.22) : hex;
-  var SEQ = 0;
-  function Carretel({ f, pct, capG, low, size = 132, gauge = true, animate = true }) {
-    const [id] = useState(() => "cr" + ++SEQ);
-    const [on, setOn] = useState(!animate);
-    useEffect(() => {
-      if (!animate) return;
-      const t = setTimeout(() => setOn(true), 60);
-      return () => clearTimeout(t);
-    }, [animate]);
-    const p = Math.max(0, Math.min(100, Number(pct) || 0));
-    const fin = filFinish(f);
-    let base = f && f.colorHex || "#7A8488";
-    const dark = isBlackish(base);
-    if (dark) base = "#30353A";
-    const veryLight = luma(base) > 0.9;
-    const edge = veryLight ? "#C9D0D3" : tone(base, -0.42);
-    const hi = tone(base, dark ? 0.35 : 0.5), lo = tone(base, -0.55);
-    const R = 50, RIM_IN = 44, HUB = 16, HOLE = 8.5, D = 56;
-    const rf = HUB + 6 + (R - 2.5 - HUB - 6) * Math.max(0.08, p / 100);
-    const steps = 15;
-    const layers = [];
-    for (let i = 0; i <= steps; i++) layers.push(D - 2 - (D - 6) * i / steps);
-    const win = [];
-    const sw = 4.2;
-    for (let k = 0; k < 6; k++) {
-      const a0 = (k * 60 - 90) * Math.PI / 180, a1 = ((k + 1) * 60 - 90) * Math.PI / 180;
-      const ro = RIM_IN - 1.5, ri = HUB + 3;
-      const o0 = a0 + Math.asin(sw / ro), o1 = a1 - Math.asin(sw / ro), i0 = a0 + Math.asin(sw / ri), i1 = a1 - Math.asin(sw / ri);
-      const P = (r, a) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
-      win.push(`M${P(ro, o0)}A${ro},${ro} 0 0 1 ${P(ro, o1)}L${P(ri, i1)}A${ri},${ri} 0 0 0 ${P(ri, i0)}Z`);
-    }
-    const circ = (r) => `M${-r},0a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`;
-    const flangePath = circ(R) + win.join("") + circ(HOLE);
-    const shine = fin === "silk" ? [[0, hi, 0.9], [0.22, base, 1], [0.34, tone(base, 0.75), 1], [0.42, base, 1], [0.78, lo, 1], [1, tone(base, -0.7), 1]] : fin === "metal" ? [[0, tone(base, 0.7), 1], [0.18, tone(base, -0.25), 1], [0.36, tone(base, 0.6), 1], [0.55, tone(base, -0.3), 1], [0.72, tone(base, 0.25), 1], [1, tone(base, -0.65), 1]] : [[0, tone(base, 0.18), 1], [0.35, base, 1], [0.8, tone(base, -0.3), 1], [1, tone(base, -0.5), 1]];
-    const fop = fin === "transl" ? 0.62 : 1;
-    const W = 140, H = gauge ? 146 : 104, gx = 70, gy = 142, gr = 56;
-    const arcLen = Math.PI * gr;
-    const gcol = gaugeColor(f && f.colorHex || base);
-    const ticks = [];
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI + Math.PI * i / 10;
-      const r1 = gr - 9, r2 = gr - (i % 5 === 0 ? 15 : 12);
-      ticks.push(/* @__PURE__ */ React.createElement("line", { key: i, x1: gx + r1 * Math.cos(a), y1: gy + r1 * Math.sin(a), x2: gx + r2 * Math.cos(a), y2: gy + r2 * Math.sin(a) }));
-    }
-    const G = "translate(60 50) rotate(24) scale(0.56 0.9)";
-    return /* @__PURE__ */ React.createElement("svg", { className: "crt" + (low ? " low" : ""), viewBox: `0 0 ${W} ${H}`, width: size, height: size * H / W, role: "img", "aria-label": `${f && f.name || "Filamento"}: ${Math.round(p)}%` }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("linearGradient", { id: id + "fl", x1: "0", y1: "0", x2: "1", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#5C666E" }), /* @__PURE__ */ React.createElement("stop", { offset: ".45", stopColor: "#2A3036" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#121518" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "rm", x1: "0", y1: "0", x2: "1", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#3A4249" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#0B0D0F" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "fi", gradientUnits: "userSpaceOnUse", x1: "0", y1: -rf, x2: "0", y2: rf }, shine.map(([o, c, a], i) => /* @__PURE__ */ React.createElement("stop", { key: i, offset: o, stopColor: c, stopOpacity: a }))), /* @__PURE__ */ React.createElement("radialGradient", { id: id + "sh", cx: "50%", cy: "50%", r: "50%" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: "#000", stopOpacity: ".55" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: "#000", stopOpacity: "0" })), /* @__PURE__ */ React.createElement("linearGradient", { id: id + "ga", x1: "0", y1: "0", x2: "1", y2: "0" }, /* @__PURE__ */ React.createElement("stop", { offset: "0", stopColor: gcol, stopOpacity: ".75" }), /* @__PURE__ */ React.createElement("stop", { offset: "1", stopColor: gcol }))), /* @__PURE__ */ React.createElement("ellipse", { cx: "80", cy: "96", rx: "44", ry: "5", fill: `url(#${id}sh)` }), /* @__PURE__ */ React.createElement("g", { transform: G }, /* @__PURE__ */ React.createElement("path", { d: circ(R), transform: `translate(${D + 4} 0)`, fill: `url(#${id}rm)` }), /* @__PURE__ */ React.createElement("path", { d: circ(R), transform: `translate(${D} 0)`, fill: "#1A1E22", stroke: "#4A535B", strokeWidth: "1" }), /* @__PURE__ */ React.createElement("rect", { x: "0", y: -HUB, width: D, height: HUB * 2, fill: "#14181B" }), /* @__PURE__ */ React.createElement("g", { opacity: fop }, layers.map((x, i) => /* @__PURE__ */ React.createElement("path", { key: i, d: circ(rf), transform: `translate(${x.toFixed(2)} 0)`, fill: `url(#${id}fi)`, stroke: edge, strokeOpacity: dark ? 0.9 : 0.55, strokeWidth: "0.9" })), /* @__PURE__ */ React.createElement("path", { d: circ(rf), transform: "translate(3 0)", fill: tone(base, dark ? 0 : -0.3) }), [0.92, 0.82, 0.72, 0.62].map((k, i) => rf * k > HUB + 2 && /* @__PURE__ */ React.createElement("path", { key: i, d: circ(rf * k), transform: "translate(3 0)", fill: "none", stroke: edge, strokeOpacity: ".5", strokeWidth: ".8" })), (fin === "silk" || fin === "metal") && /* @__PURE__ */ React.createElement("path", { d: `M-1,${-rf * 0.86} L${D - 4},${-rf * 0.86}`, stroke: "#fff", strokeOpacity: fin === "metal" ? 0.55 : 0.4, strokeWidth: "2", strokeLinecap: "round" })), /* @__PURE__ */ React.createElement("path", { d: circ(R) + circ(RIM_IN), fillRule: "evenodd", transform: "translate(2 0)", fill: "#0E1113" }), /* @__PURE__ */ React.createElement("path", { d: flangePath, fillRule: "evenodd", fill: `url(#${id}fl)`, stroke: "#6E7A83", strokeOpacity: ".55", strokeWidth: ".8" }), /* @__PURE__ */ React.createElement("path", { d: circ(R - 2.2), fill: "none", stroke: "#000", strokeOpacity: ".35", strokeWidth: "1.2" }), /* @__PURE__ */ React.createElement("path", { d: circ(HUB + 3), fill: "none", stroke: "#7D8992", strokeOpacity: ".35", strokeWidth: "1" }), /* @__PURE__ */ React.createElement("path", { d: `M${-R + 3},-6 A${R - 3},${R - 3} 0 0 1 -6,${-R + 3}`, fill: "none", stroke: "#fff", strokeOpacity: ".28", strokeWidth: "1.4", strokeLinecap: "round" })), gauge && /* @__PURE__ */ React.createElement("g", { className: "crt-g" }, /* @__PURE__ */ React.createElement("path", { d: `M${gx - gr},${gy} A${gr},${gr} 0 0 1 ${gx + gr},${gy}`, fill: "none", stroke: "rgba(127,154,155,.16)", strokeWidth: "7", strokeLinecap: "round" }), p > 0 && /* @__PURE__ */ React.createElement(
-      "path",
-      {
-        d: `M${gx - gr},${gy} A${gr},${gr} 0 0 1 ${gx + gr},${gy}`,
-        fill: "none",
-        stroke: `url(#${id}ga)`,
-        strokeWidth: "7",
-        strokeLinecap: "round",
-        strokeDasharray: arcLen,
-        strokeDashoffset: on ? arcLen * (1 - p / 100) : arcLen,
-        className: "crt-arc",
-        style: { filter: `drop-shadow(0 0 4px ${gcol}88)` }
-      }
-    ), /* @__PURE__ */ React.createElement("g", { stroke: "rgba(160,185,186,.35)", strokeWidth: "1" }, ticks)), gauge && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 17, textAnchor: "middle", className: "crt-pct" }, Math.round(p), "%"), /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 5, textAnchor: "middle", className: "crt-cap" }, capTxt(capG))));
   }
 
   // app/src/ui/ilustracoes.jsx

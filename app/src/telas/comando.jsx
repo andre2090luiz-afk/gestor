@@ -361,7 +361,7 @@ export function CommandCenter() {
           </div>
         </div>
         <div className={"neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok")}>
-          <div className="neo-orb" />
+          <img className="neo-orb-logo" src="ilustracoes/logo-giro.webp" alt="" aria-hidden="true" draggable="false" />
           <div className="neo-asst-b">
             <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAv > 1 && <span className="asst-nav2"><button onClick={() => setTipI((curI - 1 + nAv) % nAv)} aria-label="Aviso anterior">‹</button><span>{curI + 1} de {nAv}</span><button onClick={() => setTipI((curI + 1) % nAv)} aria-label="Próximo aviso">›</button></span>}</div>
             <div className="neo-asst-t asst-t2" data-tip={cur ? cur.k : ""}>{cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."}</div>

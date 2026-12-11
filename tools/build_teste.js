@@ -21,8 +21,9 @@ const nKeys = (html.match(/"gestor3d/g) || []).length;
 must(nKeys > 0, "nao achei as chaves gestor3d no index.html");
 html = html.split('"gestor3d').join('"teste-gestor3d');
 html = html.split('"printar3d-cart"').join('"teste-printar3d-cart"');
-html = html.replace(/(const|var|let) SB_URL = "[^"]*"/, (m, k) => k + " SB_URL = " + JSON.stringify(SB_URL));
-html = html.replace(/(const|var|let) SB_ANON = "[^"]*"/, (m, k) => k + " SB_ANON = " + JSON.stringify(SB_ANON));
+/* aceita "var SB_URL = ..." e também o formato compacto (v5.23) ",SB_URL=..." */
+html = html.replace(/((?:const|var|let)\s+|,)SB_URL\s*=\s*"[^"]*"/, (m, k) => k + "SB_URL=" + JSON.stringify(SB_URL));
+html = html.replace(/((?:const|var|let)\s+|,)SB_ANON\s*=\s*"[^"]*"/, (m, k) => k + "SB_ANON=" + JSON.stringify(SB_ANON));
 must(!html.includes(REAL_REF), "a versao de teste ainda aponta para a nuvem REAL");
 must(!/"gestor3d/.test(html), "sobrou chave sem o prefixo teste-");
 html = html.replace(/<title>Gestor PrintAR 3D[^<]*<\/title>/, "<title>TESTE · Gestor PrintAR 3D</title>");

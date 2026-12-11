@@ -2,7 +2,7 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { PRD_UI } from "../base/acoes-historico.jsx";
 import { nichesText, projNiches } from "../base/cores-kits.jsx";
-import { BoxSellIc, CalendarIc, FileTextIc, GiftIc, Ic, ImageIcon, Plus, PrintIc, SearchIc, UploadIc, XIc, fmt, fmtDate, fmtN, nowStamp, num, todayISO, uid, useEffect, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { BoxSellIc, CalendarIc, FileTextIc, GiftIc, Ic, ImageIcon, Plus, PrintIc, SearchIc, UploadIc, XIc, fmt, fmtDate, fmtN, nowStamp, num, todayISO, uid, useEffect, useRef, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askText } from "../ui/janelas-campos.jsx";
@@ -109,7 +109,7 @@ export function Products() {
         </div>
         <div className="ej2-bd">
           <div className="ej2-ph" title="Abrir o projeto" onClick={() => go({ type: "projectView", item: x.p })}>
-            {x.p.image ? <><img className="bg" src={x.p.image} alt="" aria-hidden="true" /><img src={x.p.image} alt={x.p.name} /></> : <div className="noimg"><ImageIcon size={30} /><span>sem foto</span></div>}
+            {x.p.image ? <><img className="bg" src={fotoUrl(x.p.image)} alt="" aria-hidden="true" /><img src={fotoUrl(x.p.image)} alt={x.p.name} /></> : <div className="noimg"><ImageIcon size={30} /><span>sem foto</span></div>}
           </div>
           <div className="ej2-in">
             <h3>{x.p.name}</h3>
@@ -184,7 +184,7 @@ export function Products() {
               <button key={x.row.id} className={"ec4" + (on ? " on" : "") + (park ? " park" : "")} data-row={x.row.id} data-prod={x.row.projectId} aria-expanded={!!on}
                 title={`${x.p.name} — ${fmtN(x.qty)} un${park ? ` · parado há ${x.age} dias` : ""}`}
                 onClick={() => setPop(on ? null : { id: x.row.id })}>
-                <span className={"ec4-ph" + (x.p.image ? "" : " none")}>{x.p.image ? <img src={x.p.image} alt="" loading="lazy" decoding="async" /> : <ImageIcon size={26} />}</span>
+                <span className={"ec4-ph" + (x.p.image ? "" : " none")}>{x.p.image ? <img src={fotoUrl(x.p.image)} alt="" loading="lazy" decoding="async" /> : <ImageIcon size={26} />}</span>
                 <span className="ec4-q">{fmtN(x.qty)} un</span>
                 {park && <span className="ec4-park" title={`Parado há ${x.age} dias`}><HourglassIc size={13} /></span>}
                 {x.res > 0 && <span className="ec4-rz" title="Tem peças reservadas">🔒</span>}

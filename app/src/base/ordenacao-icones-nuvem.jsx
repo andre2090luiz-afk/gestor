@@ -110,15 +110,18 @@ export const BookOpenIc = Ic('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"
 /* ------------------------------ helpers ------------------------------ */
 export const nowStamp = () => { const d = new Date(); const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-export const fmt = (v) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-export const fmtN = (v, d = 0) => (Number(v) || 0).toLocaleString("pt-BR", { maximumFractionDigits: d });
+/* v5.23: formatadores guardados (mesmo resultado do toLocaleString, sem recriar a regra a cada número — deixa as telas mais rápidas) */
+const NF_BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const NF_N = {};
+export const fmt = (v) => NF_BRL.format(Number(v) || 0);
+export const fmtN = (v, d = 0) => { const k = String(d); const f = NF_N[k] || (NF_N[k] = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: d })); return f.format(Number(v) || 0); };
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 export const monthKey = (iso) => (iso || "").slice(0, 7);
 export const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
 export const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 export const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-export const APP_VERSION = "5.22";
+export const APP_VERSION = "5.23";
 export const APP_UPDATED = "05/12/2026";
 export const STORAGE_KEY = "gestor3d-data-v1";
 export const BACKUP_KEY = "gestor3d-data-v1__bak";        // copia de seguranca interna (so rotaciona de vez em quando)
@@ -144,6 +147,15 @@ export function dataURLtoBlob(u) {
   const bin = atob(body); const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], { type: mime });
+}
+/* v5.23: foto para MOSTRAR na tela. As fotos ficam guardadas como texto (data:...); entregar esse texto enorme ao navegador
+   a cada vez que uma tela abre custa caro. Aqui cada foto vira um endereço curto (blob:) uma única vez e é reaproveitada.
+   Os dados salvos não mudam. Se der qualquer problema, devolve a própria foto como antes. */
+const FOTO_URLS = new Map();
+export function fotoUrl(src) {
+  if (typeof src !== "string" || src.length < 2048 || src.slice(0, 5) !== "data:" || typeof URL === "undefined" || !URL.createObjectURL) return src;
+  const got = FOTO_URLS.get(src); if (got) return got;
+  try { const u = URL.createObjectURL(dataURLtoBlob(src)); if (FOTO_URLS.size > 600) FOTO_URLS.clear(); FOTO_URLS.set(src, u); return u; } catch (e) { return src; }
 }
 export function blobToDataURL(bl) { return new Promise((res) => { const r = new FileReader(); r.onerror = () => res(null); r.onload = () => res(r.result); r.readAsDataURL(bl); }); }
 export async function cloudGetData(uid) { const { data, error } = await sb.from("stores").select("data, updated_at").eq("id", uid).maybeSingle(); if (error) throw error; return data; }

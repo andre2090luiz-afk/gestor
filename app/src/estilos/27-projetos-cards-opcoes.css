@@ -50,3 +50,7 @@
   .neo-pcard.pc .tl{position:static;max-width:none;}
   .neo-pcard.pc .pc-acts > button{min-width:0;}
   
+  /* v5.23: cards fora da tela não são desenhados até chegar perto (mesmo visual; a tela Projetos abre mais rápido).
+     Com o menu "⋯" aberto o card volta ao normal para o menu não ser cortado. */
+  .neo-pcard.pc{content-visibility:auto;contain-intrinsic-size:auto 280px;}
+  .neo-pcard.pc.mn{content-visibility:visible;}

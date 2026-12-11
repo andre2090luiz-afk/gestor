@@ -2,7 +2,7 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { REP_UI } from "../base/acoes-historico.jsx";
 import { CHART_COLORS, LOGO_L, nichesText } from "../base/cores-kits.jsx";
-import { BoxSellIc, Boxes, CircleDollarSign, GiftIc, PrintIc, PrinterIc, SearchIc, ShoppingCart, Th, TrendingUp, WrenchIc, XIc, addDays, fmt, fmtDate, fmtN, num, sortRows, todayISO, useSort, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { BoxSellIc, Boxes, CircleDollarSign, GiftIc, PrintIc, PrinterIc, SearchIc, ShoppingCart, Th, TrendingUp, WrenchIc, XIc, addDays, fmt, fmtDate, fmtN, num, sortRows, todayISO, useSort, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { ChannelsPanel, EvolutionPanel, Forecast, MoneyFlow } from "./relatorios-extra.jsx";
@@ -434,7 +434,7 @@ export function ItemPanel({ from, to, label }) {
                   <tr key={x.id} style={x.active ? undefined : { opacity: .65 }}>
                     <td style={{ fontWeight: 600 }}>
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-                        {x.image ? <img src={x.image} alt="" style={{ width: 28, height: 28, objectFit: "cover", borderRadius: 6 }} /> : null}
+                        {x.image ? <img src={fotoUrl(x.image)} alt="" style={{ width: 28, height: 28, objectFit: "cover", borderRadius: 6 }} /> : null}
                         <span>{x.name}{x.niche && <div style={{ font: "400 11px Inter,sans-serif", color: "var(--t53)" }}>{x.niche}{x.active ? "" : " · inativo"}</div>}</span>
                       </span>
                     </td>

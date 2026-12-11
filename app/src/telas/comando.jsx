@@ -7,6 +7,7 @@ import { LayerA, PhotoPrinter, TrendChart, hexShade, isDarkHex } from "../ui/com
 import { Btn, Combo, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.jsx";
 import { Carretel } from "../ui/carretel.jsx";
+import { Mascote, mascHumor } from "../ui/mascote.jsx";
 
 /* ============================== DASHBOARD ============================== */
 export function Dash() {
@@ -287,7 +288,7 @@ export function ProductionProgress({ o, compact }) {
 }
 
 export function CommandCenter() {
-  const { CC_DRAG, assistantTips, canMoney, perm, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
+  const { CC_DRAG, animPref, isSale, assistantTips, canMoney, perm, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
   const hr = new Date().getHours();
@@ -361,7 +362,7 @@ export function CommandCenter() {
           </div>
         </div>
         <div className={"neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok")}>
-          <img className="neo-orb-logo" src="ilustracoes/logo-giro.webp" alt="" aria-hidden="true" draggable="false" />
+          <Mascote humor={mascHumor(cur)} vendas={data.orders.filter(isSale).length} parado={animPref === "off"} />
           <div className="neo-asst-b">
             <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAv > 1 && <span className="asst-nav2"><button onClick={() => setTipI((curI - 1 + nAv) % nAv)} aria-label="Aviso anterior">‹</button><span>{curI + 1} de {nAv}</span><button onClick={() => setTipI((curI + 1) % nAv)} aria-label="Próximo aviso">›</button></span>}</div>
             <div className="neo-asst-t asst-t2" data-tip={cur ? cur.k : ""}>{cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."}</div>

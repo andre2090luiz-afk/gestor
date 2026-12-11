@@ -1,0 +1,16 @@
+  /* ===== v5.22 Mascote robô no lugar da logo "A" girando (Assistente PrintAR, tela Comando) ===== */
+  .neo-asst .masc{position:relative;width:118px;height:118px;flex-shrink:0;margin:-18px -12px -22px -18px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;}
+  .masc-corpo{position:absolute;inset:0;animation:masc-flutua 3.8s ease-in-out infinite;}
+  .masc-corpo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;filter:drop-shadow(0 4px 10px rgba(20,184,178,.28));}
+  .masc-corpo img.on{opacity:1;}
+  .masc-corpo.pula{animation:masc-pula .7s cubic-bezier(.3,.7,.4,1) 1, masc-flutua 3.8s ease-in-out .7s infinite;}
+  .masc-sombra{position:absolute;left:28%;right:28%;bottom:4%;height:7%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,184,178,.45),transparent);animation:masc-sombra 3.8s ease-in-out infinite;}
+  .masc.dorme .masc-corpo{animation-duration:6s;}
+  .masc.dorme .masc-sombra{animation-duration:6s;}
+  .masc:active .masc-corpo img.on{transform:scale(.95);}
+  @keyframes masc-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes masc-sombra{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.8);opacity:.55}}
+  @keyframes masc-pula{0%{transform:translateY(0) scale(1)}25%{transform:translateY(2px) scale(1.06,.94)}55%{transform:translateY(-12px) scale(.97,1.03)}80%{transform:translateY(1px) scale(1.03,.97)}100%{transform:translateY(0) scale(1)}}
+  .masc.parado .masc-corpo,.masc.parado .masc-sombra{animation:none !important;}
+  @media (prefers-reduced-motion: reduce){ .masc-corpo,.masc-sombra{animation:none !important;} }
+  @media (max-width: 1000px){ .neo-asst .masc{width:80px;height:80px;margin:-10px -8px -10px -12px;} .neo-asst2 .masc + .neo-asst-b{flex:1 1 calc(100% - 76px);min-width:0;} }

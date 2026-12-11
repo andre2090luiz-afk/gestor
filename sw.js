@@ -2,7 +2,7 @@
    - index.html: tenta a internet primeiro (pega a versão nova) e usa a cópia guardada se estiver offline.
    - bibliotecas e fontes: usa a cópia guardada e atualiza por trás.
    - nuvem (Supabase): nunca guarda, sempre direto. */
-const CACHE = "printar-5.20";
+const CACHE = "printar-5.21";
 const ILUS = ["ima-redondo", "tecla-click", "argola-prata", "argola-dourada", "argola-rosa", "argola-azul", "argola-vermelha", "argola-verde", "argola-preta", "sacola-papel", "caixa-25x15x10", "corrente-colorida", "tag-nfc-redonda", "mini-vela-eletronica"].map((k) => "ilustracoes/materiais/" + k + ".webp");
 const CORE = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "ilustracoes/logo-giro.webp", ...ILUS];
 

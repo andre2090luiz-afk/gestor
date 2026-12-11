@@ -86,8 +86,10 @@ export const HoloDonut = ({ items, unit, totalLabel, gid = "hd" }) => {
   const focus = hi >= 0 ? items[hi] : null;
   return (
     <div className="neo-donut">
+      {/* v5.23: o anel pontilhado que gira fica numa camada própria por cima (mesmo desenho), para o navegador não redesenhar a rosca inteira a cada quadro */}
+      <div className="neo-donut-pic">
+      <svg viewBox="0 0 180 180" aria-hidden="true" className="neo-donut-spin neo-spin-slow"><circle cx="90" cy="90" r="84" fill="none" stroke="var(--t144)" strokeWidth="1" strokeDasharray="2 6" /></svg>
       <svg viewBox="0 0 180 180" aria-hidden="true">
-        <circle cx="90" cy="90" r="84" fill="none" stroke="var(--t144)" strokeWidth="1" strokeDasharray="2 6" className="neo-spin-slow" style={{ transformOrigin: "90px 90px" }} />
         <circle cx="90" cy="90" r="74" fill="none" stroke="var(--t93)" strokeWidth="1" />
         <circle cx="90" cy="90" r={R} fill="none" stroke="var(--t248)" strokeWidth="16" />
         {items.map((x, i) => {
@@ -105,6 +107,7 @@ export const HoloDonut = ({ items, unit, totalLabel, gid = "hd" }) => {
         <text x="90" y="84" textAnchor="middle" className="neo-donut-l">{focus ? (focus.name.length > 14 ? focus.name.slice(0, 13) + "…" : focus.name) : totalLabel}</text>
         <text x="90" y="104" textAnchor="middle" className="neo-donut-v">{focus ? `${fmtN(focus.value / total * 100, 0)}%` : unit(total)}</text>
       </svg>
+      </div>
       <div className="neo-donut-leg">
         {items.slice(0, 6).map((x, i) => (
           <div key={i} className={"neo-dl" + (hi === i ? " on" : "")} onMouseEnter={() => setHi(i)} onMouseLeave={() => setHi(-1)}>

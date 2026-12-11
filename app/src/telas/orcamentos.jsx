@@ -2,7 +2,7 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { Q_UI } from "../base/acoes-historico.jsx";
 import { ColorDot, LOGO_DOC, nichesText, splitKitPrice } from "../base/cores-kits.jsx";
-import { CalendarIc, ChevDownIc, ClockIc, EyeIc, CheckCircle2, CopyIc, DownloadIc, Package, Pencil, Plus, PrintIc, ReceiptIc, SearchIc, Trash2, WaIc, WhatsIc, XIc, addDays, fmt, fmtDate, fmtN, monthKey, num, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { CalendarIc, ChevDownIc, ClockIc, EyeIc, CheckCircle2, CopyIc, DownloadIc, Package, Pencil, Plus, PrintIc, ReceiptIc, SearchIc, Trash2, WaIc, WhatsIc, XIc, addDays, fmt, fmtDate, fmtN, monthKey, num, todayISO, uid, useEffect, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { PIX_TYPES, QRSvg, pixArtPNG, pixKeyDisplay, pixKeyNormalized, pixPayload, pixReady } from "../base/pix.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
@@ -82,7 +82,7 @@ export function Quotes() {
     const cor = itemCor(it);
     return (
       <span key={it.id} className={"or-thumb" + (small ? " s" : "") + (p && p.image ? "" : " nofoto")}>
-        {p && p.image ? <img src={p.image} alt={itemName(it)} loading="lazy" decoding="async" draggable={false} /> : <Package size={small ? 15 : 19} />}
+        {p && p.image ? <img src={fotoUrl(p.image)} alt={itemName(it)} loading="lazy" decoding="async" draggable={false} /> : <Package size={small ? 15 : 19} />}
         {cs.length > 0 && <span className="or-dots">{cs.slice(0, 3).map((c, i) => <i key={i} style={{ background: (c.fil && c.fil.colorHex) || "var(--t267)" }} />)}</span>}
         {!small && <span className="or-tip"><b>{itemName(it)}</b><span>{fmtN(it.qty)} un{cor ? " · " + cor : ""}</span></span>}
       </span>
@@ -286,7 +286,7 @@ export function QuoteModal({ item, presetClient, presetProject }) {
           <div key={it.id} style={{ display: "grid", gridTemplateColumns: "2fr 62px 100px 110px 110px 34px", gap: 8, marginBottom: 8, alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
               {p && (p.image
-                ? <img src={p.image} alt="" style={{ width: 30, height: 30, objectFit: "cover", borderRadius: 6, border: "1px solid var(--t5)", flexShrink: 0, display: "block" }} />
+                ? <img src={fotoUrl(p.image)} alt="" style={{ width: 30, height: 30, objectFit: "cover", borderRadius: 6, border: "1px solid var(--t5)", flexShrink: 0, display: "block" }} />
                 : <span style={{ width: 30, height: 30, borderRadius: 6, border: "1px solid var(--t5)", background: "var(--t68)", flexShrink: 0, display: "block" }} />)}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Combo value={it.projectId} onChange={(v) => { const np = projMap[v]; setItem(i, { projectId: v, unitPrice: it.unitPrice || sugPrice(np), filChoices: {} }); }} placeholder="— item avulso —"

@@ -1,8 +1,10 @@
   /* ===== v4.45 visual "Central de Comando" ===== */
   html,body{background:var(--t9);}
   .neo-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(900px 500px at 60% -10%,var(--t10),transparent 60%),radial-gradient(600px 420px at 100% 100%,var(--t11),transparent 60%),linear-gradient(var(--t12) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,var(--t12) 1px,transparent 1px) 0 0/32px 32px,var(--t9);}
-  .neo-scan{position:fixed;left:0;right:0;height:120px;top:-120px;background:linear-gradient(180deg,transparent,var(--t13),transparent);animation:neoScan 7s linear infinite;pointer-events:none;z-index:1;}
-  @keyframes neoScan{to{top:100%}}
+  .neo-scan{position:fixed;left:0;right:0;height:120px;top:0;transform:translateY(-120px);will-change:transform;background:linear-gradient(180deg,transparent,var(--t13),transparent);animation:neoScan 7s linear infinite;pointer-events:none;z-index:1;}
+  /* v5.23: mesma faixa, mas andando por "transform" (a placa de vídeo faz sozinha, sem recalcular a página 60x por segundo) */
+  @keyframes neoScan{from{transform:translateY(-120px)}to{transform:translateY(100vh)}}
+  @supports (height:100dvh){ @keyframes neoScan{from{transform:translateY(-120px)}to{transform:translateY(100dvh)}} }
   .app-main{position:relative;z-index:2;}
   .app-aside{background:linear-gradient(180deg,var(--t14),var(--t15)) !important;border-right:1px solid var(--t5);}
   .neo-brand{padding:18px 14px 14px;border-bottom:1px solid var(--t16);}

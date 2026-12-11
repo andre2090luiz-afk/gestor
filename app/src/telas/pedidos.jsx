@@ -2,7 +2,7 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { ORD_UI } from "../base/acoes-historico.jsx";
 import { ColorDot, STATUSES, colorKey, nichesText } from "../base/cores-kits.jsx";
-import { AlertTriangle, CalculatorIc, CheckCircle2, FileTextIc, ImageIcon, Package, Pencil, Plus, SearchIc, ShoppingCart, Th, Trash2, WrenchIc, ZapIc, addDays, fmt, fmtDate, fmtN, monthKey, nowStamp, num, sortRows, todayISO, uid, useSort, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { AlertTriangle, CalculatorIc, CheckCircle2, FileTextIc, ImageIcon, Package, Pencil, Plus, SearchIc, ShoppingCart, Th, Trash2, WrenchIc, ZapIc, addDays, fmt, fmtDate, fmtN, monthKey, nowStamp, num, sortRows, todayISO, uid, useSort, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { pixReady } from "../base/pix.jsx";
 import { useApp } from "../contexto.jsx";
 import { ProductionProgress } from "./comando.jsx";
@@ -32,7 +32,7 @@ export function KitRow({ kit, orders, aberto, toggle, render }) {
         <td><div className="neo-odt">{fmtDate(dataMin).slice(0, 5)}<small>{entregas.length ? `entrega ${fmtDate(entregas[entregas.length - 1]).slice(0, 5)}` : "sem prazo"}</small></div></td>
         <td>
           <button className="neo-opj kit" onClick={toggle} title={aberto ? "Recolher itens" : "Ver itens"}>
-            <span className="neo-stack">{[...new Set(orders.map((o) => o.projectId))].slice(0, 3).map((pid, i) => { const pp = projMap[pid]; return pp && pp.image ? <img key={pid} src={pp.image} alt="" className="th2 img" style={{ zIndex: 3 - i }} /> : <span key={pid} className="th2" style={{ zIndex: 3 - i }}><Package size={14} /></span>; })}</span>
+            <span className="neo-stack">{[...new Set(orders.map((o) => o.projectId))].slice(0, 3).map((pid, i) => { const pp = projMap[pid]; return pp && pp.image ? <img key={pid} src={fotoUrl(pp.image)} alt="" className="th2 img" style={{ zIndex: 3 - i }} /> : <span key={pid} className="th2" style={{ zIndex: 3 - i }}><Package size={14} /></span>; })}</span>
             <span><b>{kit} · {orders.length} itens</b><small>{aberto ? "recolher ▴" : "clique para ver os itens ▾"}</small></span>
           </button>
         </td>
@@ -222,7 +222,7 @@ export function Orders() {
         <td>{!dentroDoKit && <div className="neo-odt">{fmtDate(o.date).slice(0, 5)}<small>{o.dueDate && !isDone(o) ? `entrega ${fmtDate(o.dueDate).slice(0, 5)}` : isDone(o) ? (o.status === "Entregue" ? "entregue" : "concluído") : "sem prazo"}</small></div>}</td>
         <td>
           <div className="neo-opj">
-            {dentroDoKit && <span className="sub">↳</span>}{p && p.image ? <img src={p.image} alt="" className={"th2 img" + (dentroDoKit ? " sm" : "")} /> : <span className={"th2" + (dentroDoKit ? " sm" : "")}><Package size={dentroDoKit ? 13 : 15} /></span>}
+            {dentroDoKit && <span className="sub">↳</span>}{p && p.image ? <img src={fotoUrl(p.image)} alt="" className={"th2 img" + (dentroDoKit ? " sm" : "")} /> : <span className={"th2" + (dentroDoKit ? " sm" : "")}><Package size={dentroDoKit ? 13 : 15} /></span>}
             <span><b>{projName(o)}</b>{(colorTxt || o.giftNote) && <small>{dentroDoKit && colorTxt ? "" : ""}{colorTxt}{colorTxt && o.giftNote ? " · " : ""}{o.giftNote || ""}</small>}</span>
           </div>
         </td>
@@ -297,7 +297,7 @@ export function OrderModal({ item, presetProject }) {
         <div><L>Projeto</L>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             {p && (p.image
-              ? <img src={p.image} alt="" title={p.name} style={{ width: 38, height: 38, objectFit: "cover", borderRadius: 8, border: "1px solid var(--t5)", flexShrink: 0, display: "block" }} />
+              ? <img src={fotoUrl(p.image)} alt="" title={p.name} style={{ width: 38, height: 38, objectFit: "cover", borderRadius: 8, border: "1px solid var(--t5)", flexShrink: 0, display: "block" }} />
               : <span style={{ width: 38, height: 38, borderRadius: 8, border: "1px solid var(--t5)", background: "var(--t68)", flexShrink: 0, display: "grid", placeItems: "center", color: "#4A5559" }}><ImageIcon size={16} /></span>)}
             <div style={{ flex: 1, minWidth: 0 }}>
               <Combo value={f.projectId} onChange={(v) => setF({ ...f, projectId: v, filChoices: {}, partPrinters: {} })} placeholder="Selecionar projeto…"

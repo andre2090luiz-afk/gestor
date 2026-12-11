@@ -116,6 +116,7 @@
   .neo-g2b{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-bottom:14px;}
   .neo-donut{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center;}
   .neo-donut svg{width:180px;height:180px;}
+  .neo-donut-pic{position:relative;width:180px;height:180px;} .neo-donut-pic svg{display:block;position:relative;} .neo-donut-pic .neo-donut-spin{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;}
   .neo-donut-l{font:600 9.5px 'JetBrains Mono',monospace;fill:var(--t99);letter-spacing:.08em;}
   .neo-donut-v{font:700 15px 'Space Grotesk',sans-serif;fill:#F3F6F6;}
   .neo-spin-slow{animation:neoSpin 18s linear infinite;}

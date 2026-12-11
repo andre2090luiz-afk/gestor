@@ -20,6 +20,17 @@ export const hexLum = (hex) => { const x = hexShade(hex, 0).slice(1); const c = 
 export const LayerA = ({ size = 74, fill = 1, tone = "t", animate = false, gid = "la" }) => {
   const cols = tone === "o" ? ["#FFAA5C", "#E0700F"] : ["#3FE3D8", "#0A6E6D"];
   const n = 7, on = Math.round(Math.max(0, Math.min(1, fill)) * n);
+  /* v5.23: a versão animada é desenhada com camadas HTML (mesmo formato, cores e movimento): assim a placa de vídeo anima sozinha
+     e o navegador não precisa redesenhar a logo com o brilho 60 vezes por segundo */
+  if (animate) return (
+    <div className="neo-a anim neo-a-h" style={{ width: size, height: size }} aria-hidden="true">
+      <div className="neo-a-clip">
+        {Array.from({ length: n }).map((_, i) => (
+          <i key={i} style={{ top: ((16 + i * 13) / 1.2) + "%", background: (n - 1 - i) < on ? `linear-gradient(180deg,${cols[0]},${cols[1]})` : "var(--t244)", animationDelay: ((n - 1 - i) * 0.18) + "s" }} />
+        ))}
+      </div>
+    </div>
+  );
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} className={animate ? "neo-a anim" : "neo-a"} aria-hidden="true">
       <defs>

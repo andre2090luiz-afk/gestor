@@ -14,6 +14,11 @@
   .neo-hero{display:flex;align-items:center;gap:22px;padding:16px 22px;flex-wrap:wrap;background:linear-gradient(115deg,rgba(10,110,109,.5),var(--t32) 55%,var(--t33));border-color:var(--t34);}
   .neo-a{flex-shrink:0;filter:drop-shadow(0 0 18px var(--t35));}
   .neo-a.anim rect{animation:neoLay 3.4s ease-in-out infinite;}
+  /* v5.23: logo animada em HTML (A recortado + 7 camadas). -60% da altura da camada = os mesmos 6 pontos do desenho original */
+  .neo-a-h{position:relative;} .neo-a-h .neo-a-clip{position:absolute;inset:0;clip-path:polygon(50% 11.6667%,88.3333% 88.3333%,70% 88.3333%,50% 53.3333%,30% 88.3333%,11.6667% 88.3333%);}
+  .neo-a-h .neo-a-clip i{position:absolute;left:6.6667%;width:86.6667%;height:8.3333%;display:block;}
+  .neo-a-h.anim .neo-a-clip i{animation:neoLayH 3.4s ease-in-out infinite;}
+  @keyframes neoLayH{0%,8%{opacity:0;transform:translateY(-60%)}22%,85%{opacity:1;transform:none}100%{opacity:0}}
   @keyframes neoLay{0%,8%{opacity:0;transform:translateY(-6px)}22%,85%{opacity:1;transform:none}100%{opacity:0}}
   .neo-greet{margin:0;font:700 25px 'Space Grotesk',sans-serif;letter-spacing:-.5px;color:var(--t36);}
   .neo-greet em{font-style:normal;background:linear-gradient(90deg,#3FD1CE,#F5821F);-webkit-background-clip:text;background-clip:text;color:transparent;}

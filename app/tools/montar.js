@@ -13,6 +13,9 @@ const res = esbuild.buildSync({
   bundle: true, write: false, format: "iife", charset: "utf8",
   loader: { ".jsx": "jsx" }, jsx: "transform", jsxFactory: "React.createElement", jsxFragment: "React.Fragment",
   target: "es2020", legalComments: "none", logLevel: "warning",
+  /* v5.23: tira espaços e simplifica o código (o navegador baixa e lê mais rápido). Os nomes NÃO são trocados,
+     para as mensagens de erro continuarem legíveis e o build_teste.js achar SB_URL/SB_ANON. */
+  minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: false,
 });
 let js = res.outputFiles[0].text;
 if (js.includes("</script")) js = js.replace(/<\/script/g, "<\\/script");

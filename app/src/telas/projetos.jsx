@@ -3,7 +3,7 @@
 import { PJ_UI } from "../base/acoes-historico.jsx";
 import { CalcModal, calcChannelPrices } from "../base/calculadora.jsx";
 import { ColorDot, ColorsEditor, PROJ_TAB, compressImage, hasNiche, nichesText, projNiches } from "../base/cores-kits.jsx";
-import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterIc, TagIc, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, ZoomIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterIc, TagIc, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, ZoomIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { ExtrasEditor, PartsEditor, fmtHM, newPart, partsFilTotals, partsHours, partsWall } from "../ui/editores.jsx";
@@ -161,19 +161,20 @@ export function ProjectCardOpt({ p, idx, sold, rank, cols, mg, menu, setMenu, v 
     {p.active === false && <span className="bdg off">Inativo</span>}
   </>;
   const dots = cols.length > 0 && <div className="dots">{cols.slice(0, 7).map((c, i) => <i key={i} style={{ background: c.hex }} title={c.name} />)}{cols.length > 7 && <em>+{cols.length - 7}</em>}</div>;
-  const photo = p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>;
+  const photo = p.image ? <img src={fotoUrl(p.image)} alt={p.name} loading="lazy" /> : <div className="noimg"><ImageIcon size={34} /><span>sem foto</span></div>;
   const priceTxt = price > 0 ? fmt(price) : "sem preço";
   const mgTxt = mg == null ? "—" : `${fmtN(mg, 0)}%`;
   const specs = noFil ? <span className="warn"><AlertTriangle size={12} />sem filamento</span>
     : <><span><CubeIc size={13} />{fmtN(grams)}g</span><span><ClockIc size={13} />{fmtN(p.hours, 1)}h</span></>;
-  const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "");
+  const cls = "neo-pcard pc pc-" + v + (p.active === false ? " off" : "") + (menu === p.id ? " mn" : "");
   const style = menu === p.id ? { zIndex: 30 } : undefined;
 
-  /* C — Ficha lateral: foto quadrada à esquerda, números à direita (mais compacto, cabe mais por tela) */
+  /* C — Ficha lateral: foto quadrada à esquerda, números à direita (mais compacto, cabe mais por tela)
+     v5.23: no C a foto cobre o quadro inteiro, então o fundo borrado (que ficava escondido atrás dela) não é mais desenhado — mesmo visual, bem mais leve */
   return (
     <Reveal className={cls} delay={Math.min(idx, 11) * 35} style={style} title={p.name}>
       <div className="pc-main" onClick={open}>
-        <div className="pc-ph">{p.image && <img className="blur" src={p.image} alt="" aria-hidden="true" />}{photo}<div className="pc-bdgs">{bdgs}</div></div>
+        <div className="pc-ph">{p.image && v !== "c" && <img className="blur" src={fotoUrl(p.image)} alt="" aria-hidden="true" />}{photo}<div className="pc-bdgs">{bdgs}</div></div>
         <div className="pc-info">
           <div className="tl">{niches}</div>
           <b className="pc-name">{p.name}</b>
@@ -212,7 +213,7 @@ export function KitsTab({ tabs }) {
             return (
               <Reveal key={k.id} className={"neo-pcard kit-card" + (k.active === false ? " off" : "")} delay={Math.min(idx, 11) * 35} style={menu === k.id ? { zIndex: 30 } : undefined} title={k.name}>
                 <div className="ph">
-                  {k.image ? <img src={k.image} alt={k.name} /> : <div className="noimg"><Package size={30} /></div>}
+                  {k.image ? <img src={fotoUrl(k.image)} alt={k.name} /> : <div className="noimg"><Package size={30} /></div>}
                   <div className="tl"><span className="nch kit">KIT</span>{(k.niches || []).slice(0, 1).map((n) => <span key={n} className="nch">{n}</span>)}</div>
                   <div className="tr">{kitReady(k) && <span className="bdg t">pronta entrega</span>}{k.active === false && <span className="bdg off">Inativo</span>}</div>
                   <div className="nm"><b>{k.name}</b></div>
@@ -267,7 +268,7 @@ export function KitModal({ item, isCopy }) {
           return (
             <div key={it.id || i} className="kit-line" style={{ display: "grid", gridTemplateColumns: "1fr 70px 110px 34px", gap: 8, alignItems: "center", marginBottom: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
-                {p && p.image ? <img src={p.image} alt="" style={{ width: 30, height: 30, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 30, height: 30, borderRadius: 6, background: "var(--t28)", border: "1px solid var(--t5)", flexShrink: 0 }} />}
+                {p && p.image ? <img src={fotoUrl(p.image)} alt="" style={{ width: 30, height: 30, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} /> : <span style={{ width: 30, height: 30, borderRadius: 6, background: "var(--t28)", border: "1px solid var(--t5)", flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <Combo value={it.projectId} onChange={(v) => setIt(i, { projectId: v })} placeholder="Escolher projeto…"
                     options={data.projects.filter((x) => x.active !== false || x.id === it.projectId).map((x) => ({ value: x.id, label: x.name, sub: num(x.salePrice) > 0 ? fmt(x.salePrice) : "sem preço" }))} />
@@ -371,15 +372,15 @@ export function ProjectViewModal({ item: p }) {
         <div className="j2-photo">
           {photos.length > 0 ? (
             <div className={"main" + (tall ? " tall" : "")} onClick={() => setZoom(true)} title="Clique para ampliar (foto inteira)">
-              <img className="blur" src={photo} alt="" aria-hidden="true" />
-              <img className="pic" src={photo} alt={p.name} ref={(i) => { if (i && i.complete && i.naturalWidth) { const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); } }} onLoad={(e) => { const i = e.currentTarget; const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); }} />
+              <img className="blur" src={fotoUrl(photo)} alt="" aria-hidden="true" />
+              <img className="pic" src={fotoUrl(photo)} alt={p.name} ref={(i) => { if (i && i.complete && i.naturalWidth) { const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); } }} onLoad={(e) => { const i = e.currentTarget; const t = i.naturalWidth / i.naturalHeight < 0.95; if (t !== tall) setTall(t); }} />
               <span className="zoom"><ZoomIc size={15} /></span>
             </div>
           ) : (
             <div className="main none"><ImageIcon size={30} />Sem fotos cadastradas</div>
           )}
           {photos.length > 1 && (
-            <div className="thumbs">{photos.map((src, i) => <button key={i} className={i === big ? "on" : ""} onClick={() => setBig(i)} title={`Foto ${i + 1}`}><img src={src} alt="" /></button>)}</div>
+            <div className="thumbs">{photos.map((src, i) => <button key={i} className={i === big ? "on" : ""} onClick={() => setBig(i)} title={`Foto ${i + 1}`}><img src={fotoUrl(src)} alt="" /></button>)}</div>
           )}
         </div>
 
@@ -475,7 +476,7 @@ export function ProjectViewModal({ item: p }) {
         <Btn kind="ghost" onClick={() => setModal(null)}>Fechar</Btn>
         <Btn onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} />Editar projeto</Btn>
       </div>
-      {zoom && photo && <div className="j2-zoom" onClick={() => setZoom(false)} title="Clique para fechar"><img src={photo} alt={p.name} /></div>}
+      {zoom && photo && <div className="j2-zoom" onClick={() => setZoom(false)} title="Clique para fechar"><img src={fotoUrl(photo)} alt={p.name} /></div>}
     </Modal>
   );
 }

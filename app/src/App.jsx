@@ -1845,7 +1845,7 @@ Vamos tirar essa ideia da tela? 🚀${contact ? `\n${contact}` : ""}`;
     return `Oi, ${firstName(c && c.name)}! Tudo bem? 😊\nPassando para saber se ficou alguma dúvida no orçamento ${q.code} (${fmt(quoteTotal(q))}).${q.validUntil ? `\nEle vale até ${fmtDate(q.validUntil)}.` : ""}\nSe quiser, posso ajustar quantidade, cores ou prazo. É só me chamar!${si.name ? `\n— ${si.name}` : ""}`;
   };
   const Q_EVENT_TXT = { created: "Orçamento criado", pdf: "PDF gerado", wa: "Enviado no WhatsApp", pix: "Arte do PIX gerada", reminder: "Lembrete enviado no WhatsApp", renewed: "Validade renovada", approved: "Aprovado — virou pedido", refused: "Recusado" };
-  const Q_TONE = { Pendente: "#6FA0EA", Aprovado: "#3FD1CE", Recusado: "#FF6B6B", Expirado: "#FF8A8A" };
+  const Q_TONE = { Pendente: "#F5B544", Aprovado: "#3FD1CE", Recusado: "#FF6B6B", Expirado: "#8FA0AC" };
 
   /* =============================== FINANCEIRO ============================== */
   const FIN_SRC = { card: { l: "CARTÃO", c: "#6FA0EA", ic: "💳" }, sale: { l: "VENDA", c: "#3FD1CE", ic: "↑" }, recv: { l: "A RECEBER", c: "#FFAA5C", ic: "↑" }, exp: { l: "GASTO", c: "#8FA0AC", ic: "↓" }, fix: { l: "FIXO", c: "#FFD166", ic: "🗓" }, man: { l: "AVULSO", c: "#A88AF0", ic: "✍" } };

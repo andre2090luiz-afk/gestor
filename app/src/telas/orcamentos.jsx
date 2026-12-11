@@ -2,7 +2,7 @@
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { Q_UI } from "../base/acoes-historico.jsx";
 import { ColorDot, LOGO_DOC, nichesText, splitKitPrice } from "../base/cores-kits.jsx";
-import { CheckCircle2, CopyIc, DownloadIc, Package, Pencil, Plus, PrintIc, ReceiptIc, SearchIc, Trash2, WaIc, WhatsIc, XIc, addDays, fmt, fmtDate, fmtN, monthKey, num, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { CalendarIc, ChevDownIc, ClockIc, EyeIc, CheckCircle2, CopyIc, DownloadIc, Package, Pencil, Plus, PrintIc, ReceiptIc, SearchIc, Trash2, WaIc, WhatsIc, XIc, addDays, fmt, fmtDate, fmtN, monthKey, num, todayISO, uid, useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { PIX_TYPES, QRSvg, pixArtPNG, pixKeyDisplay, pixKeyNormalized, pixPayload, pixReady } from "../base/pix.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
@@ -69,26 +69,49 @@ export function Quotes() {
     if (st === "Recusado") return <div className="neo-qval"><b style={{ color: "var(--t84)" }}>recusado</b><small>{q.validUntil ? `validade ${fmtDate(q.validUntil).slice(0, 5)}` : ""}</small></div>;
     if (!q.validUntil) return <div className="neo-qval"><b className="mut">sem validade</b></div>;
     const d = daysUntil(q.validUntil);
-    if (d < 0) return <div className="neo-qval"><b style={{ color: "var(--t84)" }}>expirou há {-d} dia{-d > 1 ? "s" : ""}</b><small>era {fmtDate(q.validUntil)}</small></div>;
+    if (d < 0) return <div className="neo-qval"><b style={{ color: Q_TONE.Expirado }}>expirou há {-d} dia{-d > 1 ? "s" : ""}</b><small>era {fmtDate(q.validUntil)}</small></div>;
     return <div className="neo-qval"><b style={{ color: d <= 3 ? "var(--t48)" : "var(--t30)" }}>{d === 0 ? "vence hoje" : d === 1 ? "vence amanhã" : `vence em ${d} dias`}</b><small>até {fmtDate(q.validUntil)}</small></div>;
   };
-  const itemsPreview = (q) => {
+  /* v5.21: lista comercial com miniaturas + detalhes abertos logo abaixo da linha */
+  const itemName = (it) => { const p = projMap[it.projectId]; return it.desc || (p ? p.name : "Item avulso"); };
+  const itemCor = (it) => { const p = projMap[it.projectId]; return p && itemColors(p, it.filChoices).length ? itemColorsText(p, it.filChoices) : ""; };
+  /* miniatura: foto original do projeto; sem foto, um icone discreto. A bolinha mostra a cor escolhida (nao cria foto nova) */
+  const thumb = (it, small) => {
+    const p = projMap[it.projectId];
+    const cs = p ? itemColors(p, it.filChoices) : [];
+    const cor = itemCor(it);
+    return (
+      <span key={it.id} className={"or-thumb" + (small ? " s" : "") + (p && p.image ? "" : " nofoto")}>
+        {p && p.image ? <img src={p.image} alt={itemName(it)} loading="lazy" decoding="async" draggable={false} /> : <Package size={small ? 15 : 19} />}
+        {cs.length > 0 && <span className="or-dots">{cs.slice(0, 3).map((c, i) => <i key={i} style={{ background: (c.fil && c.fil.colorHex) || "var(--t267)" }} />)}</span>}
+        {!small && <span className="or-tip"><b>{itemName(it)}</b><span>{fmtN(it.qty)} un{cor ? " · " + cor : ""}</span></span>}
+      </span>
+    );
+  };
+  const thumbs = (q) => {
     const its = q.items || [];
     return (
-      <div className="neo-qitems">
-        {its.slice(0, 2).map((it) => { const p = projMap[it.projectId]; const cs = p ? itemColors(p, it.filChoices) : []; return (
-          <span key={it.id}><i style={{ background: cs[0] && cs[0].fil ? (cs[0].fil.colorHex || "var(--t267)") : "var(--t267)" }} />{fmtN(it.qty)}× {it.desc || (p ? p.name : "Item")}{cs.length ? <em>{cs.length > 1 ? `${cs.length} cores` : colorName(cs[0].fil)}</em> : null}</span>
-        ); })}
-        {its.length > 2 && <span className="more">+{its.length - 2} ite{its.length - 2 > 1 ? "ns" : "m"}</span>}
-        {its.length === 0 && <span className="more">sem itens</span>}
+      <div className="or-thumbs">
+        {its.slice(0, 3).map((it) => thumb(it))}
+        {its.length > 3 && <span className="or-more" title={its.slice(3).map((it) => `${fmtN(it.qty)}× ${itemName(it)}${itemCor(it) ? " · " + itemCor(it) : ""}`).join("\n")}>+{its.length - 3}</span>}
+        {its.length === 0 && <span className="or-none">sem itens</span>}
       </div>
     );
   };
-  const timeline = (q, st) => {
-    const ev = [{ d: q.date, t: "created" }, ...(q.events || [])];
+  const timeline = (q, st, nOrd) => {
+    const n = nOrd.length;
+    const ped = n ? ` (${n} pedido${n > 1 ? "s" : ""})` : "";
+    const ev = [{ d: q.date, t: "created" }, ...(q.events || [])].map((e) => ({ ...e, txt: (Q_EVENT_TXT[e.t] || e.t) + (e.t === "approved" ? ped : "") }));
+    /* aprovado antes de existir o registro "approved": usa a data em que os pedidos foram criados (dado gravado) */
+    if (st === "Aprovado" && n && !ev.some((e) => e.t === "approved")) {
+      const ds = nOrd.map((o) => (o.ts || o.date || "").slice(0, 10)).filter(Boolean).sort();
+      if (ds[0]) ev.push({ d: ds[0], t: "orders", txt: `Virou pedido${ped}` });
+    }
+    if (st === "Expirado" && q.validUntil) ev.push({ d: q.validUntil, t: "expired", txt: "Validade terminou (expirou)" });
+    const sorted = ev.map((e, i) => [e, i]).sort((x, y) => ((x[0].d || "") < (y[0].d || "") ? -1 : (x[0].d || "") > (y[0].d || "") ? 1 : x[1] - y[1])).map((x) => x[0]);
     return (
-      <div className="neo-tline">
-        {ev.map((e, i) => <div key={i} className="print-row"><span className="d">{fmtDate(e.d).slice(0, 5)}</span><span>{Q_EVENT_TXT[e.t] || e.t}</span></div>)}
+      <div className="neo-tline or-tline">
+        {sorted.map((e, i) => <div key={i} className={"print-row" + (e.t === "refused" || e.t === "expired" ? " fail-row" : "")}><span className="d">{fmtDate(e.d).slice(0, 5)}</span><span>{e.txt}</span></div>)}
         {st === "Pendente" && q.validUntil && <div className="print-row fut"><span className="d">{fmtDate(q.validUntil).slice(0, 5)}</span><span>Vence se não for aprovado</span></div>}
       </div>
     );
@@ -120,29 +143,38 @@ export function Quotes() {
       </div>
       {all.length === 0 ? <Card><Empty icon={ReceiptIc} action="Novo orçamento" onAction={() => setModal({ type: "quote" })} text="Nenhum orçamento criado" hint="Monte um orçamento profissional em PDF e envie pelo WhatsApp para o seu cliente." /></Card>
         : list.length === 0 ? <div className="neo-hud neo-empty">Nenhum orçamento neste filtro. <a onClick={() => { setQStatus("Todos"); setQq(""); setQMonth(""); }}>Ver todos</a></div>
-        : pageList.map((q, idx) => {
+        : <>
+          <div className="or-head" aria-hidden="true"><span>Código / data</span><span>Cliente</span><span>Produtos (principais)</span><span className="r">Valor</span><span>Status</span><span className="r">Ações</span></div>
+          {pageList.map((q, idx) => {
           const c = cliMap[q.clientId];
           const st = quoteState(q);
           const isOpen = open === q.id;
           const disc = num(q.discount);
+          const its = q.items || [];
+          const sub = its.reduce((s, it) => s + num(it.qty) * num(it.unitPrice), 0);
           const nOrders = st === "Aprovado" ? data.orders.filter((o) => o.quoteCode === q.code) : [];
+          const toggle = () => setOpen(isOpen ? null : q.id);
           return (
-            <Reveal key={q.id} className={"neo-qrow" + (isOpen ? " open" : "") + (st === "Expirado" || st === "Recusado" ? " bad" : "")} delay={Math.min(idx, 8) * 35} style={{ "--qc": Q_TONE[st] || "#7F9A9B", ...(menu === q.id ? { zIndex: 30 } : null) }}>
+            <Reveal key={q.id} className={"neo-qrow or-row" + (isOpen ? " open" : "") + (st === "Recusado" ? " bad" : "") + (st === "Expirado" ? " exp" : "")} delay={Math.min(idx, 8) * 35} style={{ "--qc": Q_TONE[st] || "#7F9A9B", ...(menu === q.id ? { zIndex: 30 } : null) }}>
               <div className="neo-qstripe" />
               <div className="neo-qbody" data-code={q.code}>
-                <div className="neo-qline" onClick={() => setOpen(isOpen ? null : q.id)}>
-                  <div className="neo-qcode">{q.code}<small>{fmtDate(q.date)}</small></div>
-                  <div className="neo-qcli"><span className="av">{(c ? c.name : (q.clientName || "?")).trim().charAt(0).toUpperCase()}</span><div><b>{c ? c.name : (q.clientName || "—")}</b><small>{c && c.phone ? c.phone : "sem telefone"}</small></div></div>
-                  {itemsPreview(q)}
+                <div className="neo-qline or-line" onClick={toggle}>
+                  <div className="or-id">
+                    <button className="or-chev" aria-expanded={isOpen} title={isOpen ? "Recolher detalhes" : "Ver detalhes"} onClick={(e) => { e.stopPropagation(); toggle(); }}><ChevDownIc size={16} /></button>
+                    <div className="neo-qcode">{q.code}<small>{fmtDate(q.date)}</small></div>
+                  </div>
+                  <div className="neo-qcli"><span className="av">{(c ? c.name : (q.clientName || "?")).trim().charAt(0).toUpperCase()}</span><div><b title={c ? c.name : (q.clientName || "")}>{c ? c.name : (q.clientName || "—")}</b><small>{c && c.phone ? c.phone : "sem telefone"}</small></div></div>
+                  {thumbs(q)}
                   <div className="neo-qtot">{fmt(quoteTotal(q))}{disc > 0 && <small>−{fmt(disc)} desc.</small>}</div>
-                  <div><span className="neo-qpill" style={{ color: Q_TONE[st] }}>{st}</span>{valBox(q, st)}</div>
-                  <div className="neo-oacts" onClick={(e) => e.stopPropagation()}>
-                    {st === "Pendente" && <button className="neo-bp q-approve" title="Aprovar e criar os pedidos" onClick={() => setModal({ type: "pay", mode: "approve", quoteId: q.id })}><CheckCircle2 size={13} />Aprovar</button>}
+                  <div className="or-st"><span className="neo-qpill" style={{ color: Q_TONE[st] }}>{st}</span>{valBox(q, st)}</div>
+                  <div className="neo-oacts or-acts" onClick={(e) => e.stopPropagation()}>
+                    {st === "Pendente" && <button className="neo-bp q-approve" title="Aprovar e criar os pedidos" onClick={() => setModal({ type: "pay", mode: "approve", quoteId: q.id })}><CheckCircle2 size={14} />Aprovar</button>}
                     {st === "Expirado" && <button className="neo-bg2 q-renew" title={`Reabrir com validade de ${num(data.settings.quoteValidityDays) || 7} dias`} onClick={() => renew(q)}>↻ Renovar</button>}
-                    {st === "Aprovado" && <button className="neo-bg2" onClick={() => setTab(nOrders.some((o) => !isDone(o)) ? "pen" : "ped")}>Ver pedido →</button>}
-                    <button className="neo-bg2 ic" title="Gerar PDF" onClick={() => { quoteEvent(q, "pdf"); setModal({ type: "printQuote", quote: q }); }}><PrintIc size={14} /></button>
-                    <button className="neo-bg2" title="Imagem com QR e chave PIX para mandar no WhatsApp" onClick={() => { quoteEvent(q, "pix"); openPix(q.code, q.clientId); }}>PIX</button>
-                    <button className="neo-bg2 ic wa" title="Enviar o orçamento no WhatsApp" onClick={() => { quoteEvent(q, "wa"); window.open(waLink(q), "_blank"); }}><WhatsIc size={14} /></button>
+                    {st === "Aprovado" && <button className="neo-bg2 ic q-verped" title="Ver pedido" onClick={() => setTab(nOrders.some((o) => !isDone(o)) ? "pen" : "ped")}><EyeIc size={15} /></button>}
+                    {st === "Recusado" && <button className="neo-bg2 ic" title={isOpen ? "Recolher detalhes" : "Ver detalhes"} onClick={toggle}><EyeIc size={15} /></button>}
+                    <button className="neo-bg2 ic" title="Imprimir / gerar PDF do orçamento" onClick={() => { quoteEvent(q, "pdf"); setModal({ type: "printQuote", quote: q }); }}><PrintIc size={15} /></button>
+                    <button className="neo-bg2 or-pix" title="Imagem com QR e chave PIX para mandar no WhatsApp" onClick={() => { quoteEvent(q, "pix"); openPix(q.code, q.clientId); }}>PIX</button>
+                    <button className="neo-bg2 ic wa" title="Enviar o orçamento no WhatsApp" onClick={() => { quoteEvent(q, "wa"); window.open(waLink(q), "_blank"); }}><WhatsIc size={15} /></button>
                     <button className={"neo-bg2 ic neo-qmore" + (menu === q.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === q.id ? null : q.id)}>⋯</button>
                     {menu === q.id && (
                       <div className="neo-qmenu">
@@ -158,22 +190,36 @@ export function Quotes() {
                   </div>
                 </div>
                 {isOpen && (
-                  <div className="neo-qexp">
-                    <div>
-                      <div className="neo-mini">ITENS</div>
-                      <div className="neo-qtbl">
-                        <div className="hd"><span>Produto</span><span>Qtd</span><span>Unit.</span><span>Total</span></div>
-                        {(q.items || []).map((it) => { const p = projMap[it.projectId]; return (
-                          <div key={it.id}><span>{it.desc || (p ? p.name : "Item")}{p && itemColors(p, it.filChoices).length ? <em> · {itemColorsText(p, it.filChoices)}</em> : null}{it.fromStock ? <em> · {stockTxt(it)}</em> : null}</span><span>{fmtN(it.qty)}</span><span>{fmtN(num(it.unitPrice), 2)}</span><span>{fmtN(num(it.qty) * num(it.unitPrice), 2)}</span></div>
-                        ); })}
-                        {disc > 0 && <div><span>Desconto</span><span /><span /><span className="o">−{fmtN(disc, 2)}</span></div>}
-                        <div className="tt"><span>Total</span><span /><span /><span>{fmtN(quoteTotal(q), 2)}</span></div>
+                  <div className="or-exp">
+                    <div className="or-panel or-itens">
+                      <div className="or-ph"><ReceiptIc size={15} />ITENS DO ORÇAMENTO</div>
+                      <div className="or-tbl">
+                        <div className="hd"><span>Produto</span><span>Cor / variação</span><span>Qtd</span><span>Unit.</span><span>Total</span></div>
+                        {its.map((it) => (
+                          <div key={it.id} className="ln">
+                            <span className="nm">{thumb(it, true)}<span><b>{itemName(it)}</b>{it.fromStock ? <small>{stockTxt(it)}</small> : null}</span></span>
+                            <span className="cor" data-l="Cor">{itemCor(it) || "—"}</span>
+                            <span className="n" data-l="Qtd">{fmtN(it.qty)}</span>
+                            <span className="n" data-l="Unit.">{fmt(num(it.unitPrice))}</span>
+                            <span className="n t" data-l="Total">{fmt(num(it.qty) * num(it.unitPrice))}</span>
+                          </div>
+                        ))}
+                        {its.length === 0 && <div className="ln vazio"><span>Sem itens</span></div>}
+                        {disc > 0 && <>
+                          <div className="ln sub"><span>Subtotal</span><span /><span /><span /><span className="n">{fmt(sub)}</span></div>
+                          <div className="ln sub"><span>Desconto</span><span /><span /><span /><span className="n o">−{fmt(disc)}</span></div>
+                        </>}
                       </div>
-                      {(q.notes || q.deadline) && <div className="neo-qnote">{q.notes ? <>Obs.: {q.notes}</> : null}{q.notes && q.deadline ? " · " : ""}{q.deadline ? <>Prazo de entrega: {fmtDate(q.deadline)}</> : null}</div>}
+                      <div className="or-total"><span>Total da proposta</span><b>{fmt(quoteTotal(q))}</b></div>
+                      {q.notes && <div className="neo-qnote">Obs.: {q.notes}</div>}
                     </div>
-                    <div>
-                      <div className="neo-mini">LINHA DO TEMPO</div>
-                      {timeline(q, st)}
+                    <div className="or-panel or-tempo">
+                      <div className="or-ph"><ClockIc size={15} />LINHA DO TEMPO</div>
+                      {timeline(q, st, nOrders)}
+                      <div className="or-foot">
+                        <div><CalendarIc size={15} /><span>Prazo de entrega: <b>{q.deadline ? fmtDate(q.deadline) : "não definido"}</b></span></div>
+                        {q.validUntil && st !== "Aprovado" && <div><ClockIc size={15} /><span>Validade: <b>{fmtDate(q.validUntil)}</b></span></div>}
+                      </div>
                       {st === "Pendente" && <div className="neo-oacts left">
                         <button className="neo-bg2 wa" disabled={!(c && c.phone)} title={c && c.phone ? "Mensagem de acompanhamento pronta no WhatsApp" : "Cadastre o telefone do cliente para usar"} onClick={() => { if (waOpen(c.phone, remindMsg(q))) quoteEvent(q, "reminder"); }}><WaIc size={13} />Lembrar cliente</button>
                       </div>}
@@ -184,6 +230,7 @@ export function Quotes() {
             </Reveal>
           );
         })}
+        </>}
       <Pager total={list.length} page={curPage} per={PER} setPage={setQPage} />
     </div>
   );

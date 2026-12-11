@@ -1609,6 +1609,9 @@
   @keyframes glowFade{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){ .glow-run{display:none;} }
   .ej2 > .glow-run{inset:-3px;}
+  /* ===== v5.20 Assistente PrintAR: logo "A" girando no lugar da bolinha ===== */
+  .neo-asst .neo-orb-logo{width:56px;height:56px;flex-shrink:0;display:block;object-fit:contain;margin:-6px -4px 0 -6px;filter:drop-shadow(0 0 10px rgba(20,184,178,.35));user-select:none;pointer-events:none;}
+  @media (max-width: 1000px){ .neo-asst .neo-orb-logo{width:44px;height:44px;margin:-4px -4px 0 -4px;} }
 </style>
 </head>
 <body>
@@ -1675,7 +1678,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script id="app">
 (() => {
-  // src/base/ordenacao-icones-nuvem.jsx
+  // app/src/base/ordenacao-icones-nuvem.jsx
   var { useState, useEffect, useMemo, useRef } = React;
   var SORT_LS = "gestor3d-sort";
   var readSorts = () => {
@@ -1825,7 +1828,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     d.setDate(d.getDate() + n);
     return d.toISOString().slice(0, 10);
   };
-  var APP_VERSION = "5.19";
+  var APP_VERSION = "5.20";
   var APP_UPDATED = "05/12/2026";
   var STORAGE_KEY = "gestor3d-data-v1";
   var BACKUP_KEY = "gestor3d-data-v1__bak";
@@ -1994,7 +1997,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return node;
   }
 
-  // src/base/acoes-historico.jsx
+  // app/src/base/acoes-historico.jsx
   var ACTIONS_LS = "gestor3d-actions-v1";
   var ACTIONS_DAYS = 7;
   var ACT_UI = { cat: "Tudo", q: "", open: {} };
@@ -2158,7 +2161,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var Q_UI = { st: "Todos", q: "", month: "", open: null };
   var FIN_UI = { sub: "fluxo", month: null, src: "all", q: "" };
 
-  // src/base/sincronizar.jsx
+  // app/src/base/sincronizar.jsx
   function mergeData(base, local, remote) {
     base = base || {};
     local = local || {};
@@ -2252,7 +2255,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
 
-  // src/base/cores-kits.jsx
+  // app/src/base/cores-kits.jsx
   var colorKey = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
   var ColorDot = ({ hex, size = 14, title }) => /* @__PURE__ */ React.createElement("span", { title, style: { width: size, height: size, borderRadius: "50%", background: hex || "var(--t233)", border: "1.5px solid var(--t234)", display: "inline-block", flexShrink: 0 } });
   function ColorsEditor({ on, colors, onChange, filaments, ownColors }) {
@@ -2473,7 +2476,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return "PRINTAR";
   };
 
-  // src/ui/janelas-campos.jsx
+  // app/src/ui/janelas-campos.jsx
   var DLG = { open: null };
   var nativeDlg = () => typeof window !== "undefined" && (window.__useNativeDialogs || !DLG.open);
   var askConfirm = (msg, o) => nativeDlg() ? Promise.resolve(window.confirm(msg)) : DLG.open({ kind: "confirm", msg: String(msg), ...o || {} });
@@ -2633,7 +2636,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var Empty = ({ icon: Icon, text, hint, action, onAction }) => /* @__PURE__ */ React.createElement("div", { className: "neo-emptyx" }, /* @__PURE__ */ React.createElement("div", { className: "bm" }, /* @__PURE__ */ React.createElement(BrandMark, { size: 200, opacity: 0.045 })), /* @__PURE__ */ React.createElement("div", { className: "in" }, /* @__PURE__ */ React.createElement("div", { className: "orb" }, /* @__PURE__ */ React.createElement("span", { className: "r1" }), /* @__PURE__ */ React.createElement("span", { className: "r2" }), /* @__PURE__ */ React.createElement(Icon, { size: 28 })), /* @__PURE__ */ React.createElement("div", { className: "tx" }, text), hint && /* @__PURE__ */ React.createElement("div", { className: "hn" }, hint), action && onAction && /* @__PURE__ */ React.createElement("button", { type: "button", className: "neo-emptyx-btn", onClick: onAction }, /* @__PURE__ */ React.createElement(Plus, { size: 15 }), action)));
   var Card = ({ children, style }) => /* @__PURE__ */ React.createElement("div", { className: "g-card", style: { background: "var(--t28)", border: "1px solid var(--t5)", borderRadius: 14, padding: 18, ...style } }, children);
 
-  // src/ui/editores.jsx
+  // app/src/ui/editores.jsx
   function ExtrasEditor({ extras, onChange, materials, lote }) {
     const setRow = (i, patch) => onChange(extras.map((e, idx) => idx === i ? { ...e, ...patch } : e));
     const total = extras.reduce((s, e) => {
@@ -2730,7 +2733,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { small: true, kind: "ghost", onClick: () => onChange([...list, newPart(printers, filaments, list.length + 1)]) }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), "Adicionar parte"), list.length > 0 && /* @__PURE__ */ React.createElement("span", { style: { font: "500 12px Inter,sans-serif", color: "var(--t7)" } }, Object.entries(byPr).map(([pid, h]) => `${prName(pid)}: ${fmtHM(h)}`).join(" · "), "  —  ", "máquina ", /* @__PURE__ */ React.createElement("b", null, fmtHM(partsHours(list))), " · pronta em ", /* @__PURE__ */ React.createElement("b", null, fmtHM(partsWall(list))))));
   }
 
-  // src/base/calculadora.jsx
+  // app/src/base/calculadora.jsx
   function calcPrint({ mode, pieces, materialCost, hoursTotal, watts, kwhPrice, deprPerH, failureRate, laborH, laborRate, fixed, margin, extrasCost, maintMarginPct, energyOverride, deprOverride }) {
     const q = Math.max(1, num(pieces));
     const matPieces = num(materialCost);
@@ -2889,7 +2892,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } }, "Usar este custo")));
   }
 
-  // src/base/pix.jsx
+  // app/src/base/pix.jsx
   var PIX_TYPES = { cnpj: "CNPJ", cpf: "CPF", celular: "Celular", email: "E-mail", aleatoria: "Chave aleatória" };
   var pixAscii = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 .,\-]/g, "").replace(/\s+/g, " ").trim();
   var pixKeyNormalized = (pix) => {
@@ -3025,11 +3028,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     im.src = logo;
   });
 
-  // src/contexto.jsx
+  // app/src/contexto.jsx
   var AppCtx = React.createContext(null);
   var useApp = () => React.useContext(AppCtx);
 
-  // src/telas/compras.jsx
+  // app/src/telas/compras.jsx
   var STORES = [
     [/shopee\./i, "Shopee", "#EE4D2D", "#fff", "S"],
     [/mercadoli[vb]re\.|mlstatic|meli\./i, "Mercado Livre", "#FFE600", "#2D3277", "ML"],
@@ -3119,7 +3122,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     })), !form.open ? /* @__PURE__ */ React.createElement("button", { className: "buy-add", onClick: () => setForm({ ...form, open: true }) }, "+ Salvar um link (cole o link e o preço)") : /* @__PURE__ */ React.createElement("div", { className: "buy-form" }, /* @__PURE__ */ React.createElement("div", { style: { flex: "1 1 260px" } }, /* @__PURE__ */ React.createElement(L, null, "Link do produto"), /* @__PURE__ */ React.createElement(In, { value: form.url, placeholder: "https://...", onChange: (e) => setForm({ ...form, url: e.target.value }), autoFocus: true })), /* @__PURE__ */ React.createElement("div", { style: { flex: "0 0 110px" } }, /* @__PURE__ */ React.createElement(L, null, "Preço (R$)"), /* @__PURE__ */ React.createElement(In, { type: "number", step: "0.01", value: form.price, onChange: (e) => setForm({ ...form, price: e.target.value }) })), /* @__PURE__ */ React.createElement("div", { style: { flex: "0 0 100px" } }, /* @__PURE__ */ React.createElement(L, null, isFil ? "Gramas" : "Unidades"), /* @__PURE__ */ React.createElement(In, { type: "number", value: form.amt, placeholder: String(defAmt), onChange: (e) => setForm({ ...form, amt: e.target.value }) })), /* @__PURE__ */ React.createElement(Btn, { onClick: saveLink }, "Salvar link")), /* @__PURE__ */ React.createElement("button", { className: "buy-gs", onClick: () => open(googleShopping(q)), title: "Pesquisa: " + q }, /* @__PURE__ */ React.createElement("span", { className: "buy-logo", style: { background: "#fff", color: "#4285F4", fontSize: 13 } }, "G"), /* @__PURE__ */ React.createElement("b", null, "Pesquisar no Google Shopping"), /* @__PURE__ */ React.createElement("small", null, "todas as lojas, do menor preço"), /* @__PURE__ */ React.createElement("span", null, "↗")), isFil && /* @__PURE__ */ React.createElement("div", { className: "buy-foot" }, /* @__PURE__ */ React.createElement("span", null, "Comprou? Lance a reposição e cole o link da compra."), /* @__PURE__ */ React.createElement(Btn, { kind: "ghost", onClick: () => setModal({ type: "filament", restock: it }) }, "↻ Repor estoque"))));
   }
 
-  // src/ui/comando-pecas.jsx
+  // app/src/ui/comando-pecas.jsx
   var hexShade = (hex, amt) => {
     let h = String(hex || "#14B8B2").replace("#", "");
     if (h.length === 3) h = h.split("").map((c2) => c2 + c2).join("");
@@ -3459,7 +3462,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return "vaso";
   };
 
-  // src/ui/numeros.jsx
+  // app/src/ui/numeros.jsx
   var reduceMotion = () => {
     try {
       return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3601,7 +3604,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var Stat = ({ label, value, sub, icon: Icon, accent = "#14A6A4" }) => /* @__PURE__ */ React.createElement(Card, { style: { display: "flex", gap: 14, alignItems: "flex-start" } }, /* @__PURE__ */ React.createElement("div", { style: { background: ca(accent, "18"), color: accent, borderRadius: 10, padding: 9, flexShrink: 0 } }, /* @__PURE__ */ React.createElement(Icon, { size: 19 })), /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 11.5px Inter,sans-serif", color: "var(--t4)", textTransform: "uppercase", letterSpacing: ".05em" } }, label), /* @__PURE__ */ React.createElement("div", { style: { font: "700 20px 'Space Grotesk',sans-serif", color: "var(--t36)", marginTop: 2, whiteSpace: "nowrap" } }, value), sub && /* @__PURE__ */ React.createElement("div", { style: { font: "400 12px Inter,sans-serif", color: "var(--t243)", marginTop: 2 } }, sub)));
   var NicheChip = ({ children }) => /* @__PURE__ */ React.createElement("span", { style: { background: "var(--t88)", color: "var(--t7)", border: "1px solid var(--t250)", borderRadius: 999, padding: "2px 9px", font: "600 11px Inter,sans-serif", whiteSpace: "nowrap" } }, children);
 
-  // src/telas/acoes.jsx
+  // app/src/telas/acoes.jsx
   function Acoes() {
     const { ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, ActDiff, actPreview, actRef, actType, undoAction } = useApp();
     const [, force] = useState(0);
@@ -3679,7 +3682,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     })))))));
   }
 
-  // src/telas/agenda.jsx
+  // app/src/telas/agenda.jsx
   function Agenda() {
     const { AG_DRAG, LayerBar, cliMap, data, isDone, isPartsProj, isSale, itemColors, logAs, notify, printedOf, printerQueue, projMap, projName, saveItem, setModal } = useApp();
     const today = todayISO();
@@ -3827,7 +3830,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } }, "Hoje"), /* @__PURE__ */ React.createElement("div", { className: "neo-seg sm", style: { marginLeft: "auto" } }, [["mes", "Mês"], ["semana", "Semana"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, className: "ag-view" + (view === k ? " on" : ""), "data-v": k, onClick: () => setView(k) }, l)))), /* @__PURE__ */ React.createElement("div", { className: "neo-agwk" + (view === "semana" ? " wkv" : "") }, view === "mes" ? /* @__PURE__ */ React.createElement(React.Fragment, null, WD.map((w) => /* @__PURE__ */ React.createElement("div", { key: w, className: "wd" }, w)), cells.map((d, i) => d ? dayCell(ds(d), d) : /* @__PURE__ */ React.createElement("div", { key: "e" + i, className: "neo-agd out" }))) : wkDays.map((iso) => /* @__PURE__ */ React.createElement("div", { key: iso, className: "neo-agcol" }, /* @__PURE__ */ React.createElement("div", { className: "wd" }, WD[(/* @__PURE__ */ new Date(iso + "T12:00:00")).getDay()], " ", fmtDate(iso).slice(0, 5)), dayCell(iso, "", { week: true })))), /* @__PURE__ */ React.createElement("div", { className: "neo-agleg" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { className: "b1" }), "entrega (barra = peças prontas)"), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("i", { className: "b2" }), "previsão da fila: quando fica pronto"), /* @__PURE__ */ React.createElement("span", { className: "r" }, "● atrasada"), /* @__PURE__ */ React.createElement("span", { className: "mut" }, "arraste uma entrega para outro dia para reagendar"))), /* @__PURE__ */ React.createElement("div", { className: "neo-hud neo-agside" }, pend.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Nenhuma entrega agendada. Defina a data de entrega ao criar ou editar um pedido."), group("⚠ ATRASADAS", late, "r"), group(`HOJE · ${(/* @__PURE__ */ new Date(today + "T12:00:00")).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "").toUpperCase()}`, todayL), group("PRÓXIMOS 7 DIAS", weekL), group("DEPOIS", nextL))));
   }
 
-  // src/ui/paginacao.jsx
+  // app/src/ui/paginacao.jsx
   function Pager({ total, page, per, setPage }) {
     const pages = Math.max(1, Math.ceil(total / per));
     if (pages <= 1) return null;
@@ -3848,7 +3851,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5, color: state.photoWarn ? "var(--t86)" : "var(--t256)", font: "600 10.5px Inter,sans-serif", marginBottom: 6 } }, /* @__PURE__ */ React.createElement("span", { style: { width: 7, height: 7, borderRadius: "50%", background: state.photoWarn ? "#F47A20" : "#2F9E8C", display: "inline-block" } }), state.photoWarn ? `salvo ${quando} · fotos pendentes` : `salvo ${quando}`);
   }
 
-  // src/telas/clientes.jsx
+  // app/src/telas/clientes.jsx
   function Clients() {
     const { clientOrders, cobrarMsg, comebackMsg, data, daysSince, delItem, firstName, isDone, isHeld, isSale, projName, setModal, thisMonth, waOpen } = useApp();
     const today = todayISO();
@@ -3995,7 +3998,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }).map((o) => /* @__PURE__ */ React.createElement("tr", { key: o.id }, /* @__PURE__ */ React.createElement("td", null, fmtDate(o.date)), /* @__PURE__ */ React.createElement("td", { style: { fontWeight: 600 } }, projName(o), o.dest === "brinde" && /* @__PURE__ */ React.createElement("span", { style: { background: "var(--t254)", color: "var(--t251)", borderRadius: 999, padding: "2px 8px", font: "600 10.5px Inter,sans-serif", marginLeft: 6 } }, "brinde"), o.giftNote && /* @__PURE__ */ React.createElement("div", { style: { font: "400 11px Inter,sans-serif", color: "var(--t53)" } }, o.giftNote)), /* @__PURE__ */ React.createElement("td", { style: { fontFamily: "'JetBrains Mono',monospace" } }, fmtN(o.qty)), /* @__PURE__ */ React.createElement("td", { style: { fontFamily: "'JetBrains Mono',monospace", fontWeight: 600 } }, o.dest === "brinde" ? "—" : fmt(o.price)), /* @__PURE__ */ React.createElement("td", null, /* @__PURE__ */ React.createElement("span", { style: { background: (STATUS_STYLE[o.status] || {}).bg, color: (STATUS_STYLE[o.status] || {}).fg, borderRadius: 999, padding: "3px 10px", font: "600 11.5px Inter,sans-serif" } }, o.status)))))), sugg.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 14px" } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 12.5px Inter,sans-serif", color: "var(--t7)", marginBottom: 4 } }, "💡 Sugestões de oferta (projetos nos nichos deste cliente)"), /* @__PURE__ */ React.createElement("div", { style: { font: "400 13px Inter,sans-serif", color: "var(--t6)" } }, sugg.map((p) => p.name).join(" · "))));
   }
 
-  // src/ui/carretel.jsx
+  // app/src/ui/carretel.jsx
   var hex2rgb = (h) => {
     let s = String(h || "").trim().replace("#", "");
     if (s.length === 3) s = s.split("").map((c) => c + c).join("");
@@ -4087,7 +4090,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     ), /* @__PURE__ */ React.createElement("g", { stroke: "rgba(160,185,186,.35)", strokeWidth: "1" }, ticks)), gauge && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 17, textAnchor: "middle", className: "crt-pct" }, Math.round(p), "%"), /* @__PURE__ */ React.createElement("text", { x: gx, y: gy - 5, textAnchor: "middle", className: "crt-cap" }, capTxt(capG))));
   }
 
-  // src/telas/comando.jsx
+  // app/src/telas/comando.jsx
   function Dash() {
     const { activeProjects, canMoney, cliMap, data, filMap, isDone, isSale, last6, lateOrders, lowMaterials, lowStock, maintDue, monthFixedTotal, monthHours, monthProfit, monthRevenue, projFilaments, projMap, projName, realProfit, setTab, stockTotal, thisMonth, unpaidSales } = useApp();
     const [iaP, setIaP] = useState("mes");
@@ -4392,7 +4395,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       const t = setInterval(() => setTick((x) => x + 1), 6e4);
       return () => clearInterval(t);
     }, []);
-    return /* @__PURE__ */ React.createElement("div", { className: "neo-cc" }, /* @__PURE__ */ React.createElement("div", { className: "neo-hud neo-hero neo-hero2" }, /* @__PURE__ */ React.createElement(LayerA, { size: 56, animate: true, gid: "hero" }), /* @__PURE__ */ React.createElement("div", { className: "neo-hero-l" }, /* @__PURE__ */ React.createElement("h1", { className: "neo-greet" }, greet, owner ? `, ${owner}` : "", /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("em", null, "bora imprimir?")), /* @__PURE__ */ React.createElement("div", { className: "neo-stats" }, /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("pen") }, "EM PRODUÇÃO", /* @__PURE__ */ React.createElement("b", null, fmtN(inProd), " pedido", inProd === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("pen") }, "NA FILA", /* @__PURE__ */ React.createElement("b", null, fmtN(queueH, 1), " h"), /* @__PURE__ */ React.createElement("small", null, queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia")), canMoney && /* @__PURE__ */ React.createElement("div", { className: "o", onClick: () => setTab("pen") }, "A RECEBER", /* @__PURE__ */ React.createElement("b", null, fmt(toReceive)), cardWaitTotal > 0 && /* @__PURE__ */ React.createElement("small", { className: "cc-card" }, "💳 + ", fmt(cardWaitTotal), " no cartão")), canMoney && /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("fin") }, "FATURADO NO MÊS", /* @__PURE__ */ React.createElement("b", null, fmt(monthRevenue))))), /* @__PURE__ */ React.createElement("div", { className: "neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok") }, /* @__PURE__ */ React.createElement("div", { className: "neo-orb" }), /* @__PURE__ */ React.createElement("div", { className: "neo-asst-b" }, /* @__PURE__ */ React.createElement("div", { className: "neo-asst-h" }, /* @__PURE__ */ React.createElement("b", null, "Assistente PrintAR"), nAv > 1 && /* @__PURE__ */ React.createElement("span", { className: "asst-nav2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setTipI((curI - 1 + nAv) % nAv), "aria-label": "Aviso anterior" }, "‹"), /* @__PURE__ */ React.createElement("span", null, curI + 1, " de ", nAv), /* @__PURE__ */ React.createElement("button", { onClick: () => setTipI((curI + 1) % nAv), "aria-label": "Próximo aviso" }, "›"))), /* @__PURE__ */ React.createElement("div", { className: "neo-asst-t asst-t2", "data-tip": cur ? cur.k : "" }, cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."), cur && cur.go && /* @__PURE__ */ React.createElement("button", { className: "neo-go asst-go2", onClick: cur.go }, cur.label)))), /* @__PURE__ */ React.createElement("div", { className: "neo-mid" }, /* @__PURE__ */ React.createElement("div", { className: "neo-hud" }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "OFICINA"), /* @__PURE__ */ React.createElement("b", null, "Impressoras agora"), /* @__PURE__ */ React.createElement("small", null, data.printers.length ? `${activeN}/${data.printers.length} imprimindo · clique para registrar impressão` : "")), data.printers.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Cadastre suas impressoras em ", /* @__PURE__ */ React.createElement("a", { onClick: () => setTab("cfg") }, "Configurações"), " para ver a oficina ao vivo.") : /* @__PURE__ */ React.createElement("div", { className: "neo-printers" }, q.cols.map((c) => {
+    return /* @__PURE__ */ React.createElement("div", { className: "neo-cc" }, /* @__PURE__ */ React.createElement("div", { className: "neo-hud neo-hero neo-hero2" }, /* @__PURE__ */ React.createElement(LayerA, { size: 56, animate: true, gid: "hero" }), /* @__PURE__ */ React.createElement("div", { className: "neo-hero-l" }, /* @__PURE__ */ React.createElement("h1", { className: "neo-greet" }, greet, owner ? `, ${owner}` : "", /* @__PURE__ */ React.createElement("br", null), /* @__PURE__ */ React.createElement("em", null, "bora imprimir?")), /* @__PURE__ */ React.createElement("div", { className: "neo-stats" }, /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("pen") }, "EM PRODUÇÃO", /* @__PURE__ */ React.createElement("b", null, fmtN(inProd), " pedido", inProd === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("pen") }, "NA FILA", /* @__PURE__ */ React.createElement("b", null, fmtN(queueH, 1), " h"), /* @__PURE__ */ React.createElement("small", null, queueDays ? `~${queueDays} dia${queueDays > 1 ? "s" : ""}${data.printers.length > 1 ? ` com ${data.printers.length} impressoras` : ""}` : "fila vazia")), canMoney && /* @__PURE__ */ React.createElement("div", { className: "o", onClick: () => setTab("pen") }, "A RECEBER", /* @__PURE__ */ React.createElement("b", null, fmt(toReceive)), cardWaitTotal > 0 && /* @__PURE__ */ React.createElement("small", { className: "cc-card" }, "💳 + ", fmt(cardWaitTotal), " no cartão")), canMoney && /* @__PURE__ */ React.createElement("div", { onClick: () => setTab("fin") }, "FATURADO NO MÊS", /* @__PURE__ */ React.createElement("b", null, fmt(monthRevenue))))), /* @__PURE__ */ React.createElement("div", { className: "neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok") }, /* @__PURE__ */ React.createElement("img", { className: "neo-orb-logo", src: "ilustracoes/logo-giro.webp", alt: "", "aria-hidden": "true", draggable: "false" }), /* @__PURE__ */ React.createElement("div", { className: "neo-asst-b" }, /* @__PURE__ */ React.createElement("div", { className: "neo-asst-h" }, /* @__PURE__ */ React.createElement("b", null, "Assistente PrintAR"), nAv > 1 && /* @__PURE__ */ React.createElement("span", { className: "asst-nav2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setTipI((curI - 1 + nAv) % nAv), "aria-label": "Aviso anterior" }, "‹"), /* @__PURE__ */ React.createElement("span", null, curI + 1, " de ", nAv), /* @__PURE__ */ React.createElement("button", { onClick: () => setTipI((curI + 1) % nAv), "aria-label": "Próximo aviso" }, "›"))), /* @__PURE__ */ React.createElement("div", { className: "neo-asst-t asst-t2", "data-tip": cur ? cur.k : "" }, cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."), cur && cur.go && /* @__PURE__ */ React.createElement("button", { className: "neo-go asst-go2", onClick: cur.go }, cur.label)))), /* @__PURE__ */ React.createElement("div", { className: "neo-mid" }, /* @__PURE__ */ React.createElement("div", { className: "neo-hud" }, /* @__PURE__ */ React.createElement("div", { className: "neo-ttl" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "OFICINA"), /* @__PURE__ */ React.createElement("b", null, "Impressoras agora"), /* @__PURE__ */ React.createElement("small", null, data.printers.length ? `${activeN}/${data.printers.length} imprimindo · clique para registrar impressão` : "")), data.printers.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Cadastre suas impressoras em ", /* @__PURE__ */ React.createElement("a", { onClick: () => setTab("cfg") }, "Configurações"), " para ver a oficina ao vivo.") : /* @__PURE__ */ React.createElement("div", { className: "neo-printers" }, q.cols.map((c) => {
       const j = printerJob(c);
       const pj = printingJob(c.pr.id);
       const tone2 = q.cols.indexOf(c) % 2 === 1 ? "o" : "t";
@@ -4529,7 +4532,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }))));
   }
 
-  // src/telas/impressoras.jsx
+  // app/src/telas/impressoras.jsx
   function Printers() {
     const { data, delItem, setModal } = useApp();
     const [menu, setMenu] = useState(null);
@@ -4586,7 +4589,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } }, "Salvar impressora")));
   }
 
-  // src/telas/configuracoes.jsx
+  // app/src/telas/configuracoes.jsx
   function ListEditor({ title, hint, items, onAdd, onRemove }) {
     return /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 13px 'Space Grotesk',sans-serif", color: "var(--t7)", marginBottom: 4, textTransform: "uppercase", letterSpacing: ".06em" } }, title), hint && /* @__PURE__ */ React.createElement("div", { style: { font: "400 11.5px Inter,sans-serif", color: "var(--t53)", marginBottom: 8 } }, hint), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" } }, items.map((n) => /* @__PURE__ */ React.createElement("span", { key: n, style: { display: "inline-flex", gap: 6, alignItems: "center", background: "var(--t88)", color: "var(--t7)", border: "1px solid var(--t250)", borderRadius: 999, padding: "4px 6px 4px 12px", font: "600 12px Inter,sans-serif" } }, n, /* @__PURE__ */ React.createElement("button", { onClick: () => onRemove(n), style: { background: "none", border: "none", cursor: "pointer", color: "var(--t7)", display: "grid", placeItems: "center" } }, /* @__PURE__ */ React.createElement(XIc, { size: 12 })))), /* @__PURE__ */ React.createElement(Btn, { small: true, kind: "ghost", onClick: onAdd }, /* @__PURE__ */ React.createElement(Plus, { size: 13 }), "Adicionar")));
   }
@@ -4992,7 +4995,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     } }, /* @__PURE__ */ React.createElement(Trash2, { size: 15 }), "Apagar todos os dados")), /* @__PURE__ */ React.createElement("div", { id: "cfg-s-sobre", "data-sec": "sobre", className: "neo-hud neo-cfsec" }, Head({ id: "sobre", title: "Sobre o app" }), /* @__PURE__ */ React.createElement("div", { style: { font: "500 13px Inter,sans-serif", color: "var(--t6)" } }, "Gestor PrintAR 3D — versão ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono',monospace", color: "var(--t7)" } }, APP_VERSION), " · última atualização em ", /* @__PURE__ */ React.createElement("b", { style: { fontFamily: "'JetBrains Mono',monospace" } }, APP_UPDATED))))));
   }
 
-  // src/telas/documentos.jsx
+  // app/src/telas/documentos.jsx
   function PrintFrame({ children, onClose, title }) {
     useEffect(() => {
       const k = (e) => {
@@ -5020,7 +5023,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     return /* @__PURE__ */ React.createElement("div", { style: { marginTop: 30, paddingTop: 14, borderTop: "1px solid #E3EAEA", textAlign: "center", font: "500 11.5px Inter,sans-serif", color: "var(--t257)" } }, si.name, " — ", si.tagline || "suas ideias, impressas em 3D", si.phone ? ` · ${si.phone}` : "", si.instagram ? ` · Instagram: @${String(si.instagram).replace("@", "")}` : "");
   }
 
-  // src/telas/entrada.jsx
+  // app/src/telas/entrada.jsx
   function Login() {
     const { setOfflineMode } = useApp();
     const [mode, setMode] = useState("in");
@@ -5114,7 +5117,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     }, style: { width: "100%", justifyContent: "center" } }, "Sair")));
   }
 
-  // src/ui/ilustracoes.jsx
+  // app/src/ui/ilustracoes.jsx
   var ILUS_DIR = "ilustracoes/materiais/";
   var ILUS = [
     { key: "ima-redondo", label: "Ímã redondo 10 mm" },
@@ -5185,7 +5188,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     rd.readAsDataURL(file);
   });
 
-  // src/telas/estoque-material.jsx
+  // app/src/telas/estoque-material.jsx
   var BoxIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "15", height: "15", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinejoin: "round" }, /* @__PURE__ */ React.createElement("path", { d: "M12 3 4 7v10l8 4 8-4V7z" }), /* @__PURE__ */ React.createElement("path", { d: "m4 7 8 4 8-4M12 11v10" }));
   var TargetIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.7" }, /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "8.5" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "4.5" }), /* @__PURE__ */ React.createElement("circle", { cx: "12", cy: "12", r: "1", fill: "currentColor" }));
   var CoinsIc = () => /* @__PURE__ */ React.createElement("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", strokeWidth: "1.7" }, /* @__PURE__ */ React.createElement("ellipse", { cx: "10", cy: "6", rx: "6", ry: "2.5" }), /* @__PURE__ */ React.createElement("path", { d: "M4 6v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M4 10v4c0 1.4 2.7 2.5 6 2.5" }), /* @__PURE__ */ React.createElement("ellipse", { cx: "15", cy: "15", rx: "5", ry: "2.2" }), /* @__PURE__ */ React.createElement("path", { d: "M10 15v3c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3" }));
@@ -5466,7 +5469,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     } }, "Registrar")));
   }
 
-  // src/telas/estoque-produtos.jsx
+  // app/src/telas/estoque-produtos.jsx
   var HourglassIc = Ic('<path d="M6 2h12M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2"/><path d="M7 22v-4a5 5 0 0 1 10 0v4"/>');
   var CoinsIc2 = Ic('<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>');
   function placeEj(anchor, w, h) {
@@ -5743,7 +5746,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     return /* @__PURE__ */ React.createElement(PrintFrame, { title: `Movimentações — ${pj ? pj.name : ""}`, onClose: () => setModal(null) }, /* @__PURE__ */ React.createElement(DocHeader, { docTitle: "MOVIMENTAÇÃO DE PRODUTO", docCode: fmtDate(todayISO()) }), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", marginBottom: 14, font: "400 12.5px Inter,sans-serif", color: "#45565A", flexWrap: "wrap", gap: 8 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("b", { style: { font: "700 15px 'Space Grotesk',sans-serif", color: "#22302F" } }, pj ? pj.name : "—"), pj && projNiches(pj).length ? ` · ${nichesText(pj)}` : ""), /* @__PURE__ */ React.createElement("div", null, "Período: ", /* @__PURE__ */ React.createElement("b", null, period), " · Saldo atual: ", /* @__PURE__ */ React.createElement("b", null, fmtN(prodQty(projectId)), " un"))), /* @__PURE__ */ React.createElement("table", null, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", null, "Data"), /* @__PURE__ */ React.createElement("th", null, "Movimento"), /* @__PURE__ */ React.createElement("th", null, "Cliente / detalhe"), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "right" } }, "Qtd"), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "right" } }, "Saldo"))), /* @__PURE__ */ React.createElement("tbody", null, rows.map((e) => /* @__PURE__ */ React.createElement("tr", { key: e.id }, /* @__PURE__ */ React.createElement("td", { style: { whiteSpace: "nowrap" } }, fmtDate(e.date), e.ts ? /* @__PURE__ */ React.createElement("span", { style: { color: "var(--t282)", fontSize: 11 } }, " ", e.ts.slice(11, 16)) : ""), /* @__PURE__ */ React.createElement("td", null, e.label), /* @__PURE__ */ React.createElement("td", null, e.detail || "—"), /* @__PURE__ */ React.createElement("td", { style: { textAlign: "right", fontFamily: "'JetBrains Mono',monospace", fontWeight: 600, color: e.delta < 0 ? "var(--t283)" : e.delta > 0 ? "#0A6E6D" : "#B35A00" } }, e.kind === "direct" ? "—" : (e.delta > 0 ? "+" : "") + fmtN(e.delta)), /* @__PURE__ */ React.createElement("td", { style: { textAlign: "right", fontFamily: "'JetBrains Mono',monospace" } }, fmtN(e.saldo)))))), /* @__PURE__ */ React.createElement(DocFooter, null));
   }
 
-  // src/telas/financeiro.jsx
+  // app/src/telas/financeiro.jsx
   function Financeiro() {
     const { FIN_SRC, InfoTip, STOCK_CATS, Switch, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, cliMap, cobrarMsg, data, daysSince, delItem, fixDue, fixPaid, heldSales, isDone, isSale, logAs, monthDays, monthFixedTotal, monthStatement, openPix, projMap, projName, salesOrders, saveItem, setModal, shiftMonth, thisMonth, unpaidSales, upcomingFixed, waOpen } = useApp();
     const [sub, setSubS] = useState(FIN_UI.sub);
@@ -5978,7 +5981,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     } }, "Salvar")));
   }
 
-  // src/telas/investimentos.jsx
+  // app/src/telas/investimentos.jsx
   function Expenses() {
     const { ECAT_COLOR, ECAT_ICON, InfoTip, STOCK_CATS, data, delItem, filMap, matMap, setModal, thisMonth } = useApp();
     const ecats = data.settings.ecats || DEFAULT_ECATS;
@@ -6106,7 +6109,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     } }, "Salvar")));
   }
 
-  // src/telas/relatorios-extra.jsx
+  // app/src/telas/relatorios-extra.jsx
   var DEFAULT_CHANNELS = ["Instagram", "WhatsApp", "Indicação", "Feira / evento", "Mercado Livre", "Shopee", "TikTok Shop", "Loja / balcão", "Outro"];
   var channelsOf = (data) => data.settings.channels && data.settings.channels.length ? data.settings.channels : DEFAULT_CHANNELS;
   var CH_COLORS = ["#3FD1CE", "#25D366", "#F5A04A", "#B48CFF", "#FFE600", "#EE4D2D", "#7FE7FF", "#8FB7B6", "#5C7A7B"];
@@ -6237,7 +6240,7 @@ As fotos originais não voltam. Exporte um backup antes se quiser guardá-las.`)
     return /* @__PURE__ */ React.createElement("div", { className: "chr rep-canais" }, /* @__PURE__ */ React.createElement("div", { className: "chr-g" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "VENDAS POR CANAL"), rows.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Sem vendas concluídas no período.") : /* @__PURE__ */ React.createElement("div", { className: "chr-rows" }, rows.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.name, className: "chr-row" + (r.name === "Sem canal" ? " none" : "") }, /* @__PURE__ */ React.createElement("i", { style: { background: r.name === "Sem canal" ? "#3A5051" : channelColor(data, r.name) } }), /* @__PURE__ */ React.createElement("div", { className: "chr-n" }, /* @__PURE__ */ React.createElement("b", null, r.name), /* @__PURE__ */ React.createElement("small", null, fmtN(r.n), " venda", r.n === 1 ? "" : "s", " · ticket ", fmt(r.rev / r.n), " · lucro bruto ", fmt(r.gross), r.rev > 0 ? ` (${fmtN(r.gross / r.rev * 100, 0)}%)` : ""), /* @__PURE__ */ React.createElement("div", { className: "chr-tr" }, /* @__PURE__ */ React.createElement("span", { style: { width: (total ? r.rev / total * 100 : 0) + "%", background: r.name === "Sem canal" ? "#3A5051" : channelColor(data, r.name) } }))), /* @__PURE__ */ React.createElement("span", { className: "chr-v" }, fmt(r.rev), /* @__PURE__ */ React.createElement("small", null, total ? fmtN(r.rev / total * 100, 0) : 0, "%"))))), bestCh && /* @__PURE__ */ React.createElement("div", { className: "mf-say" }, "💡 O canal que mais deixa lucro é ", /* @__PURE__ */ React.createElement("b", null, bestCh.name), ": ", fmt(bestCh.gross), " de lucro bruto em ", fmtN(bestCh.n), " venda", bestCh.n === 1 ? "" : "s", ".")), /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud", delay: 60 }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "DIVISÃO"), named.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "neo-empty" }, "Marque o canal nos pedidos (abaixo ou ao criar um pedido) para ver a divisão.") : /* @__PURE__ */ React.createElement(HoloDonut, { gid: "ch", totalLabel: "VENDAS", unit: (v) => fmt(v), items: named.map((r) => ({ name: r.name, value: +r.rev.toFixed(2), color: channelColor(data, r.name) })) }))), untagged.length > 0 && /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud chr-tag" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "MARCAR O CANAL DAS VENDAS ANTIGAS"), /* @__PURE__ */ React.createElement("div", { className: "chr-tag-d" }, untagged.length, " venda", untagged.length === 1 ? "" : "s", " do período sem canal. Clique no canal de cada uma; ela sai da lista e entra no gráfico."), untagged.slice(0, 25).map((o) => /* @__PURE__ */ React.createElement("div", { key: o.id, className: "chr-ord" }, /* @__PURE__ */ React.createElement("div", { className: "chr-on" }, /* @__PURE__ */ React.createElement("b", null, projName(o), " × ", fmtN(o.qty)), /* @__PURE__ */ React.createElement("small", null, fmtDate(o.date), " · ", cliMap[o.clientId] ? cliMap[o.clientId].name : "sem cliente", " · ", fmt(num(o.price)))), /* @__PURE__ */ React.createElement(ChannelPick, { small: true, value: "", onChange: (c) => c && saveItem("orders", { ...o, channel: c }) }))), untagged.length > 25 && /* @__PURE__ */ React.createElement("div", { className: "chr-tag-d" }, "… e mais ", untagged.length - 25, ". Elas aparecem aqui conforme você for marcando.")));
   }
 
-  // src/telas/orcamentos.jsx
+  // app/src/telas/orcamentos.jsx
   function Quotes() {
     const { Q_EVENT_TXT, Q_TONE, cliMap, colorName, data, daysUntil, delItem, isDone, itemColors, itemColorsText, logAs, notify, openPix, projMap, quoteEvent, quoteState, quoteTotal, remindMsg, saveItem, setData, setModal, setQuoteStatus, setTab, stockTxt, storePix, thisMonth, waLink, waOpen } = useApp();
     const [qq, setQqS] = useState(Q_UI.q);
@@ -6541,7 +6544,7 @@ Qualquer dúvida, estou à disposição! 🧡`;
     })(), /* @__PURE__ */ React.createElement("div", { style: { background: "var(--t28)", color: "var(--t37)", borderRadius: 10, padding: "10px 22px", textAlign: "right" } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 10.5px Inter,sans-serif", color: "var(--t288)", textTransform: "uppercase", letterSpacing: ".08em" } }, "Total do orçamento"), /* @__PURE__ */ React.createElement("div", { style: { font: "700 24px 'Space Grotesk',sans-serif" } }, fmt(quoteTotal(quote))))), quote.notes && /* @__PURE__ */ React.createElement("div", { style: { marginTop: 18, background: "#F2F7F7", border: "1px solid #D8E8E8", borderRadius: 10, padding: "10px 14px", font: "400 12.5px Inter,sans-serif", color: "#45565A" } }, /* @__PURE__ */ React.createElement("b", null, "Observações:"), " ", quote.notes), /* @__PURE__ */ React.createElement(DocFooter, null));
   }
 
-  // src/telas/pedidos.jsx
+  // app/src/telas/pedidos.jsx
   function KitRow({ kit, orders, aberto, toggle, render }) {
     const { Switch, cliMap, data, isSale, notify, profitLine, projMap, setData, setModal, setOrderStatus, statusSel } = useApp();
     const cli = orders.map((o) => o.clientId).filter(Boolean)[0];
@@ -7331,7 +7334,7 @@ Confirmar?`;
     } }, "Registrar impressão")));
   }
 
-  // src/telas/pendencias.jsx
+  // app/src/telas/pendencias.jsx
   function Pendencias() {
     const { KANBAN_COLS, LayerBar, PEN_DRAG, QUEUE_VIEW, cliMap, cobrarMsg, data, daysSince, daysUntil, filMap, finishQuick, fmtDur, heldFor, heldSales, isPartsProj, isSale, itemColors, itemColorsLine, notify, openPix, partPrinted, pendingOrdersList, printedOf, printerQueue, projMap, projName, projWallHours, qDone, qKeys, qName, qRemain, registerPrint, removeFail, removePrint, removeQPrint, setModal, setOrderStatus, statusMsg, unpaidSales, waOpen } = useApp();
     const [sub, setSub] = useState("prod");
@@ -7554,7 +7557,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
     })(), sub === "fin" && (unpaidSales.length === 0 ? /* @__PURE__ */ React.createElement(Card, null, /* @__PURE__ */ React.createElement(Empty, { icon: CheckCircle2, text: "Nenhum recebimento pendente", hint: "Todas as vendas concluídas já foram pagas." })) : /* @__PURE__ */ React.createElement("div", { className: "neo-fin" }, /* @__PURE__ */ React.createElement(Reveal, { className: "neo-hud neo-artotal" }, /* @__PURE__ */ React.createElement("span", { className: "neo-code" }, "A RECEBER"), /* @__PURE__ */ React.createElement("div", { className: "lbl" }, "Total a receber"), /* @__PURE__ */ React.createElement("div", { className: "big" }, /* @__PURE__ */ React.createElement(CountUp, { value: toReceive, format: fmt })), /* @__PURE__ */ React.createElement("div", { className: "sub" }, groups.length, " cliente", groups.length > 1 ? "s" : "", " · ", unpaidSales.length, " venda", unpaidSales.length > 1 ? "s" : "", " entregue", unpaidSales.length > 1 ? "s" : ""), /* @__PURE__ */ React.createElement("div", { className: "neo-age" }, aging.map((v, i) => v > 0 && /* @__PURE__ */ React.createElement("i", { key: i, className: "a" + i, style: { width: v / toReceive * 100 + "%" }, title: fmt(v) }))), /* @__PURE__ */ React.createElement("div", { className: "neo-agel" }, /* @__PURE__ */ React.createElement("span", { className: "a0" }, "até 7 dias ", fmt(aging[0])), /* @__PURE__ */ React.createElement("span", { className: "a1" }, "8–30 dias ", fmt(aging[1])), /* @__PURE__ */ React.createElement("span", { className: "a2" }, "+30 dias ", fmt(aging[2])))), /* @__PURE__ */ React.createElement("div", { className: "neo-arclients" }, groups.map((g, gi) => /* @__PURE__ */ React.createElement(Reveal, { key: g.k, className: "neo-hud neo-arcl", delay: gi * 60 }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("span", { className: "av" + (g.age > 30 ? " r" : g.age > 7 ? " o" : "") }, (g.c ? g.c.name : "?").trim().charAt(0).toUpperCase()), /* @__PURE__ */ React.createElement("div", { className: "nm" }, /* @__PURE__ */ React.createElement("b", null, g.c ? g.c.name : "Venda sem cliente"), /* @__PURE__ */ React.createElement("small", null, g.list.length, " venda", g.list.length > 1 ? "s" : "", " · desde ", fmtDate(g.first).slice(0, 5)), /* @__PURE__ */ React.createElement("span", { className: "ag" + (g.age > 30 ? " r" : g.age > 7 ? " o" : "") }, g.age, " dia", g.age === 1 ? "" : "s")), /* @__PURE__ */ React.createElement("div", { className: "val" }, fmt(g.total))), /* @__PURE__ */ React.createElement("div", { className: "lines" }, g.list.map((o) => /* @__PURE__ */ React.createElement("div", { key: o.id, className: "ar-line" }, /* @__PURE__ */ React.createElement("span", null, projName(o), " × ", fmtN(o.qty), " · ", fmtDate(o.date).slice(0, 5)), /* @__PURE__ */ React.createElement("b", null, fmt(o.price)), /* @__PURE__ */ React.createElement("button", { className: "neo-ok", title: "Recebi esta venda", onClick: () => setModal({ type: "pay", ids: [o.id] }) }, "✓")))), /* @__PURE__ */ React.createElement("div", { className: "neo-oacts left" }, /* @__PURE__ */ React.createElement("button", { className: "neo-bg2", title: "Imagem com QR e chave PIX", onClick: () => openPix(`${g.c ? g.c.name : "Venda"} · ${fmt(g.total)}`, g.c ? g.c.id : "") }, "PIX"), /* @__PURE__ */ React.createElement("button", { className: "neo-bg2 wa", disabled: !(g.c && g.c.phone), title: g.c && g.c.phone ? "Abrir o WhatsApp com a mensagem de cobrança pronta" : "Cadastre o telefone do cliente para usar", onClick: () => waOpen(g.c.phone, cobrarMsg(g.c, g.list)) }, /* @__PURE__ */ React.createElement(WaIc, { size: 13 }), "Cobrar no WhatsApp"), /* @__PURE__ */ React.createElement("button", { className: "neo-bp", onClick: () => receiveAll(g) }, "✓ ", g.list.length > 1 ? "Recebi tudo" : "Recebi"))))))));
   }
 
-  // src/telas/projetos.jsx
+  // app/src/telas/projetos.jsx
   function Projects() {
     const { activeProjects, colorName, data, delItem, filMap, isDone, isPartsProj, isSale, logAs, marginTone, prodQty, projFilaments, projMap, saveItem, setModal, setTab } = useApp();
     const [pq, setPqS] = useState(PJ_UI.q);
@@ -8008,7 +8011,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
     return /* @__PURE__ */ React.createElement(PrintFrame, { title: "Catálogo de produtos", onClose: () => setModal(null) }, /* @__PURE__ */ React.createElement(DocHeader, { docTitle: "CATÁLOGO DE PRODUTOS", docCode: fmtDate(todayISO()) }), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14 } }, chosen.map((p) => /* @__PURE__ */ React.createElement("div", { key: p.id, style: { border: "1px solid #E3EAEA", borderRadius: 12, overflow: "hidden", breakInside: "avoid" } }, /* @__PURE__ */ React.createElement("div", { style: { height: 150, background: "#F7FAFA", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", padding: 6 } }, p.image ? /* @__PURE__ */ React.createElement("img", { src: p.image, alt: p.name, style: { maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" } }) : /* @__PURE__ */ React.createElement(ImageIcon, { size: 26, style: { color: "var(--t289)" } })), /* @__PURE__ */ React.createElement("div", { style: { padding: "9px 11px", display: "flex", gap: 8, justifyContent: "space-between", alignItems: "flex-start" } }, /* @__PURE__ */ React.createElement("div", { style: { minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { font: "600 12.5px 'Space Grotesk',sans-serif", lineHeight: 1.25 } }, p.kit && /* @__PURE__ */ React.createElement("span", { style: { background: "#F47A20", color: "#fff", borderRadius: 999, padding: "1px 7px", font: "700 9px Inter,sans-serif", marginRight: 5, verticalAlign: 1 } }, "KIT"), p.name), p.niches.length > 0 && /* @__PURE__ */ React.createElement("div", { style: { font: "400 10.5px Inter,sans-serif", color: "var(--t257)", marginTop: 2 } }, p.niches.join(" · ")), p.kit && p.items && /* @__PURE__ */ React.createElement("div", { className: "cat-kit-items", style: { font: "400 10.5px Inter,sans-serif", color: "#45565A", marginTop: 3, lineHeight: 1.35 } }, "Contém: ", p.items), /* @__PURE__ */ React.createElement("div", { style: { font: "700 14px 'Space Grotesk',sans-serif", color: "#0A6E6D", marginTop: 5 } }, catPrice(p)), p.savings > 0 && /* @__PURE__ */ React.createElement("div", { style: { font: "700 10px Inter,sans-serif", color: "#B35A00" } }, "economize ", fmt(p.savings))), (p.colors.length > 0 || p.colorsNote) && /* @__PURE__ */ React.createElement("div", { className: "cat-colors", style: { textAlign: "right", flexShrink: 0, maxWidth: 120 } }, p.colors.length > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { style: { font: "600 9.5px Inter,sans-serif", color: "var(--t3)", marginBottom: 4 } }, "Cores disponíveis:"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3, alignItems: "flex-end" } }, p.colors.map((c) => /* @__PURE__ */ React.createElement("div", { key: c.name, className: "cat-color-row", style: { display: "flex", alignItems: "center", gap: 5, font: "500 10px Inter,sans-serif", color: "#45565A", whiteSpace: "nowrap" } }, c.name, /* @__PURE__ */ React.createElement(ColorDot, { hex: c.hex, size: 11, title: c.name }))))) : /* @__PURE__ */ React.createElement("div", { style: { font: "600 9.5px Inter,sans-serif", color: "var(--t3)", lineHeight: 1.3 } }, p.colorsNote)))))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, font: "400 11px Inter,sans-serif", color: "var(--t282)" } }, "* Valores de referência. Peças personalizadas podem variar conforme tamanho, cores e acabamento — peça seu orçamento!"), /* @__PURE__ */ React.createElement(DocFooter, null));
   }
 
-  // src/telas/relatorios.jsx
+  // app/src/telas/relatorios.jsx
   function Reports() {
     const { ECAT_COLOR, ECAT_ICON, InfoTip, RDelta, REP_TILES, STOCK_CATS, clampRange, cliMap, data, isDone, isSale, marginTone, monthDays, printerPayback, printerUsage, projMap, projName, quoteTotal, realProfit, setModal, thisMonth } = useApp();
     const [mode, setModeS] = useState(REP_UI.mode);
@@ -8367,7 +8370,7 @@ O filamento e as horas voltam.`)) removePrint(o, pr.id);
     return /* @__PURE__ */ React.createElement(PrintFrame, { title: "Relatório — " + (TITLES[report] || ""), onClose: () => setModal(null) }, /* @__PURE__ */ React.createElement(DocHeader, { docTitle: TITLES[report] || "RELATÓRIO", docCode: label }), filterNote, body, /* @__PURE__ */ React.createElement(DocFooter, null));
   }
 
-  // src/App.jsx
+  // app/src/App.jsx
   function App() {
     const [data, setDataRaw] = useState(() => {
       try {
@@ -10954,7 +10957,7 @@ Se quiser, posso ajustar quantidade, cores ou prazo. É só me chamar!${si.name 
     })(), modal && modal.type === "pix" && /* @__PURE__ */ React.createElement(PixModal, { key: modalKey, refTxt: modal.ref, clientId: modal.clientId }), modal && modal.type === "report" && /* @__PURE__ */ React.createElement(ReportDoc, { key: modalKey, report: modal.report, from: modal.from, to: modal.to, label: modal.label, filters: modal.filters }), modal && modal.type === "printCatalog" && /* @__PURE__ */ React.createElement(PrintCatalogDoc, { key: modalKey, ids: modal.ids }), modal && modal.type === "prodHistory" && /* @__PURE__ */ React.createElement(ProdHistoryModal, { key: modalKey, presetProject: modal.projectId }), modal && modal.type === "printProdHistory" && /* @__PURE__ */ React.createElement(PrintProdHistoryDoc, { key: modalKey, projectId: modal.projectId, from: modal.from, to: modal.to })));
   }
 
-  // src/main.jsx
+  // app/src/main.jsx
   ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
 })();
 

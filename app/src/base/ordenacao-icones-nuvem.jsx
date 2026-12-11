@@ -118,7 +118,7 @@ export const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.
 export const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 export const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-export const APP_VERSION = "5.19";
+export const APP_VERSION = "5.20";
 export const APP_UPDATED = "05/12/2026";
 export const STORAGE_KEY = "gestor3d-data-v1";
 export const BACKUP_KEY = "gestor3d-data-v1__bak";        // copia de seguranca interna (so rotaciona de vez em quando)

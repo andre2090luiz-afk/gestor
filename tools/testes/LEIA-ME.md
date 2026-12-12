@@ -20,3 +20,5 @@ Como rodar:
 Precisa do Playwright (`npm i playwright`). Sem acesso aos CDNs, defina `LIBS_DIR` com uma pasta
 `node_modules` que tenha react@18, react-dom@18 e @supabase/supabase-js@2.
 O resultado termina com "X passaram, Y falharam". Só publicar com 0 falhas.
+
+Teste da aba Receitas de impressão (v5.24): `node tools/testes/teste_receitas.js /tmp/gestor-teste-build [arquivo.3mf]` (com `CEL=1` testa no celular). O catálogo do fatiador é gerado por `app/tools/gerar-catalogo-fatiador.py`.

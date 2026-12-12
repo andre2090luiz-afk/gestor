@@ -18,6 +18,8 @@ import { DocFooter, DocHeader, PrintFrame } from "./telas/documentos.jsx";
 import { Login, PendingApprovalScreen, ResetPasswordScreen } from "./telas/entrada.jsx";
 import { FilamentModal, MaterialModal, MovementModal, Stock } from "./telas/estoque-material.jsx";
 import { PrintProdHistoryDoc, ProdAdjustModal, ProdHistoryModal, Products, SellModal } from "./telas/estoque-produtos.jsx";
+import { Receitas } from "./telas/receitas.jsx";
+import { SlidersIc } from "./base/ordenacao-icones-nuvem.jsx";
 import { CashflowModal, Financeiro, FixedCostModal } from "./telas/financeiro.jsx";
 import { MaintModal, PrinterModal, Printers } from "./telas/impressoras.jsx";
 import { ExpenseModal, Expenses } from "./telas/investimentos.jsx";
@@ -744,7 +746,7 @@ export function App() {
       return { ...d, [key]: next };
     });
   };
-  const ENTITY_LABEL = { projects: "Projeto", filaments: "Filamento", materials: "Material", printers: "Impressora", clients: "Cliente", quotes: "Orçamento", kits: "Kit", fixedCosts: "Custo fixo", products: "Produto", orders: "Pedido", expenses: "Investimento", cashflow: "Lançamento", prodMoves: "Movimentação" };
+  const ENTITY_LABEL = { projects: "Projeto", filaments: "Filamento", materials: "Material", printers: "Impressora", clients: "Cliente", quotes: "Orçamento", kits: "Kit", fixedCosts: "Custo fixo", products: "Produto", recipes: "Receita", orders: "Pedido", expenses: "Investimento", cashflow: "Lançamento", prodMoves: "Movimentação" };
   /* v5.12: permissões por pessoa (Configurações > Usuários e acesso). O administrador sempre vê tudo;
      quem não tem permissão salva também vê tudo (como era antes). */
   const myEmail = session && session.user && session.user.email ? String(session.user.email).toLowerCase() : "";
@@ -1291,6 +1293,7 @@ export function App() {
       { id: "proj", label: "Projetos", icon: Boxes },
       { id: "stk", label: "Estoque de Material", icon: WarehouseIc },
       { id: "prod", label: "Estoque de Produtos", icon: BoxSellIc },
+      { id: "rec", label: "Receitas de impressão", icon: SlidersIc },
     ]},
     { group: "Dinheiro", items: [
       { id: "inv", label: "Investimentos", icon: Wallet },
@@ -1762,8 +1765,8 @@ export function App() {
 
   /* =============================== ACOES (v4.41) =============================== */
   const ACT_FILTERS = ["Tudo", "Pedidos", "Orçamentos", "Projetos", "Clientes", "Estoque", "Financeiro", "Impressoras", "Configurações"];
-  const ACT_CAT_IC = { Pedidos: "🛒", "Orçamentos": "📝", Projetos: "📦", Clientes: "👥", Estoque: "🧵", Financeiro: "🧾", Impressoras: "🖨", "Configurações": "⚙", Outros: "•" };
-  const ACT_CAT_COL = { Pedidos: "#3FD1CE", "Orçamentos": "#F5821F", Projetos: "#A88AF0", Clientes: "#6FA0EA", Estoque: "#9AF3EC", Financeiro: "#FFD166", Impressoras: "#FF8AC0", "Configurações": "#8FA0AC", Outros: "#7F9A9B" };
+  const ACT_CAT_IC = { Pedidos: "🛒", "Orçamentos": "📝", Projetos: "📦", Clientes: "👥", Estoque: "🧵", Financeiro: "🧾", Impressoras: "🖨", Receitas: "🧩", "Configurações": "⚙", Outros: "•" };
+  const ACT_CAT_COL = { Pedidos: "#3FD1CE", "Orçamentos": "#F5821F", Projetos: "#A88AF0", Clientes: "#6FA0EA", Estoque: "#9AF3EC", Financeiro: "#FFD166", Impressoras: "#FF8AC0", Receitas: "#7FE9DE", "Configurações": "#8FA0AC", Outros: "#7F9A9B" };
   const ACT_TYPES = [["all", "Todos os tipos", "", ""], ["add", "Criou", "＋", "#3FD1CE"], ["edit", "Alterou", "✎", "#6FA0EA"], ["del", "Excluiu", "🗑", "#FF6B6B"], ["pay", "Pagamentos", "💰", "#FFD166"], ["undo", "Desfeitas", "↶", "#8FA0AC"]];
   const actType = (a) => a.kind === "undo" || a.kind === "redo" || /^(Desfez|Refez)/.test(a.label) ? "undo" : /^Excluiu/.test(a.label) ? "del" : /^(Criou|Lançou)/.test(a.label) ? "add" : /pago:? não → sim|^Recebeu|^Recebi|pagamento/i.test(a.label + " " + (a.details || []).join(" ")) ? "pay" : "edit";
   const ACT_FIELD_LABELS = Array.from(new Set([...Object.values(ACT_FIELD), ...Object.keys(ACT_FIELD)])).sort((a, b) => b.length - a.length);
@@ -2240,6 +2243,7 @@ SC,
         {tab === "proj" && <Projects />}
         {tab === "stk" && <Stock />}
         {tab === "prod" && <Products />}
+        {tab === "rec" && <Receitas />}
         {tab === "inv" && <Expenses />}
         {tab === "fin" && <Financeiro />}
         {tab === "ped" && <Orders />}

@@ -32,8 +32,8 @@ export function ListEditor({ title, hint, items, onAdd, onRemove }) {
 
 /* v5.12: permissões por pessoa. Ficam em data.settings.perms[email] = { tabs: [...], money, del }.
    Sem permissão salva = acesso total (como era antes). */
-const PERM_FULL = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod", "inv", "fin", "rel", "acoes", "cfg"], money: true, del: true });
-const PERM_PROD = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod"], money: false, del: false });
+const PERM_FULL = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod", "rec", "inv", "fin", "rel", "acoes", "cfg"], money: true, del: true });
+const PERM_PROD = () => ({ tabs: ["pen", "orc", "ped", "agenda", "cli", "proj", "stk", "prod", "rec"], money: false, del: false });
 export function PermEditor({ email, onClose }) {
   const { NAV_ALL, data, setData, notify } = useApp();
   const key = String(email || "").toLowerCase();

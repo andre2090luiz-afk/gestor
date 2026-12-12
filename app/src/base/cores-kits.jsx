@@ -100,7 +100,7 @@ export function normalizeData(parsed) {
     orders: (parsed.orders || []).map((o) => o && o.quick && !o.quickQ && !(o.printing || []).length && ["Orçamento", "Aprovado", "Em produção"].includes(o.status) ? { ...o, status: "Entregue" } : o),
     settings: { ...DEFAULTS.settings, ...ps, niches: ps.niches || DEFAULTS.settings.niches, ecats: mergeCats(ps.ecats, DEFAULT_ECATS), ftypes: ps.ftypes || DEFAULT_FTYPES },
     materials: parsed.materials || [], clients: parsed.clients || [], products: parsed.products || [],
-    quotes: parsed.quotes || [], kits: parsed.kits || [], cashflow: parsed.cashflow || [], fixedCosts: parsed.fixedCosts || [], prodMoves: parsed.prodMoves || [],
+    quotes: parsed.quotes || [], kits: parsed.kits || [], cashflow: parsed.cashflow || [], fixedCosts: parsed.fixedCosts || [], prodMoves: parsed.prodMoves || [], recipes: parsed.recipes || [],
     storeInfo: { ...DEFAULTS.storeInfo, ...(parsed.storeInfo || {}) },
   };
 }
@@ -151,7 +151,7 @@ export const DEFAULTS = {
   },
   filaments: [], printers: [], projects: [], expenses: [], orders: [],
   materials: [], clients: [], products: [], kits: [],
-  quotes: [], cashflow: [], fixedCosts: [], prodMoves: [], tasks: [],
+  quotes: [], cashflow: [], fixedCosts: [], prodMoves: [], tasks: [], recipes: [],
   storeInfo: { name: "PrintAR 3D", tagline: "suas ideias, impressas em 3D", cnpj: "", phone: "", email: "", address: "", city: "Colíder - MT", instagram: "", pix: { type: "cnpj", key: "", name: "", city: "" } },
 };
 

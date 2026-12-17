@@ -1,6 +1,7 @@
 /* Tela pedidos
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { ORD_UI } from "../base/acoes-historico.jsx";
+import { mexeEstoque } from "../base/estoque-falta.js";
 import { ColorDot, STATUSES, colorKey, nichesText } from "../base/cores-kits.jsx";
 import { AlertTriangle, CalculatorIc, CheckCircle2, FileTextIc, ImageIcon, Package, Pencil, Plus, SearchIc, ShoppingCart, Th, Trash2, WrenchIc, ZapIc, addDays, fmt, fmtDate, fmtN, monthKey, nowStamp, num, sortRows, todayISO, uid, useSort, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { pixReady } from "../base/pix.jsx";
@@ -901,7 +902,7 @@ export function CalibrationModal() {
     if (!await askConfirm(txt)) return;
     setData((d) => ({
       ...d,
-      filaments: d.filaments.map((x) => x.id === f.filamentId ? { ...x, stockG: Math.max(0, num(x.stockG) - num(f.grams)) } : x),
+      filaments: d.filaments.map((x) => x.id === f.filamentId ? mexeEstoque(x, "stockG", num(f.grams)) : x),
       printers: d.printers.map((x) => x.id === f.printerId ? { ...x, hoursUsed: num(x.hoursUsed) + num(f.hours) } : x),
       cashflow: [...(d.cashflow || []), {
         id: uid(), date: f.date, kind: "out", value: total.toFixed(2), cat: "Calibração",

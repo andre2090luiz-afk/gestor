@@ -17,7 +17,7 @@ export const ACT_ENT = { orders: "pedido", quotes: "orçamento", projects: "proj
 export const ACT_KEY_ORDER = ["quotes", "orders", "projects", "kits", "clients", "expenses", "fixedCosts", "cashflow", "filaments", "materials", "printers", "products", "settings", "storeInfo"];
 export const ACT_CAT = { orders: "Pedidos", quotes: "Orçamentos", projects: "Projetos", kits: "Projetos", clients: "Clientes", filaments: "Estoque", materials: "Estoque", products: "Estoque", recipes: "Receitas", expenses: "Financeiro", cashflow: "Financeiro", fixedCosts: "Financeiro", printers: "Impressoras", settings: "Configurações", storeInfo: "Configurações" };
 export const ACT_FIELD = { status: "status", paid: "pago", qty: "quantidade", price: "valor", cost: "custo", stockG: "estoque", hoursUsed: "horas de uso", stock: "estoque", name: "nome", salePrice: "preço de venda", dueDate: "entrega", date: "data", unitPrice: "preço", items: "itens", discount: "desconto", value: "valor", clientId: "cliente", printedQty: "impressas", prints: "impressões", active: "ativo", pix: "PIX", consumedQty: "peças já baixadas", paidMonths: "meses pagos", partDone: "partes prontas", events: "histórico", quoteCode: "orçamento" };
-export const ACT_HIDE_FIELDS = new Set(["ts", "movements", "consumedQty", "updatedAt"]);
+export const ACT_HIDE_FIELDS = new Set(["ts", "movements", "consumedQty", "updatedAt", "stockGFalta", "stockFalta"]);
 export const actSame = (x, y) => x === y || JSON.stringify(x) === JSON.stringify(y);
 export const actIsIdList = (arr) => Array.isArray(arr) && arr.length > 0 && arr.every((x) => x && typeof x === "object" && x.id != null);
 export const actNumLike = (v) => typeof v === "number" || (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim()));

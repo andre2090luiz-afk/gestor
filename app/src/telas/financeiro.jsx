@@ -9,7 +9,7 @@ import { Btn, Empty, In, L, Modal, Row, Sel, askConfirm } from "../ui/janelas-ca
 import { CountUp, Reveal } from "../ui/numeros.jsx";
 
 export function Financeiro() {
-  const { FIN_SRC, InfoTip, STOCK_CATS, Switch, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, cliMap, cobrarMsg, data, daysSince, delItem, fixDue, fixPaid, heldSales, isDone, isSale, logAs, monthDays, monthFixedTotal, monthStatement, openPix, projMap, projName, salesOrders, saveItem, setModal, shiftMonth, thisMonth, unpaidSales, upcomingFixed, waOpen } = useApp();
+  const { desgasteEntre, equipValorEm, FIN_SRC, InfoTip, STOCK_CATS, Switch, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, cliMap, cobrarMsg, data, daysSince, delItem, fixDue, fixPaid, heldSales, isDone, isSale, logAs, monthDays, monthFixedTotal, monthStatement, openPix, projMap, projName, salesOrders, saveItem, setModal, shiftMonth, thisMonth, unpaidSales, upcomingFixed, waOpen } = useApp();
   const [sub, setSubS] = useState(FIN_UI.sub);
   const setSub = (v) => { FIN_UI.sub = v; setSubS(v); };
   const [mk, setMkS] = useState(FIN_UI.month || thisMonth);
@@ -213,8 +213,7 @@ export function Financeiro() {
         const cpv = mSales.reduce((s, o) => s + num(o.cost), 0);
         const pecas = mSales.reduce((s, o) => s + num(o.qty), 0);
         const isEquip = (e) => (e.category || e.cat) === "Equipamento";
-        const equipTotal = data.expenses.filter(isEquip).reduce((s, e) => s + num(e.value), 0);
-        const desgaste = equipTotal / 36;
+        const desgaste = desgasteEntre(mk + "-01", `${mk}-${String(nDays).padStart(2, "0")}`);
         const gastosOp = data.expenses.filter((e) => monthKey(e.date) === mk && !isEquip(e) && !STOCK_CATS.includes(e.category || e.cat)).reduce((s, e) => s + num(e.value), 0);
         const taxasCartao = mSales.reduce((s, o) => s + cardFee(o), 0);
         const lucro = receita - cpv - monthFixedTotal - gastosOp - desgaste - taxasCartao;
@@ -228,10 +227,7 @@ export function Financeiro() {
         const caixa = data.orders.filter((o) => isDone(o) && isSale(o) && o.paid && !cardWaiting(o)).reduce((s, o) => s + num(o.price) - cardFee(o), 0) - data.expenses.reduce((s, e) => s + num(e.value), 0) + (data.cashflow || []).reduce((s, e) => s + (e.kind === "in" ? 1 : -1) * num(e.value), 0);
         const estFil = data.filaments.reduce((s, f) => s + (num(f.stockG) / 1000) * ((num(f.price) / Math.max(1, num(f.qtyG))) * 1000), 0);
         const estProd = data.products.reduce((s, p) => { const pr = projMap[p.projectId]; return s + num(p.qty) * (pr ? num(pr.cost) : 0); }, 0);
-        const firstEquip = data.expenses.filter(isEquip).map((e) => e.date).sort()[0];
-        const now = new Date();
-        const monthsSince = firstEquip ? Math.max(0, (now.getFullYear() - +firstEquip.slice(0, 4)) * 12 + (now.getMonth() + 1 - +firstEquip.slice(5, 7))) : 0;
-        const equipLiq = equipTotal - Math.min(equipTotal, desgaste * monthsSince);
+        const equipLiq = equipValorEm(todayISO());
         const patr = caixa + estFil + estProd + equipLiq;
         // cascata
         const steps = [["Vendas", receita, "in"], ["Custo das peças", cpv, "out"], ["Custos fixos", monthFixedTotal, "out"], ["Gastos operac.", gastosOp, "out"], ["Desgaste", desgaste, "out"], ...(taxasCartao > 0 ? [["Taxas cartão", taxasCartao, "out"]] : [])];
@@ -243,7 +239,7 @@ export function Financeiro() {
           <div className="neo-expgrid neo-resgrid">
             <Reveal className="neo-hud" delay={0}>
               <span className="neo-code">LUCRO REAL DO MÊS</span>
-              <div className="neo-finbig res-lucro"><span style={{ color: lucro >= 0 ? "var(--t7)" : "var(--t102)", fontSize: 34 }}><CountUp value={lucro} format={fmt} /></span><small>{receita > 0 ? `margem de ${fmtN(margem * 100, 0)}% · de cada R$ 1 vendido, ${lucro >= 0 ? "sobram" : "faltam"} ${fmt(Math.abs(margem))}` : "sem vendas neste mês"} <InfoTip text="Vendas concluídas do mês, menos o custo das peças vendidas (filamento, energia e materiais de cada pedido), os custos fixos, os gastos que não viram estoque (energia, ferramentas, marketing…) e o desgaste das impressoras (valor das impressoras dividido em 36 meses). Lançamentos avulsos do caixa não entram aqui." /></small></div>
+              <div className="neo-finbig res-lucro"><span style={{ color: lucro >= 0 ? "var(--t7)" : "var(--t102)", fontSize: 34 }}><CountUp value={lucro} format={fmt} /></span><small>{receita > 0 ? `margem de ${fmtN(margem * 100, 0)}% · de cada R$ 1 vendido, ${lucro >= 0 ? "sobram" : "faltam"} ${fmt(Math.abs(margem))}` : "sem vendas neste mês"} <InfoTip text="Vendas concluídas do mês, menos o custo das peças vendidas (filamento, energia e materiais de cada pedido), os custos fixos, os gastos que não viram estoque (energia, ferramentas, marketing…) e o desgaste dos equipamentos (cada um dividido em 36 meses, contando só a partir do mês da compra). Lançamentos avulsos do caixa não entram aqui." /></small></div>
               {receita === 0 && cpv === 0 && custoMes === 0 ? <div className="neo-empty">Nada para mostrar neste mês.</div> : <React.Fragment>
                 <div className="neo-wf">
                   {wMin < 0 && <span className="neo-wf0" style={{ bottom: pct(0) + "%" }} />}

@@ -7,7 +7,7 @@ import { Btn, In, Modal } from "../ui/janelas-campos.jsx";
 import { fmtHM } from "../ui/editores.jsx";
 import { gcAcharFilamento, gcAcharImpressora, gcLerArquivo } from "../base/gcode.js";
 
-export function GcodeModal({ filaments, printers, parte, mostrarImpressora, onApply, onClose }) {
+export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotulo, onApply, onClose }) {
   const [res, setRes] = useState(null);
   const [map, setMap] = useState({});
   const [pecas, setPecas] = useState(1);
@@ -112,7 +112,7 @@ export function GcodeModal({ filaments, printers, parte, mostrarImpressora, onAp
         {linhas.some((x) => !x.fid) && <div className="gc-warn">Escolha o filamento de cada entrada para o custo sair certo.</div>}
         <div className="gc-foot">
           <span>Vai preencher {parte ? <>na parte <b>{parte}</b></> : mostrarImpressora ? "na calculadora" : "no projeto"}: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
-          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : mostrarImpressora ? "Usar na calculadora" : "Usar no projeto"}</Btn>
+          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : rotulo ? rotulo : mostrarImpressora ? "Usar na calculadora" : "Usar no projeto"}</Btn>
         </div>
       </div>}
     </Modal>

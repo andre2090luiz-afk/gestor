@@ -7,7 +7,7 @@ import { Btn, In, Modal } from "../ui/janelas-campos.jsx";
 import { fmtHM } from "../ui/editores.jsx";
 import { gcAcharFilamento, gcAcharImpressora, gcLerArquivo } from "../base/gcode.js";
 
-export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
+export function GcodeModal({ filaments, printers, parte, mostrarImpressora, onApply, onClose }) {
   const [res, setRes] = useState(null);
   const [map, setMap] = useState({});
   const [pecas, setPecas] = useState(1);
@@ -49,7 +49,7 @@ export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
       if (ja) ja.grams += x.g; else acc.push({ filamentId: x.fid, grams: x.g });
       return acc;
     }, []).map((x) => ({ ...x, grams: +x.grams.toFixed(2) }));
-    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome, printerId: prId });
+    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome, printerId: prId, qtd: q });
   };
 
   return (
@@ -79,9 +79,9 @@ export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
           <label>{parte ? "Quantas desta parte saem nesta mesa?" : "Quantas peças saem nesta mesa?"}</label>
           <In type="number" min="1" value={pecas} onChange={(e) => setPecas(e.target.value)} style={{ width: 80 }} />
           <span>o Gestor divide tudo por {q} para dar o valor <b>por peça</b></span>
-          {parte && (printers || []).length > 0 && <span className="gc-pr">Impressora:
+          {(parte || mostrarImpressora) && (printers || []).length > 0 && <span className="gc-pr">Impressora:
             <select value={prId} onChange={(e) => setPrId(e.target.value)}>
-              <option value="">— manter a da parte —</option>
+              <option value="">{parte ? "— manter a da parte —" : "— manter a escolhida —"}</option>
               {printers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select></span>}
         </div>
@@ -111,8 +111,8 @@ export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
         {errado.length > 0 && <div className="gc-warn">🔎 A tabela do fatiador mostrava {errado.map((x) => `entrada ${x.entrada} = ${fmtN(x.fatiador, 2)} g`).join(", ")}. Pelo G-code o certo é {errado.map((x) => `${fmtN(x.total, 2)} g`).join(", ")}. O Gestor usa o valor do G-code.</div>}
         {linhas.some((x) => !x.fid) && <div className="gc-warn">Escolha o filamento de cada entrada para o custo sair certo.</div>}
         <div className="gc-foot">
-          <span>Vai preencher {parte ? <>na parte <b>{parte}</b></> : "no projeto"}: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
-          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : "Usar no projeto"}</Btn>
+          <span>Vai preencher {parte ? <>na parte <b>{parte}</b></> : mostrarImpressora ? "na calculadora" : "no projeto"}: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
+          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : mostrarImpressora ? "Usar na calculadora" : "Usar no projeto"}</Btn>
         </div>
       </div>}
     </Modal>

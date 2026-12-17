@@ -3,6 +3,7 @@
 import { Plus, XIc, fmt, fmtN, num, useState } from "./ordenacao-icones-nuvem.jsx";
 import { ExtrasEditor, PartsEditor, extrasCostOf, fmtHM, newPart, partsHours, partsMachineCost, partsWall, scaleParts } from "../ui/editores.jsx";
 import { Btn, Combo, In, L, Modal, Row } from "../ui/janelas-campos.jsx";
+import { GcodeModal } from "../telas/gcode.jsx";
 
 /* ------------------------- cost calculation core ---------------------- */
 /* energyOverride/deprOverride: usados no modo "em partes" (cada parte com sua impressora) */
@@ -76,6 +77,7 @@ export function CalcModal({ data, onClose, onApply, prefill }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setFil = (i, patch) => setFils(fils.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
   const emPartes = f.print === "partes";
+  const [gc, setGc] = useState(null);
 
   const pr = data.printers.find((x) => x.id === f.printerId);
   const watts = f.manualWatts !== "" ? num(f.manualWatts) : pr ? num(pr.watts) : 0;
@@ -132,6 +134,10 @@ export function CalcModal({ data, onClose, onApply, prefill }) {
         <button onClick={() => setF({ ...f, print: "unica" })} style={toggleBtn(!emPartes)}>Peça única <span style={{ fontWeight: 400, opacity: .8 }}>(uma impressora, multicolor ok)</span></button>
         <button onClick={() => setF({ ...f, print: "partes" })} style={toggleBtn(emPartes)}>Em partes <span style={{ fontWeight: 400, opacity: .8 }}>(cada parte na sua impressora)</span></button>
       </div>
+      <div className="gc-calc">
+        <span>Tem o G-code? O Gestor lê o arquivo e preenche {emPartes ? "a parte" : "filamentos, tempo e impressora"} sozinho.</span>
+        {!emPartes && <button type="button" className="gc-btn" onClick={() => setGc({ part: -1 })}>📄 Ler G-code do fatiador</button>}
+      </div>
       <div style={{ font: "400 12px Inter,sans-serif", color: "var(--t243)", marginBottom: 14 }}>
         {emPartes
           ? "Lance cada parte com a impressora, o tempo e o filamento total que ela usa (como sai no fatiador). Energia e desgaste são calculados com a impressora de cada parte."
@@ -146,7 +152,7 @@ export function CalcModal({ data, onClose, onApply, prefill }) {
             <div /><div />
           </Row>
           <div style={{ border: "1px dashed var(--t51)", borderRadius: 10, padding: 12, marginBottom: 12, background: "var(--t68)" }}>
-            <PartsEditor parts={parts} onChange={setParts} printers={data.printers} filaments={data.filaments} unitLabel="nesta impressão" />
+            <PartsEditor parts={parts} onChange={setParts} printers={data.printers} filaments={data.filaments} unitLabel="nesta impressão" onGcode={(i) => setGc({ part: i })} />
             {lowFils.length > 0 && (
               <div style={{ font: "600 12px Inter,sans-serif", color: "var(--t251)", background: "var(--t254)", borderRadius: 8, padding: "8px 12px", marginTop: 8 }}>
                 ⚠ Estoque insuficiente: {lowFils.map((x) => `${x.fil.name} precisa de ${fmtN(x.g)}g e tem ${fmtN(x.fil.stockG)}g`).join(" · ")}
@@ -286,6 +292,20 @@ export function CalcModal({ data, onClose, onApply, prefill }) {
           onClose();
         }}>Usar este custo</Btn>}
       </div>
+      {gc && <GcodeModal filaments={data.filaments} printers={data.printers} parte={gc.part >= 0 ? ((parts[gc.part] || {}).name || "Parte") : ""} mostrarImpressora
+        onClose={() => setGc(null)}
+        onApply={({ fils: gf, hours, printerId, qtd }) => {
+          /* a calculadora trabalha com a impressão inteira: volta do "por peça" para o total da mesa */
+          const tot = gf.map((y) => ({ filamentId: y.filamentId, grams: String(+(y.grams * qtd).toFixed(2)) }));
+          const hTot = hours * qtd;
+          if (gc.part >= 0) {
+            setParts(parts.map((pt, j) => j !== gc.part ? pt : { ...pt, fils: tot, hours: hTot || pt.hours, printerId: printerId || pt.printerId }));
+          } else {
+            setFils(tot.length ? tot : fils);
+            setF({ ...f, pieces: qtd, hoursH: hTot ? Math.floor(hTot) : f.hoursH, hoursM: hTot ? Math.round((hTot % 1) * 60) : f.hoursM, printerId: printerId || f.printerId });
+          }
+          setGc(null);
+        }} />}
     </Modal>
   );
 }

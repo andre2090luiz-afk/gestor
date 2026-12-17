@@ -52,3 +52,4 @@
   .gc-pr{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:600 12.5px Inter,sans-serif;color:var(--t36)}
   .gc-pr select{padding:6px 8px;border-radius:9px;border:1px solid var(--t51);background:var(--t28);color:var(--t36);font:500 12.5px Inter,sans-serif}
   .gc-pz{font:600 12px Inter,sans-serif;color:var(--t18)}
+  .gc-calc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px dashed var(--t31);background:var(--t16);font:500 12.5px Inter,sans-serif;color:var(--t293)}

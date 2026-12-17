@@ -7,6 +7,7 @@ import { APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_K
 import { PIX_TYPES, pixReady } from "./base/pix.jsx";
 import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
+import { entradaEstoque, mexeEstoque } from "./base/estoque-falta.js";
 import { BuyModal } from "./telas/compras.jsx";
 import { Acoes } from "./telas/acoes.jsx";
 import { Agenda } from "./telas/agenda.jsx";
@@ -554,7 +555,7 @@ export function App() {
     return { fils, hours };
   };
   const applyUse = (filaments, printers, u, sign) => ({
-    filaments: filaments.map((x) => (u.fils[x.id] ? { ...x, stockG: Math.max(0, +(num(x.stockG) - sign * u.fils[x.id]).toFixed(2)) } : x)),
+    filaments: filaments.map((x) => (u.fils[x.id] ? mexeEstoque(x, "stockG", sign * u.fils[x.id]) : x)),
     printers: printers.map((x) => (u.hours[x.id] ? { ...x, hoursUsed: Math.max(0, +(num(x.hoursUsed) + sign * u.hours[x.id]).toFixed(4)) } : x)),
   });
   const prodQty = (projectId) => { const e = data.products.find((x) => x.projectId === projectId); return e ? num(e.qty) : 0; };
@@ -695,6 +696,23 @@ export function App() {
   const monthsIn = (a, b) => { let m = 0, g = 0; const d = new Date(a + "T12:00:00"), e = new Date(b + "T12:00:00"); while (d <= e && g < 40000) { m += 1 / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(d.getDate() + 1); g++; } return m; };
   const dataStart = () => [...data.orders.map((o) => o.date), ...data.expenses.map((e) => e.date), ...data.printers.map((p) => p.date)].filter(Boolean).sort()[0] || todayISO();
   const clampRange = (a, b) => [a < "1900" ? dataStart() : a, b > "9000" ? todayISO() : b];
+  const addMonthsISO = (iso, m) => { const d = new Date(iso + "T12:00:00"); const dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.toISOString().slice(0, 10); };
+  /* v5.28: desgaste dos equipamentos. Cada um vale 1/36 do preço por mês, contado só a partir da data
+     da compra e por no máximo 36 meses (antes: todos os equipamentos em qualquer período, para sempre). */
+  const equipList = () => data.expenses.filter((e) => (e.category || e.cat) === "Equipamento");
+  const equipFimVida = (e) => addDays(addMonthsISO(e.date, 36), -1);
+  const desgasteEntre = (a, b) => (a <= b ? equipList().reduce((s, e) => {
+    const ini = e.date && e.date > a ? e.date : a;
+    const fim = e.date && equipFimVida(e) < b ? equipFimVida(e) : b;
+    return ini <= fim ? s + (num(e.value) / 36) * monthsIn(ini, fim) : s;
+  }, 0) : 0);
+  /* quanto os equipamentos ainda valem numa data (preço menos o desgaste até ali) */
+  const equipValorEm = (d) => equipList().reduce((s, e) => {
+    if (!e.date) return s + num(e.value);
+    if (e.date > d) return s;
+    const fim = equipFimVida(e) < d ? equipFimVida(e) : d;
+    return s + Math.max(0, num(e.value) - (num(e.value) / 36) * monthsIn(e.date, fim));
+  }, 0);
   const realProfit = (a0, b0) => {
     const [a, b] = clampRange(a0, b0);
     const inR = (d) => d && d >= a && d <= b;
@@ -705,7 +723,7 @@ export function App() {
     const op = data.expenses.filter((e) => inR(e.date) && !isEq(e) && !RP_STOCK_CATS.includes(e.category || e.cat)).reduce((s, e) => s + num(e.value), 0);
     const months = a <= b ? monthsIn(a, b) : 0;
     const fixed = monthFixedTotal * months;
-    const desg = (data.expenses.filter(isEq).reduce((s, e) => s + num(e.value), 0) / 36) * months;
+    const desg = desgasteEntre(a, b);
     const card = sales.reduce((s, o) => s + cardFee(o), 0);
     return { rev, cpv, op, fixed, desg, card, profit: rev - cpv - op - fixed - desg - card, months };
   };
@@ -774,7 +792,7 @@ export function App() {
       ...d,
       materials: d.materials.map((m) => m.id === materialId ? {
         ...m,
-        stock: Math.max(0, num(m.stock) + (type === "entrada" ? num(qty) : -num(qty))),
+        ...(type === "entrada" ? entradaEstoque(m, "stock", qty) : mexeEstoque(m, "stock", num(qty))),
         movements: [{ id: uid(), date: todayISO(), type, qty: num(qty), note: note || "" }, ...(m.movements || [])],
       } : m),
     }));
@@ -796,7 +814,7 @@ export function App() {
     out.grams = filsUsed.reduce((s, x) => s + num(x.grams), 0) * q;
     if (filsUsed.length) out.filaments = d.filaments.map((f) => {
       const per = filsUsed.filter((x) => x.filamentId === f.id).reduce((s, x) => s + num(x.grams), 0);
-      return per > 0 ? { ...f, stockG: Math.max(0, +(num(f.stockG) - sign * per * q).toFixed(2)) } : f;
+      return per > 0 ? mexeEstoque(f, "stockG", sign * per * q) : f;
     });
     const prH = (isPartsProj(p) || !printerId ? orderPrinterHours(p, order) : [{ printerId, hours: num(p.hours) }]).filter((x) => x.printerId && x.hours > 0);
     out.hours = prH.reduce((s, x) => s + x.hours, 0) * q;
@@ -808,7 +826,7 @@ export function App() {
       const ex = p.extras.find((e) => e.materialId === m.id);
       if (!ex) return m;
       const mq = num(ex.qty) * q;
-      return { ...m, stock: Math.max(0, num(m.stock) - sign * mq),
+      return { ...mexeEstoque(m, "stock", sign * mq),
         movements: [{ id: uid(), date: todayISO(), type: sign > 0 ? "saida" : "entrada", qty: mq, note: note || (sign > 0 ? `Produção: ${p.name}` : `Estorno de produção: ${p.name}`) }, ...(m.movements || [])] };
     });
     return out;
@@ -951,7 +969,7 @@ export function App() {
     if (!(q > 0)) return out;
     const fs = partFils(p, order, part);
     out.grams = fs.reduce((s, x) => s + x.grams, 0) * q;
-    out.filaments = d.filaments.map((f) => { const per = fs.filter((x) => x.filamentId === f.id).reduce((s, x) => s + x.grams, 0); return per > 0 ? { ...f, stockG: Math.max(0, +(num(f.stockG) - sign * per * q).toFixed(2)) } : f; });
+    out.filaments = d.filaments.map((f) => { const per = fs.filter((x) => x.filamentId === f.id).reduce((s, x) => s + x.grams, 0); return per > 0 ? mexeEstoque(f, "stockG", sign * per * q) : f; });
     const pid = printerId || partPrinterOf(order, part);
     out.hours = num(part.hours) * q;
     if (pid && out.hours > 0) out.printers = d.printers.map((pr) => (pr.id === pid ? { ...pr, hoursUsed: Math.max(0, +(num(pr.hoursUsed) + sign * out.hours).toFixed(4)) } : pr));
@@ -964,7 +982,7 @@ export function App() {
       const ex = p.extras.find((e) => e.materialId === m.id);
       if (!ex) return m;
       const mq = num(ex.qty) * q;
-      return { ...m, stock: Math.max(0, num(m.stock) - sign * mq), movements: [{ id: uid(), date: todayISO(), type: sign > 0 ? "saida" : "entrada", qty: mq, note: `${sign > 0 ? "Produção" : "Estorno de produção"}: ${p.name}` }, ...(m.movements || [])] };
+      return { ...mexeEstoque(m, "stock", sign * mq), movements: [{ id: uid(), date: todayISO(), type: sign > 0 ? "saida" : "entrada", qty: mq, note: `${sign > 0 ? "Produção" : "Estorno de produção"}: ${p.name}` }, ...(m.movements || [])] };
     });
   };
   /* pedido em partes que ja teve parte registrada: inicia o controle por parte */
@@ -1024,14 +1042,14 @@ export function App() {
         if (order.quickQ) {
           const u = applyUse(filaments, printers, qRemain(order), 1);
           filaments = u.filaments; printers = u.printers;
-          materials = materials.map((m) => { const ex = (order.quickExtras || []).find((e) => e.materialId === m.id); if (!ex || !(num(ex.qty) > 0)) return m; return { ...m, stock: Math.max(0, num(m.stock) - num(ex.qty)), movements: [{ id: uid(), date: todayISO(), type: "saida", qty: num(ex.qty), note: `Impressão avulsa: ${order.projectName || ""}` }, ...(m.movements || [])] }; });
+          materials = materials.map((m) => { const ex = (order.quickExtras || []).find((e) => e.materialId === m.id); if (!ex || !(num(ex.qty) > 0)) return m; return { ...mexeEstoque(m, "stock", num(ex.qty)), movements: [{ id: uid(), date: todayISO(), type: "saida", qty: num(ex.qty), note: `Impressão avulsa: ${order.projectName || ""}` }, ...(m.movements || [])] }; });
           o.printing = [];
           o.processed = true;
         }
         /* v5.2: falhas lancadas — saem do estoque de filamento e entram no custo do pedido */
         const fl = (order.fails || []).filter((x) => !x.applied && num(x.grams) > 0);
         if (fl.length) {
-          filaments = filaments.map((f) => { const g = fl.filter((x) => x.filamentId === f.id).reduce((s, x) => s + num(x.grams), 0); return g > 0 ? { ...f, stockG: Math.max(0, +(num(f.stockG) - g).toFixed(2)) } : f; });
+          filaments = filaments.map((f) => { const g = fl.filter((x) => x.filamentId === f.id).reduce((s, x) => s + num(x.grams), 0); return g > 0 ? mexeEstoque(f, "stockG", g) : f; });
           o.fails = (order.fails || []).map((x) => (fl.includes(x) ? { ...x, applied: true } : x));
           o.cost = (num(o.cost) + fl.reduce((s, x) => s + num(x.cost), 0)).toFixed(2);
           o.processed = true;
@@ -2141,7 +2159,7 @@ SC,
   const CFG_UI = { sec: "empresa" };
 
   /* etapa 2: tudo que as telas usam do App, entregue pelo contexto (ver contexto.jsx) */
-  const appCtx = { NAV_ALL, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
+  const appCtx = { NAV_ALL, desgasteEntre, equipValorEm, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
   /* cada abertura de janela ganha uma chave propria: abrir outra janela do mesmo tipo comeca do zero */
   const modalKey = modal ? (modal.__k || (modal.__k = uid())) : "none";
   if (sb && recoveryMode) return <AppCtx.Provider value={appCtx}><ResetPasswordScreen /></AppCtx.Provider>;

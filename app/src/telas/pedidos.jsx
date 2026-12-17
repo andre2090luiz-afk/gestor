@@ -11,6 +11,7 @@ import { Btn, Combo, Empty, HMIn, In, L, Modal, Row, Sel, askConfirm, askText, i
 import { CountUp, Reveal, Ring } from "../ui/numeros.jsx";
 import { Pager } from "../ui/paginacao.jsx";
 import { ChannelPick } from "./relatorios-extra.jsx";
+import { GcodeModal } from "./gcode.jsx";
 
 export function KitRow({ kit, orders, aberto, toggle, render }) {
   const { Switch, cliMap, data, isSale, notify, profitLine, projMap, setData, setModal, setOrderStatus, statusSel } = useApp();
@@ -637,6 +638,7 @@ export function QuickPrintModal() {
     print: "unica", parts: [newPart(data.printers, data.filaments, 1)],
     now: false, startAt: new Date().toTimeString().slice(0, 5),
   });
+  const [gc, setGc] = useState(null); /* v5.27: janela "Ler G-code" ({ part: -1 } = peca unica) */
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const s = data.settings;
   const pr = data.printers.find((x) => x.id === f.printerId);
@@ -738,10 +740,14 @@ export function QuickPrintModal() {
         <button onClick={() => setF({ ...f, print: "unica" })} style={toggleBtn(!emPartes)}>Peça única</button>
         <button onClick={() => setF({ ...f, print: "partes" })} style={toggleBtn(emPartes)}>Em partes (cada parte na sua impressora)</button>
       </div>
+      <div className="gc-calc">
+        <span>Tem o G-code? O Gestor lê o arquivo e preenche {emPartes ? "cada parte (botão em cada uma)" : "filamentos, tempo e impressora"} sozinho.</span>
+        {!emPartes && <button type="button" className="gc-btn" onClick={() => setGc({ part: -1 })}>📄 Ler G-code do fatiador</button>}
+      </div>
       {emPartes ? (
         <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 14px", marginBottom: 12, background: "var(--t68)" }}>
           <div style={{ font: "600 11.5px Inter,sans-serif", color: "var(--t7)", textTransform: "uppercase", letterSpacing: ".06em", marginBottom: 8 }}>Partes (valores por peça)</div>
-          <PartsEditor parts={f.parts} onChange={(parts) => setF({ ...f, parts })} printers={data.printers} filaments={data.filaments} unitLabel="por peça" />
+          <PartsEditor parts={f.parts} onChange={(parts) => setF({ ...f, parts })} printers={data.printers} filaments={data.filaments} unitLabel="por peça" onGcode={(i) => setGc({ part: i })} />
         </div>
       ) : (
       <React.Fragment>
@@ -836,6 +842,19 @@ export function QuickPrintModal() {
         <Btn className="qp-quote" onClick={() => salvar(true)} disabled={!f.name.trim() || !(gramasTotais > 0) || !(receita > 0) || !f.clientId} title={!(receita > 0) || !f.clientId ? "Informe o valor da venda e o cliente" : "Manda para a produção, salva o orçamento (Aprovado) e abre o PDF"}><FileTextIc size={15} />Produção + orçamento em PDF</Btn>
       </div>
       {(!(receita > 0) || !f.clientId) && <div className="qp-quote-hint" style={{ textAlign: "right", font: "400 11.5px Inter,sans-serif", color: "var(--t53)", marginTop: 6 }}>Para gerar o orçamento em PDF informe o valor da venda e o cliente.</div>}
+      {gc && <GcodeModal filaments={data.filaments} printers={data.printers} parte={gc.part >= 0 ? ((f.parts[gc.part] || {}).name || "Parte") : ""} mostrarImpressora rotulo="Usar na impressão avulsa"
+        onClose={() => setGc(null)}
+        onApply={({ fils: gf, hours, printerId }) => {
+          /* aqui tudo e "por peca", igual a janela do G-code devolve */
+          const fs = gf.slice().sort((a, b) => b.grams - a.grams).map((y) => ({ id: uid(), filamentId: y.filamentId, grams: String(y.grams) }));
+          if (gc.part >= 0) {
+            setF((x) => ({ ...x, parts: x.parts.map((pt, j) => j !== gc.part ? pt : { ...pt, fils: fs.length ? fs : pt.fils, hours: hours || pt.hours, printerId: printerId || pt.printerId }) }));
+          } else {
+            setF((x) => ({ ...x, fils: fs.length ? fs : x.fils, hours: hours || x.hours, printerId: printerId || x.printerId }));
+          }
+          setGc(null);
+          notify(gc.part >= 0 ? "G-code lido: cores, gramas e tempo da parte preenchidos." : "G-code lido: filamentos, gramas e tempo preenchidos.");
+        }} />}
     </Modal>
   );
 }

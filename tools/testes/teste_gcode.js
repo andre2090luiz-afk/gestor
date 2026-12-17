@@ -92,6 +92,33 @@ const SEED=path.join(__dirname,"..","v5_pendente","demo_seed.js");
   ck(v.includes("46")&&v.includes("7.1"),"calculadora: 46 g + 7,1 g da mesa ("+v.join(",")+")");
   await shot("6_calculadora_solta");
  }
+ // impressão avulsa (v5.27): peça única e em partes
+ if(!cel){
+  await page.keyboard.press("Escape").catch(()=>{});await page.evaluate(()=>{[...document.querySelectorAll("[data-modal] .neo-mx")].reverse().forEach(b=>b.click());});await page.waitForTimeout(500);
+  await page.locator("aside").getByText("Pedidos",{exact:true}).first().click();await page.waitForTimeout(1000);
+  await page.getByRole("button",{name:"Impressão avulsa"}).first().click();await page.waitForTimeout(900);
+  ck(await page.locator(".gc-calc .gc-btn").count()===1,"impressão avulsa tem o botão Ler G-code (peça única)");
+  await shot("7_avulsa_botao");
+  await page.locator(".gc-calc .gc-btn").click();await page.waitForTimeout(800);
+  await page.locator('input[type=file][accept^=".gcode"]').setInputFiles(G1);await page.waitForTimeout(1500);
+  await page.locator(".gc-pecas input").fill("2");await page.waitForTimeout(200);
+  await shot("8_avulsa_janela");
+  await page.getByRole("button",{name:"Usar na impressão avulsa"}).click();await page.waitForTimeout(800);
+  let v=await page.evaluate(()=>{const m=[...document.querySelectorAll("[data-modal]")].pop();return {v:[...m.querySelectorAll("input")].map(i=>i.value),t:m.innerText};});
+  ck(v.v.includes("23")&&v.v.includes("3.55"),"avulsa: 23 g + 3,55 g por peça ("+v.v.join(",")+")");
+  ck(/(26,55|26,6|27)\s*g por peça/i.test(v.t),"avulsa: total ~26,55 g por peça");
+  ck(v.v.includes("1")&&v.v.includes("36"),"avulsa: tempo 1h36 por peça");
+  await shot("9_avulsa_preenchida");
+  await page.getByText("Em partes (cada parte na sua impressora)").click();await page.waitForTimeout(500);
+  ck(await page.locator(".gc-btn-sm").count()===1,"avulsa em partes: botão na parte");
+  await page.locator(".gc-btn-sm").first().click();await page.waitForTimeout(800);
+  await page.locator('input[type=file][accept^=".gcode"]').setInputFiles(G2);await page.waitForTimeout(1500);
+  await page.getByRole("button",{name:"Usar nesta parte"}).click();await page.waitForTimeout(800);
+  v=await page.evaluate(()=>{const m=[...document.querySelectorAll("[data-modal]")].pop();return {v:[...m.querySelectorAll("input")].map(i=>i.value),t:m.innerText};});
+  ck(v.v.includes("10")&&v.v.includes("4")&&v.v.includes("30"),"avulsa parte: 10 g + 4 g, 1h30 ("+v.v.join(",")+")");
+  ck(/Kobra 4/.test(v.t),"avulsa parte: impressora Kobra 4");
+  await shot("10_avulsa_partes");
+ }
  ck(errs.length===0,"sem erros na página "+errs.join(" | "));
  console.log(ok+" passaram, "+fail+" falharam");await browser.close();server.close();process.exit(fail?1:0);
 })();

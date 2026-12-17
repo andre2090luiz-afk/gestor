@@ -6,6 +6,7 @@ import { ColorDot, ColorsEditor, PROJ_TAB, compressImage, hasNiche, nichesText, 
 import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterIc, TagIc, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, ZoomIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
+import { GcodeModal } from "./gcode.jsx";
 import { ExtrasEditor, PartsEditor, fmtHM, newPart, partsFilTotals, partsHours, partsWall } from "../ui/editores.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, NicheChip, Reveal } from "../ui/numeros.jsx";
@@ -485,6 +486,7 @@ export function ProjectModal({ item, isCopy }) {
   const { addNiche, data, filMap, notify, projFilaments, projOwnColors, saveItem, setModal } = useApp();
   const [f, setF] = useState(item ? { extras: [], niche: "", active: true, moreFils: [], gallery: [], videoUrl: "", catalogDesc: "", salePrice: "", printMode: "unica", parts: [], ...item } : { id: uid(), name: "", printMode: "unica", parts: [], filamentId: data.filaments[0] ? data.filaments[0].id : "", grams: "", qty: 1, hours: "", cost: "", image: "", gallery: [], videoUrl: "", catalogDesc: "", salePrice: "", extras: [], niche: "", active: true, moreFils: [] });
   const [calc, setCalc] = useState(false);
+  const [gcode, setGcode] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const emPartes = f.printMode === "partes";
   const toggleBtn = (on) => ({ flex: 1, padding: "8px 0", borderRadius: 9, cursor: "pointer", border: on ? "1.5px solid var(--t235)" : "1px solid var(--t51)", background: on ? "var(--t88)" : "var(--t28)", font: "600 12.5px Inter,sans-serif", color: on ? "var(--t7)" : "var(--t4)" });
@@ -552,7 +554,8 @@ export function ProjectModal({ item, isCopy }) {
           </div>
         ) : (
         <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 12px 6px", marginBottom: 12, background: "var(--t68)" }}>
-          <div style={{ font: "600 12.5px 'Space Grotesk',sans-serif", color: "var(--t7)", marginBottom: 8 }}>Filamentos da peça (valores POR PEÇA)</div>
+          <div className="gc-head"><span>Filamentos da peça (valores POR PEÇA)</span>
+            <button type="button" className="gc-btn" onClick={() => setGcode(true)} title="O Gestor lê o G-code e preenche gramas de cada cor e o tempo">📄 Ler G-code do fatiador</button></div>
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 110px 84px 34px", gap: 8, marginBottom: 4, font: "700 10px Inter,sans-serif", color: "var(--t243)", letterSpacing: ".06em" }}>
             <span>FILAMENTO</span><span>TOTAL USADO (G)</span><span style={{ textAlign: "right" }}>CUSTO</span><span />
           </div>
@@ -701,6 +704,15 @@ export function ProjectModal({ item, isCopy }) {
           <Btn disabled={!f.name} onClick={() => { saveItem("projects", withPartsTotals({ ...f, moreFils: (f.moreFils || []).filter((x) => x.filamentId && num(x.grams) > 0) })); setModal(null); notify(item ? "Projeto atualizado" : "Projeto cadastrado"); }}>Salvar projeto</Btn>
         </div>
       </Modal>
+      {gcode && <GcodeModal filaments={data.filaments} onClose={() => setGcode(false)}
+        onApply={({ fils, hours, arquivo }) => {
+          const fs = fils.slice().sort((a, b) => b.grams - a.grams);
+          setF((x) => ({ ...x, printMode: "unica", hours: hours || x.hours, gcodeFile: arquivo,
+            filamentId: fs[0] ? fs[0].filamentId : x.filamentId, grams: fs[0] ? String(fs[0].grams) : x.grams,
+            moreFils: fs.slice(1, 4).map((y) => ({ id: uid(), filamentId: y.filamentId, grams: String(y.grams) })) }));
+          setGcode(false); setCalc(true);
+          notify("G-code lido: filamentos e tempo preenchidos. Confira o custo na calculadora.");
+        }} />}
       {calc && <CalcModal data={data} prefill={{ filamentId: f.filamentId, grams: f.grams, fils: projFilaments(f), hours: emPartes ? partsHours(f.parts) : f.hours, qty: f.qty, extras: f.extras, printMode: f.printMode, parts: f.parts }}
         onClose={() => setCalc(false)}
         onApply={(r, extras) => setF((x) => {

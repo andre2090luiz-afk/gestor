@@ -118,7 +118,7 @@ export const rcNew = () => ({ id: uid(), name: "", cat: "Suporte", icon: "🧩",
 /* ---------- ler o .3mf salvo pelo fatiador ----------
    O .3mf é um zip. Dentro dele, Metadata/project_settings.config tem TODOS os ajustes da impressão
    e "different_settings_to_system" diz quais foram mudados em relação ao perfil de fábrica. */
-async function unzipEntry(buf, wanted) {
+export async function unzipEntry(buf, wanted) {
   const dv = new DataView(buf);
   let eocd = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -130,7 +130,7 @@ async function unzipEntry(buf, wanted) {
     const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
     const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
     const name = dec.decode(new Uint8Array(buf, p + 46, nl));
-    if (name === wanted) {
+    if (wanted instanceof RegExp ? wanted.test(name) : name === wanted) {
       const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true);
       const raw = new Uint8Array(buf, off + 30 + lnl + lxl, csize);
       if (method === 0) return dec.decode(raw);

@@ -1,0 +1,45 @@
+  /* v5.25: ler o G-code do fatiador dentro do Projeto */
+  .gc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font:600 12.5px 'Space Grotesk',sans-serif;color:var(--t7)}
+  .gc-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--t31);background:var(--t16);color:var(--t7);font:600 12px Inter,sans-serif;cursor:pointer;box-shadow:0 0 12px var(--t16);transition:box-shadow .15s,border-color .15s}
+  .gc-btn:hover{border-color:var(--t7);box-shadow:0 0 18px var(--t31)}
+  .gc-sub{font:400 13.5px/1.5 Inter,sans-serif;color:var(--t293);margin:0 0 14px}
+  .gc-drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border-radius:14px;border:1.5px dashed var(--t31);background:var(--t16);color:var(--t36);cursor:pointer;font:600 15px Inter,sans-serif}
+  .gc-drop:hover{border-color:var(--t7)}
+  .gc-drop small{font:400 12.5px Inter,sans-serif;color:var(--t18)}
+  .gc-drop-ic{font-size:30px}
+  .gc-how{margin-top:12px;font:400 12.5px Inter,sans-serif;color:var(--t18)}
+  .gc-err,.gc-warn{margin-top:10px;padding:9px 12px;border-radius:10px;font:500 12.5px/1.45 Inter,sans-serif;background:rgba(245,130,31,.1);border:1px solid rgba(245,130,31,.45);color:#F5A04F}
+  .gc-file{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:400 12.5px Inter,sans-serif;color:var(--t18);margin-bottom:12px}
+  .gc-file b{color:var(--t36);font-weight:600}
+  .gc-trocar{margin-left:auto;background:none;border:none;color:var(--t7);font:600 12px Inter,sans-serif;cursor:pointer;text-decoration:underline}
+  .gc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .gc-kpis>div{border:1px solid var(--t31);border-radius:12px;padding:10px 12px;background:linear-gradient(160deg,var(--t16),var(--t28))}
+  .gc-kpis span{display:block;font:600 10.5px Inter,sans-serif;letter-spacing:.05em;color:var(--t18);text-transform:uppercase}
+  .gc-kpis b{font:700 19px 'Space Grotesk',sans-serif;color:var(--t36)}
+  .gc-pecas{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font:400 12.5px Inter,sans-serif;color:var(--t18)}
+  .gc-pecas label{font:600 13px Inter,sans-serif;color:var(--t36)}
+  .gc-tab{border:1px solid var(--t215);border-radius:12px;overflow:hidden}
+  .gc-h,.gc-r{display:grid;grid-template-columns:70px 1.6fr 74px 74px 82px 78px;gap:8px;align-items:center;padding:8px 12px}
+  .gc-h{font:700 10px Inter,sans-serif;letter-spacing:.06em;color:var(--t243);background:var(--t28)}
+  .gc-h span:nth-child(n+3){text-align:right}
+  .gc-r{border-top:1px solid var(--t16);font:500 13px Inter,sans-serif;color:var(--t36)}
+  .gc-ent{display:flex;align-items:center;gap:7px;font:700 14px 'Space Grotesk',sans-serif}
+  .gc-ent small{font:500 10px Inter,sans-serif;color:var(--t18)}
+  .gc-ent i,.gc-fil i{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--t51);flex-shrink:0}
+  .gc-fil{display:flex;align-items:center;gap:7px;min-width:0}
+  .gc-fil select{flex:1;min-width:0;padding:6px 8px;border-radius:9px;border:1px solid var(--t51);background:var(--t28);color:var(--t36);font:500 12.5px Inter,sans-serif}
+  .gc-n{text-align:right;font:500 12.5px 'JetBrains Mono',monospace}
+  .gc-d{color:var(--t18)}
+  .gc-b{font-weight:700;color:var(--t7)}
+  .gc-t{background:var(--t28);font-weight:600}
+  .gc-chk{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 13px Inter,sans-serif;color:var(--t36);cursor:pointer;flex-wrap:wrap}
+  .gc-chk small{color:var(--t18);font-weight:400}
+  .gc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--t16);font:400 12.5px Inter,sans-serif;color:var(--t293)}
+  .gc-foot b{color:var(--t36)}
+  @media (max-width:640px){
+    .gc-kpis{grid-template-columns:1fr 1fr}
+    .gc-h{display:none}
+    .gc-r{grid-template-columns:1fr 1fr 1fr;row-gap:6px}
+    .gc-fil{grid-column:2 / -1}
+    .gc-t span:empty{display:none}
+  }

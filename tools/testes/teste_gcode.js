@@ -77,6 +77,21 @@ const SEED=path.join(__dirname,"..","v5_pendente","demo_seed.js");
  ck(pt&&pt.fils.length===2&&pt.fils[0].filamentId==="f3"&&Math.abs(+pt.fils[0].grams-10)<0.01&&pt.fils[1].filamentId==="f6"&&Math.abs(+pt.fils[1].grams-4)<0.01,"parte 2: Laranja 10 g + Verde 4 g ("+JSON.stringify(pt&&pt.fils)+")");
  ck(pt&&pt.printerId==="pr2"&&Math.abs(pt.hours-1.5)<0.001,"parte 2: Kobra 4, 1h30");
  ck(p&&p.printMode==="partes","projeto continua em partes");
+ // calculadora solta (botão Calculadora da tela Projetos)
+ await page.locator("[data-modal] .neo-mx").first().click().catch(()=>{});await page.waitForTimeout(500);
+ if(!cel){
+  await page.getByRole("button",{name:"Calculadora"}).first().click();await page.waitForTimeout(900);
+  ck(await page.locator(".gc-calc .gc-btn").count()===1,"calculadora solta tem o botão Ler G-code");
+  await page.locator(".gc-calc .gc-btn").click();await page.waitForTimeout(800);
+  await page.locator('input[type=file][accept^=".gcode"]').setInputFiles(G1);await page.waitForTimeout(1500);
+  await page.locator(".gc-pecas input").fill("2");await page.waitForTimeout(200);
+  await page.getByRole("button",{name:"Usar na calculadora"}).click();await page.waitForTimeout(800);
+  const v=await page.evaluate(()=>{const m=[...document.querySelectorAll("[data-modal]")].pop();return [...m.querySelectorAll("input")].map(i=>i.value);});
+  ck(v[0]==="2","calculadora: 2 peças ("+v[0]+")");
+  ck(v.includes("3")&&v.includes("13"),"calculadora: tempo 3h13 da mesa");
+  ck(v.includes("46")&&v.includes("7.1"),"calculadora: 46 g + 7,1 g da mesa ("+v.join(",")+")");
+  await shot("6_calculadora_solta");
+ }
  ck(errs.length===0,"sem erros na página "+errs.join(" | "));
  console.log(ok+" passaram, "+fail+" falharam");await browser.close();server.close();process.exit(fail?1:0);
 })();

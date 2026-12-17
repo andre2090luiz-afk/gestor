@@ -72,7 +72,7 @@ export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
         <div className="gc-kpis">
           <div><span>Tempo da mesa</span><b>{res.horas ? fmtHM(res.horas) : "—"}</b></div>
           <div><span>Filamento da mesa</span><b>{fmtN(res.entradas.reduce((s, e) => s + e.total, 0), 1)} g</b></div>
-          <div><span>Trocas de cor</span><b>{res.trocas}</b></div>
+          <div><span>Trocas de cor</span><b>{res.trocas}{res.pausas > 0 && <small className="gc-pz"> · {res.pausas} pausa{res.pausas > 1 ? "s" : ""}</small>}</b></div>
           <div><span>Descarte (purga)</span><b>{fmtN(descTot, 1)} g</b></div>
         </div>
         <div className="gc-pecas">

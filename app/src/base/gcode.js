@@ -11,7 +11,7 @@ const PURGA = /prime tower|wipe tower|flush|purge|torre/;
 export function gcLer(txt) {
   const meta = {};
   const tools = {};
-  let t = 0, rel = false, eAbs = 0, feature = "", inChange = false, trocas = 0, pausas = 0, firstT = null, camadas = 0;
+  let t = 0, rel = false, eAbs = 0, feature = "", inChange = false, inFlush = false, trocou = false, trocas = 0, pausas = 0, firstT = null, camadas = 0;
   const get = (k) => (tools[k] = tools[k] || { mm: 0, peca: 0, descarte: 0 });
   let i = 0;
   const n = txt.length;
@@ -21,11 +21,21 @@ export function gcLer(txt) {
     if (!l) continue;
     if (l.charCodeAt(l.length - 1) === 13) l = l.slice(0, -1);
     if (l[0] === ";") {
+      /* Anycubic (Kobra 4/ACE): a purga da troca vem "comentada" (;;; G1 E..) dentro de FLUSH_START/END,
+         a impressora faz sozinha. O fatiador conta esse filamento; o Gestor também, como descarte da cor nova. */
+      if (inFlush && trocou && l.startsWith(";;;")) {
+        const cmd = l.slice(3).split(";")[0].trim();
+        const fm = cmd.match(/^G[01]\b.*?\bE(-?[\d.]+)/i);
+        if (fm && +fm[1] > 0) { const tt = get(t); tt.mm += +fm[1]; tt.descarte += +fm[1]; }
+        continue;
+      }
       const m = l.match(metaRe);
-      if (m && m[2].length < 3000) { const k = m[1].trim().toLowerCase(); if (!(k in meta)) meta[k] = m[2].trim(); }
+      if (m && m[2].length < 3000) meta[m[1].trim().toLowerCase()] = m[2].trim(); /* vale o último (o resumo fica no fim) */
       const ty = l.match(/^;\s*(?:TYPE|FEATURE)\s*:\s*(.+)/i);
       if (ty) feature = ty[1].trim().toLowerCase();
       if (/^;\s*(LAYER_CHANGE|CHANGE_LAYER)/i.test(l)) camadas++;
+      if (/FLUSH_START/i.test(l)) { inFlush = true; trocou = false; }
+      else if (/FLUSH_END/i.test(l)) inFlush = false;
       if (/TOOLCHANGE START|FLUSH_START/i.test(l)) inChange = true;
       else if (/TOOLCHANGE END|FLUSH_END/i.test(l)) inChange = false;
       continue;
@@ -33,7 +43,7 @@ export function gcLer(txt) {
     const sc = l.indexOf(";"); if (sc >= 0) l = l.slice(0, sc);
     l = l.trim(); if (!l) continue;
     const sp = l.indexOf(" "); const c = (sp < 0 ? l : l.slice(0, sp)).toUpperCase();
-    if (c[0] === "T" && /^T\d+$/.test(c)) { const k = +c.slice(1); if (firstT === null) firstT = k; else if (k !== t) trocas++; t = k; continue; }
+    if (c[0] === "T" && /^T\d+$/.test(c)) { const k = +c.slice(1); if (firstT === null) firstT = k; else if (k !== t) trocas++; t = k; trocou = true; continue; }
     if (c === "M82") { rel = false; continue; }
     if (c === "M83") { rel = true; continue; }
     if (c === "M600" || c === "M601" || c === "M0" || c === "M1" || c === "PAUSE") { pausas++; continue; }

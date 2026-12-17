@@ -550,12 +550,12 @@ export function ProjectModal({ item, isCopy }) {
         {emPartes ? (
           <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: 12, marginBottom: 12, background: "var(--t68)" }}>
             <div style={{ font: "600 12.5px 'Space Grotesk',sans-serif", color: "var(--t7)", marginBottom: 8 }}>Partes da peça (valores POR PEÇA)</div>
-            <PartsEditor parts={f.parts || []} onChange={(parts) => setF({ ...f, parts })} printers={data.printers} filaments={data.filaments} unitLabel="por peça" />
+            <PartsEditor parts={f.parts || []} onChange={(parts) => setF({ ...f, parts })} printers={data.printers} filaments={data.filaments} unitLabel="por peça" onGcode={(i) => setGcode({ part: i })} />
           </div>
         ) : (
         <div style={{ border: "1px solid var(--t5)", borderRadius: 12, padding: "12px 12px 6px", marginBottom: 12, background: "var(--t68)" }}>
           <div className="gc-head"><span>Filamentos da peça (valores POR PEÇA)</span>
-            <button type="button" className="gc-btn" onClick={() => setGcode(true)} title="O Gestor lê o G-code e preenche gramas de cada cor e o tempo">📄 Ler G-code do fatiador</button></div>
+            <button type="button" className="gc-btn" onClick={() => setGcode({ part: -1 })} title="O Gestor lê o G-code e preenche gramas de cada cor e o tempo">📄 Ler G-code do fatiador</button></div>
           <div style={{ display: "grid", gridTemplateColumns: "1.4fr 110px 84px 34px", gap: 8, marginBottom: 4, font: "700 10px Inter,sans-serif", color: "var(--t243)", letterSpacing: ".06em" }}>
             <span>FILAMENTO</span><span>TOTAL USADO (G)</span><span style={{ textAlign: "right" }}>CUSTO</span><span />
           </div>
@@ -704,9 +704,17 @@ export function ProjectModal({ item, isCopy }) {
           <Btn disabled={!f.name} onClick={() => { saveItem("projects", withPartsTotals({ ...f, moreFils: (f.moreFils || []).filter((x) => x.filamentId && num(x.grams) > 0) })); setModal(null); notify(item ? "Projeto atualizado" : "Projeto cadastrado"); }}>Salvar projeto</Btn>
         </div>
       </Modal>
-      {gcode && <GcodeModal filaments={data.filaments} onClose={() => setGcode(false)}
-        onApply={({ fils, hours, arquivo }) => {
+      {gcode && <GcodeModal filaments={data.filaments} printers={data.printers} parte={gcode.part >= 0 ? ((f.parts || [])[gcode.part] || {}).name : ""} onClose={() => setGcode(false)}
+        onApply={({ fils, hours, arquivo, printerId }) => {
           const fs = fils.slice().sort((a, b) => b.grams - a.grams);
+          if (gcode.part >= 0) {
+            const i = gcode.part;
+            setF((x) => ({ ...x, parts: (x.parts || []).map((pt, j) => j !== i ? pt : { ...pt, hours: hours || pt.hours, gcodeFile: arquivo,
+              printerId: printerId || pt.printerId, fils: fs.map((y) => ({ filamentId: y.filamentId, grams: String(y.grams) })) }) }));
+            setGcode(false);
+            notify("G-code lido: cores e tempo da parte preenchidos.");
+            return;
+          }
           setF((x) => ({ ...x, printMode: "unica", hours: hours || x.hours, gcodeFile: arquivo,
             filamentId: fs[0] ? fs[0].filamentId : x.filamentId, grams: fs[0] ? String(fs[0].grams) : x.grams,
             moreFils: fs.slice(1, 4).map((y) => ({ id: uid(), filamentId: y.filamentId, grams: String(y.grams) })) }));

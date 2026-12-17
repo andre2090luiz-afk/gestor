@@ -96,3 +96,11 @@ export function gcAcharFilamento(filaments, cor, tipo) {
   });
   return best;
 }
+
+/* nome da impressora no G-code (ex.: "Anycubic Kobra X") -> impressora cadastrada com o nome mais longo contido nele */
+export function gcAcharImpressora(printers, texto) {
+  const t = String(texto || "").toLowerCase().replace(/[_\-]+/g, " ");
+  let best = "", bl = 0;
+  (printers || []).forEach((p) => { const n = String(p.name || "").toLowerCase().trim(); if (n && t.includes(n) && n.length > bl) { bl = n.length; best = p.id; } });
+  return best;
+}

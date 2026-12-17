@@ -5,9 +5,9 @@
 import { fmt, fmtN, num, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { Btn, In, Modal } from "../ui/janelas-campos.jsx";
 import { fmtHM } from "../ui/editores.jsx";
-import { gcAcharFilamento, gcLerArquivo } from "../base/gcode.js";
+import { gcAcharFilamento, gcAcharImpressora, gcLerArquivo } from "../base/gcode.js";
 
-export function GcodeModal({ filaments, onApply, onClose }) {
+export function GcodeModal({ filaments, printers, parte, onApply, onClose }) {
   const [res, setRes] = useState(null);
   const [map, setMap] = useState({});
   const [pecas, setPecas] = useState(1);
@@ -15,6 +15,7 @@ export function GcodeModal({ filaments, onApply, onClose }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [nome, setNome] = useState("");
+  const [prId, setPrId] = useState("");
   const fileRef = useRef(null);
   const filMap = Object.fromEntries((filaments || []).map((f) => [f.id, f]));
   const custoG = (fid) => { const x = filMap[fid]; return x ? num(x.price) / Math.max(1, num(x.qtyG)) : 0; };
@@ -27,6 +28,7 @@ export function GcodeModal({ filaments, onApply, onClose }) {
       if (!r.entradas.length) throw new Error("não achei filamento saindo em nenhuma entrada neste arquivo");
       const m = {}; r.entradas.forEach((e) => { m[e.idx] = gcAcharFilamento(filaments, e.cor, e.tipo); });
       setMap(m); setRes(r); setNome(file.name);
+      setPrId(gcAcharImpressora(printers, r.impressora + " " + file.name));
     } catch (e) { setErr(String(e.message || e)); }
     setBusy(false);
   };
@@ -47,11 +49,11 @@ export function GcodeModal({ filaments, onApply, onClose }) {
       if (ja) ja.grams += x.g; else acc.push({ filamentId: x.fid, grams: x.g });
       return acc;
     }, []).map((x) => ({ ...x, grams: +x.grams.toFixed(2) }));
-    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome });
+    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome, printerId: prId });
   };
 
   return (
-    <Modal title="Ler G-code do fatiador" code="GC-01" onClose={onClose} wide cls="gc-j">
+    <Modal title={parte ? "Ler G-code — " + parte : "Ler G-code do fatiador"} code="GC-01" onClose={onClose} wide cls="gc-j">
       {!res && <div>
         <p className="gc-sub">Escolha o arquivo <b>.gcode</b> que o Anycubic Slicer Next exportou. O Gestor lê o arquivo linha por linha e soma quanto filamento sai de cada entrada: o peso fica exato, mesmo quando a tabela do fatiador erra.</p>
         <input ref={fileRef} type="file" accept=".gcode,.gco,.g,.3mf" style={{ display: "none" }} onChange={(e) => { ler(e.target.files[0]); e.target.value = ""; }} />
@@ -74,9 +76,14 @@ export function GcodeModal({ filaments, onApply, onClose }) {
           <div><span>Descarte (purga)</span><b>{fmtN(descTot, 1)} g</b></div>
         </div>
         <div className="gc-pecas">
-          <label>Quantas peças saem nesta mesa?</label>
+          <label>{parte ? "Quantas desta parte saem nesta mesa?" : "Quantas peças saem nesta mesa?"}</label>
           <In type="number" min="1" value={pecas} onChange={(e) => setPecas(e.target.value)} style={{ width: 80 }} />
           <span>o Gestor divide tudo por {q} para dar o valor <b>por peça</b></span>
+          {parte && (printers || []).length > 0 && <span className="gc-pr">Impressora:
+            <select value={prId} onChange={(e) => setPrId(e.target.value)}>
+              <option value="">— manter a da parte —</option>
+              {printers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select></span>}
         </div>
         <div className="gc-tab">
           <div className="gc-h"><span>ENTRADA</span><span>FILAMENTO DO ESTOQUE</span><span>PEÇA</span><span>DESCARTE</span><span>POR PEÇA</span><span>CUSTO</span></div>
@@ -90,10 +97,10 @@ export function GcodeModal({ filaments, onApply, onClose }) {
                     <option value="">— escolher —</option>
                     {(filaments || []).map((y) => <option key={y.id} value={y.id}>{y.name} ({y.type}, {y.color || "sem cor"})</option>)}
                   </select></span>
-                <span className="gc-n">{fmtN(x.peca, 2)} g</span>
-                <span className="gc-n gc-d">{fmtN(x.descarte, 2)} g</span>
-                <span className="gc-n gc-b">{fmtN(x.g, 2)} g</span>
-                <span className="gc-n">{fmt(x.custo)}</span>
+                <span className="gc-n" data-l="peça">{fmtN(x.peca, 2)} g</span>
+                <span className="gc-n gc-d" data-l="descarte">{fmtN(x.descarte, 2)} g</span>
+                <span className="gc-n gc-b" data-l="por peça">{fmtN(x.g, 2)} g</span>
+                <span className="gc-n" data-l="custo">{fmt(x.custo)}</span>
               </div>
             );
           })}
@@ -104,8 +111,8 @@ export function GcodeModal({ filaments, onApply, onClose }) {
         {errado.length > 0 && <div className="gc-warn">🔎 A tabela do fatiador mostrava {errado.map((x) => `entrada ${x.entrada} = ${fmtN(x.fatiador, 2)} g`).join(", ")}. Pelo G-code o certo é {errado.map((x) => `${fmtN(x.total, 2)} g`).join(", ")}. O Gestor usa o valor do G-code.</div>}
         {linhas.some((x) => !x.fid) && <div className="gc-warn">Escolha o filamento de cada entrada para o custo sair certo.</div>}
         <div className="gc-foot">
-          <span>Vai preencher no projeto: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
-          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>Usar no projeto</Btn>
+          <span>Vai preencher {parte ? <>na parte <b>{parte}</b></> : "no projeto"}: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
+          <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : "Usar no projeto"}</Btn>
         </div>
       </div>}
     </Modal>

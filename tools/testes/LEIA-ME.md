@@ -22,3 +22,5 @@ Precisa do Playwright (`npm i playwright`). Sem acesso aos CDNs, defina `LIBS_DI
 O resultado termina com "X passaram, Y falharam". Só publicar com 0 falhas.
 
 Teste da aba Receitas de impressão (v5.24): `node tools/testes/teste_receitas.js /tmp/gestor-teste-build [arquivo.3mf]` (com `CEL=1` testa no celular). O catálogo do fatiador é gerado por `app/tools/gerar-catalogo-fatiador.py`.
+
+Teste da leitura de G-code no Projeto (v5.25): `node tools/testes/teste_gcode.js /tmp/gestor-teste-build <multicor.gcode> <parte_m82.gcode>` (com `CEL=1` testa no celular). Os dois G-code de teste são gerados por `tools/testes/gcode_teste.py`.

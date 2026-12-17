@@ -85,7 +85,7 @@ export const scaleParts = (parts, k) => (parts || []).map((p) => ({ ...p, id: p.
   fils: (p.fils || []).map((x) => ({ ...x, grams: num(x.grams) > 0 ? +(num(x.grams) * k).toFixed(2) : x.grams })) }));
 export const fmtHM = (h) => { const t = Math.round(num(h) * 60); const hh = Math.floor(t / 60), mm = t % 60; return hh + "h" + String(mm).padStart(2, "0"); };
 
-export function PartsEditor({ parts, onChange, printers, filaments, unitLabel }) {
+export function PartsEditor({ parts, onChange, printers, filaments, unitLabel, onGcode }) {
   const list = parts || [];
   const upd = (i, patch) => onChange(list.map((p, j) => (j === i ? { ...p, ...patch } : p)));
   const updFil = (i, k, patch) => upd(i, { fils: list[i].fils.map((x, j) => (j === k ? { ...x, ...patch } : x)) });
@@ -133,7 +133,10 @@ export function PartsEditor({ parts, onChange, printers, filaments, unitLabel })
               );
             })}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2 }}>
-              <Btn small kind="ghost" onClick={() => upd(i, { fils: [...(p.fils || []), { filamentId: "", grams: "" }] })}><Plus size={12} />Cor nesta parte</Btn>
+              <span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}>
+                <Btn small kind="ghost" onClick={() => upd(i, { fils: [...(p.fils || []), { filamentId: "", grams: "" }] })}><Plus size={12} />Cor nesta parte</Btn>
+                {onGcode && <button type="button" className="gc-btn gc-btn-sm" onClick={() => onGcode(i)} title="Ler o G-code desta parte: preenche as cores, os gramas e o tempo dela">📄 G-code desta parte</button>}
+              </span>
               <span style={{ font: "500 11.5px Inter,sans-serif", color: "var(--t243)" }}>{fmtN(g, 1)}g · {fmtHM(p.hours)} · filamento {fmt(c)}</span>
             </div>
           </div>

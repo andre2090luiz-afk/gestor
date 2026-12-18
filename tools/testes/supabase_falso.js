@@ -28,10 +28,22 @@
         if (st.op === "upsert") { localStorage.setItem("__fake_store", JSON.stringify({ data: st.payload.data, updated_at: st.payload.updated_at })); return { data: null, error: null }; }
         var s = getStore(); return { data: st.single ? s : (s ? [s] : []), error: null };
       }
+      if (table === "precos") { var P = precosFalso(); return P ? { data: P.rows || [], error: null } : { data: null, error: { message: "relation precos does not exist" } }; }
       return { data: st.single ? null : [], error: null };
     }
     return b;
   }
+  /* v5.30: robô de preços falso. localStorage "__fake_precos" = { st: {ml, client_id}, rows: [...], depois: [...] } (sem ele = robô não instalado) */
+  function precosFalso() { try { return JSON.parse(localStorage.getItem("__fake_precos")); } catch (e) { return null; } }
+  var functions = { invoke: function (nome, o) {
+    var P = precosFalso(); var body = (o && o.body) || {};
+    (window.__fakeInvoke = window.__fakeInvoke || []).push({ nome: nome, body: body });
+    if (!P) return Promise.resolve({ data: null, error: { message: "Function not found" } });
+    if (body.acao === "status") return Promise.resolve({ data: P.st, error: null });
+    if (body.acao === "ligar_ml") { P.st.ml = true; localStorage.setItem("__fake_precos", JSON.stringify(P)); return Promise.resolve({ data: { ok: true }, error: null }); }
+    if (body.acao === "conferir") { if (P.depois) { P.rows = P.depois; delete P.depois; localStorage.setItem("__fake_precos", JSON.stringify(P)); } return Promise.resolve({ data: { ok: true, links: P.rows.length, lidos: P.rows.filter(function (r) { return r.ok !== false; }).length }, error: null }); }
+    return Promise.resolve({ data: { erro: "ação desconhecida" }, error: null });
+  } };
   var session = { user: me, access_token: "x" };
   window.supabase = { createClient: function () { return {
     auth: {
@@ -44,6 +56,7 @@
       resetPasswordForEmail: function () { return Promise.resolve({ data: {}, error: null }); }
     },
     from: q,
+    functions: functions,
     /* v5.29: guarda os arquivos em memória (window.__fakeFiles) para testar Arquivos de impressão */
     storage: { from: function () { var F = window.__fakeFiles = window.__fakeFiles || {}; return {
       list: function () { return Promise.resolve({ data: [], error: null }); },

@@ -32,3 +32,15 @@
   .buy-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font:400 12px Inter,sans-serif;color:var(--t4);}
   .neo-bg2.ic.buy-hot{border-color:rgba(245,160,74,.7);box-shadow:0 0 10px rgba(245,160,74,.25);}
   @media (max-width: 600px){ .buy-link{flex-wrap:wrap;} }
+/* v5.30 preço automático */
+.buy-auto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line,rgba(255,255,255,.18));background:rgba(255,255,255,.03);}
+.buy-auto.on{border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.08);}
+.buy-auto b{font-size:13px;}
+.buy-auto small{flex-basis:100%;opacity:.75;font-size:11.5px;}
+.buy-auto-bt{margin-left:auto;padding:6px 12px;border-radius:9px;border:1px solid rgba(52,211,153,.6);background:rgba(52,211,153,.15);color:inherit;font-weight:700;font-size:12px;cursor:pointer;}
+.buy-auto-bt:disabled{opacity:.6;cursor:wait;}
+.buy-chg{font:700 11px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:7px;white-space:nowrap;}
+.buy-chg.dn{color:#34d399;background:rgba(52,211,153,.12);}
+.buy-chg.upx{color:#f87171;background:rgba(248,113,113,.12);}
+.buy-err{color:#fbbf24;}
+.asst-baixou{color:#34d399;}

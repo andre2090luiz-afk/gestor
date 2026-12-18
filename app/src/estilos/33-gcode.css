@@ -74,3 +74,4 @@
 .arq-acts button { background: none; border: 1px solid var(--t252); border-radius: 9px; padding: 5px 9px; color: var(--t7); font: 600 12px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
 .arq-acts button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 560px) { .arq-row { flex-wrap: wrap; } .arq-acts { width: 100%; } }
+.arq-trocar { color: var(--t7); cursor: pointer; text-decoration: underline; margin-left: 4px; }

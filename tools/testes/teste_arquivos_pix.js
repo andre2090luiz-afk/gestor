@@ -57,6 +57,7 @@ const tlv = (s) => { const o = {}; let i = 0; while (i < s.length) { const id = 
   await p.waitForTimeout(1200);
   const nome = await top().locator('input').first().inputValue();
   check(await top().locator('.arq-box').count() === 1, 'quadro Arquivos de impressão no projeto (' + nome + ')');
+  check(await top().locator('.arq-pasta').count() === 1, 'botão Pasta do Drive');
   const gtxt = fs.readFileSync(GC, 'utf8');
   await top().locator('.arq-box input[type=file]').setInputFiles({ name: 'Peca_teste.gcode', mimeType: 'text/plain', buffer: Buffer.from(gtxt) });
   await p.waitForTimeout(1500);

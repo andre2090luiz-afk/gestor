@@ -5,7 +5,10 @@ import { useApp } from "../contexto.jsx";
 import { askConfirm, askText } from "../ui/janelas-campos.jsx";
 
 export function ArquivosProjeto({ files, onChange, projId, parts, onLer }) {
-  const { cloudId, data, notify, session } = useApp();
+  const { cloudId, data, notify, session, up } = useApp();
+  /* pasta do Drive para arquivos grandes (André escolheu em 17/12; dá para trocar no ✎) */
+  const pasta = (data.settings || {}).driveFolder || "https://drive.google.com/drive/folders/17CpiEspdGpmH2HQonlWCh9CUA6CrCfe1";
+  const trocarPasta = async () => { const v = await askText("Link da pasta do Google Drive para os arquivos grandes:", { value: pasta }); if (v && /^https?:\/\//i.test(v.trim())) { up({ settings: { ...data.settings, driveFolder: v.trim() } }); notify("Pasta do Drive atualizada"); } };
   const [busy, setBusy] = useState("");
   const inRef = useRef(null);
   const lista = files || [];
@@ -66,6 +69,7 @@ export function ArquivosProjeto({ files, onChange, projId, parts, onLer }) {
         <span>📁 Arquivos de impressão</span>
         <div className="arq-bts">
           <button type="button" className="arq-btn arq-add" disabled={!!busy} onClick={() => (nuvem ? inRef.current && inRef.current.click() : notify("Entre na sua conta da nuvem para guardar arquivos. Links do Drive funcionam sempre."))}>＋ Adicionar arquivo</button>
+          <button type="button" className="arq-btn arq-pasta" onClick={() => window.open(pasta, "_blank", "noopener")} title="Abre a pasta Modelagem 3D no Google Drive">📂 Pasta do Drive</button>
           <button type="button" className="arq-btn arq-link" onClick={addLink}>🔗 Link do Drive</button>
         </div>
       </div>
@@ -92,7 +96,7 @@ export function ArquivosProjeto({ files, onChange, projId, parts, onLer }) {
           </div>
         );
       })}
-      <div className="arq-foot"><span>Arquivo acima de 50 MB? Guarde no Google Drive e use "Link do Drive".</span>{nuvem && <span>Arquivos na nuvem: {fmtMB(usado)} de 1 GB</span>}</div>
+      <div className="arq-foot"><span>Arquivo acima de 50 MB? Coloque na "Pasta do Drive", copie o link do arquivo e use "Link do Drive". <a className="arq-trocar" onClick={trocarPasta}>trocar pasta ✎</a></span>{nuvem && <span>Arquivos na nuvem: {fmtMB(usado)} de 1 GB</span>}</div>
     </div>
   );
 }

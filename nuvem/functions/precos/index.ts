@@ -1,0 +1,106 @@
+// Robô dos preços do "Onde comprar" (Gestor PrintAR 3D, v5.30).
+// Segredos (Edge Functions → Secrets): ML_CLIENT_ID, ML_CLIENT_SECRET, CRON_SECRET.
+// SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY já vêm prontos.
+// Ações (POST JSON {acao}):
+//   status         → o Mercado Livre está ligado? (+ client_id para o botão "Ligar")
+//   ligar_ml       → troca o código do login do Mercado Livre pelas chaves (só administrador)
+//   conferir       → confere agora os links da loja de quem chamou
+//   conferir_todas → todas as lojas (só o agendamento diário, com o cabeçalho x-cron)
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { ML_API, linksDaLoja, lojaDe, mlRef, novaLinha, precoML } from "./lib.js";
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+const env = (k: string) => Deno.env.get(k) || "";
+const adm = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+
+async function tokenML(): Promise<string> {
+  const { data: c } = await adm.from("ml_conta").select("*").eq("id", 1).maybeSingle();
+  if (!c || !c.refresh_token) throw new Error("Mercado Livre ainda não foi ligado");
+  if (c.access_token && c.expires_at && Date.parse(c.expires_at) - Date.now() > 5 * 60 * 1000) return c.access_token;
+  const r = await fetch(`${ML_API}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({ grant_type: "refresh_token", client_id: env("ML_CLIENT_ID"), client_secret: env("ML_CLIENT_SECRET"), refresh_token: c.refresh_token }) });
+  const t = await r.json();
+  if (!r.ok || !t.access_token) throw new Error("o Mercado Livre recusou renovar a ligação (" + (t.message || r.status) + ")");
+  await adm.from("ml_conta").upsert({ id: 1, access_token: t.access_token, refresh_token: t.refresh_token || c.refresh_token, expires_at: new Date(Date.now() + (t.expires_in || 21600) * 1000).toISOString(), ml_user: t.user_id || c.ml_user, updated_at: new Date().toISOString() });
+  return t.access_token;
+}
+
+/* links curtos (mercadolivre.com/sec/..., meli.la) viram o endereço de verdade */
+async function abrirLink(url: string): Promise<string> {
+  if (mlRef(url)) return url;
+  try { const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0" } }); await r.body?.cancel(); return r.url || url; } catch { return url; }
+}
+
+async function conferirLoja(storeId: string) {
+  const { data: row } = await adm.from("stores").select("data").eq("id", storeId).maybeSingle();
+  const links = linksDaLoja(row && row.data);
+  const { data: antigas } = await adm.from("precos").select("*").eq("store_id", storeId);
+  const velha = new Map((antigas || []).map((x: any) => [x.url, x]));
+  const agora = new Date().toISOString();
+  let tok = "", erroToken = "";
+  if (links.some((l) => l.loja === "ml")) { try { tok = await tokenML(); } catch (e) { erroToken = String((e as Error).message || e); } }
+  const get = async (path: string) => {
+    const r = await fetch(ML_API + path, { headers: { Authorization: "Bearer " + tok, accept: "application/json" } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j && (j.message || j.error)) || "erro " + r.status);
+    return j;
+  };
+  const linhas = [];
+  let lidos = 0;
+  for (const l of links) {
+    if (l.loja !== "ml") continue;            /* Shopee/AliExpress entram quando a loja liberar o acesso */
+    let res: any; let ref = null;
+    if (erroToken) res = { ok: false, erro: erroToken };
+    else {
+      const real = await abrirLink(l.url);
+      ref = mlRef(real);
+      if (!ref) res = { ok: false, erro: "não achei o código do anúncio neste link" };
+      else { try { res = { ok: true, ...(await precoML(get, ref)) }; lidos++; } catch (e) { res = { ok: false, erro: String((e as Error).message || e) }; } }
+    }
+    linhas.push(novaLinha(velha.get(l.url), storeId, l.url, lojaDe(l.url), ref, res, agora));
+  }
+  if (linhas.length) await adm.from("precos").upsert(linhas);
+  return { links: linhas.length, lidos, erro: erroToken || null };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const body = await req.json().catch(() => ({}));
+    const acao = body.acao || "conferir";
+    if (acao === "conferir_todas") {
+      if (!env("CRON_SECRET") || req.headers.get("x-cron") !== env("CRON_SECRET")) return json({ erro: "sem permissão" }, 401);
+      const { data: lojas } = await adm.from("stores").select("id");
+      const out: Record<string, unknown> = {};
+      for (const s of lojas || []) out[s.id] = await conferirLoja(s.id);
+      return json({ ok: true, lojas: out });
+    }
+    /* as outras ações precisam de alguém logado no Gestor */
+    const usr = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") || "" } }, auth: { persistSession: false } });
+    const { data: u } = await usr.auth.getUser();
+    if (!u || !u.user) return json({ erro: "entre na sua conta" }, 401);
+    const { data: loja } = await usr.rpc("my_store");
+    if (acao === "status") {
+      const { data: c } = await adm.from("ml_conta").select("refresh_token, updated_at").eq("id", 1).maybeSingle();
+      return json({ ml: !!(c && c.refresh_token), ml_desde: c ? c.updated_at : null, client_id: env("ML_CLIENT_ID") || null });
+    }
+    if (acao === "ligar_ml") {
+      const { data: me } = await adm.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle();
+      if (!me || !me.is_admin) return json({ erro: "só o administrador liga o Mercado Livre" }, 403);
+      const r = await fetch(`${ML_API}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", accept: "application/json" },
+        body: new URLSearchParams({ grant_type: "authorization_code", client_id: env("ML_CLIENT_ID"), client_secret: env("ML_CLIENT_SECRET"), code: String(body.code || ""), redirect_uri: String(body.redirect_uri || "") }) });
+      const t = await r.json();
+      if (!r.ok || !t.refresh_token) return json({ erro: "o Mercado Livre não aceitou (" + (t.message || t.error || r.status) + ")" }, 400);
+      await adm.from("ml_conta").upsert({ id: 1, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(Date.now() + (t.expires_in || 21600) * 1000).toISOString(), ml_user: t.user_id || null, updated_at: new Date().toISOString() });
+      return json({ ok: true, ...(loja ? await conferirLoja(loja) : {}) });
+    }
+    if (acao === "conferir") {
+      if (!loja) return json({ erro: "conta sem loja" }, 400);
+      return json({ ok: true, ...(await conferirLoja(loja)) });
+    }
+    return json({ erro: "ação desconhecida" }, 400);
+  } catch (e) {
+    return json({ erro: String((e as Error).message || e) }, 500);
+  }
+});

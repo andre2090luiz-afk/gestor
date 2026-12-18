@@ -8,6 +8,7 @@ import { PIX_TYPES, pixReady } from "./base/pix.jsx";
 import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
 import { entradaEstoque, mexeEstoque } from "./base/estoque-falta.js";
+import { ML_STATE, mlVolta, precosChamar, precosLer } from "./base/precos.js";
 import { BuyModal } from "./telas/compras.jsx";
 import { Acoes } from "./telas/acoes.jsx";
 import { Agenda } from "./telas/agenda.jsx";
@@ -2129,6 +2130,35 @@ SC,
 
   /* ============================ PIX (v4.38) ============================ */
   const storePix = () => { const si = data.storeInfo || {}; const p = si.pix || {}; return { type: p.type || "cnpj", key: p.key || "", name: p.name || si.name || "", city: p.city || String(si.city || "").split(/\s*[-/]\s*/)[0] }; };
+  /* ===================== v5.30: preços automáticos (Onde comprar) ===================== */
+  const [precosAuto, setPrecosAuto] = useState({});
+  const [precosSt, setPrecosSt] = useState(null);      /* { ml, ml_desde, client_id } ou null (sem nuvem / robô não instalado) */
+  const [precosBusy, setPrecosBusy] = useState(false);
+  const precosNuvem = !!(sb && session && cloudId);
+  const precosAtualizar = async () => { try { setPrecosAuto(await precosLer()); } catch (e) { /* tabela ainda não criada */ } };
+  useEffect(() => {
+    if (!precosNuvem) return;
+    let vivo = true;
+    (async () => {
+      const q = new URLSearchParams(location.search);
+      if (q.get("state") === ML_STATE && q.get("code")) {
+        /* voltou do login do Mercado Livre: troca o código pelas chaves e limpa o endereço */
+        try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* sem histórico */ }
+        try { await precosChamar({ acao: "ligar_ml", code: q.get("code"), redirect_uri: mlVolta() }); notify("Mercado Livre ligado ✓ Os preços já foram conferidos."); }
+        catch (e) { notify("Não consegui ligar o Mercado Livre: " + e.message); }
+      }
+      try { const st = await precosChamar({ acao: "status" }); if (vivo) setPrecosSt(st); } catch (e) { if (vivo) setPrecosSt(null); }
+      if (vivo) precosAtualizar();
+    })();
+    return () => { vivo = false; };
+  }, [precosNuvem, cloudId]);
+  const conferirPrecos = async () => {
+    if (precosBusy) return;
+    setPrecosBusy(true);
+    try { const r = await precosChamar({ acao: "conferir" }); await precosAtualizar(); notify(r.erro ? "Não consegui conferir: " + r.erro : `Preços conferidos: ${r.lidos || 0} de ${r.links || 0} link(s) do Mercado Livre`); }
+    catch (e) { notify("Não consegui conferir agora: " + e.message); }
+    setPrecosBusy(false);
+  };
   const openPix = (ref, clientId, valor) => {
     if (!pixReady(storePix())) { notify("Cadastre o PIX em Configurações → Dados da empresa."); return; }
     setModal({ type: "pix", ref, clientId, valor: num(valor) });
@@ -2159,7 +2189,7 @@ SC,
   const CFG_UI = { sec: "empresa" };
 
   /* etapa 2: tudo que as telas usam do App, entregue pelo contexto (ver contexto.jsx) */
-  const appCtx = { NAV_ALL, desgasteEntre, equipValorEm, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
+  const appCtx = { NAV_ALL, precosAuto, precosSt, precosBusy, precosNuvem, conferirPrecos, desgasteEntre, equipValorEm, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
   /* cada abertura de janela ganha uma chave propria: abrir outra janela do mesmo tipo comeca do zero */
   const modalKey = modal ? (modal.__k || (modal.__k = uid())) : "none";
   if (sb && recoveryMode) return <AppCtx.Provider value={appCtx}><ResetPasswordScreen /></AppCtx.Provider>;

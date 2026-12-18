@@ -2,12 +2,12 @@
    O André escolhe o .gcode exportado do Anycubic Slicer Next; o Gestor soma o filamento de cada entrada,
    liga cada entrada a um filamento do estoque (pela cor) e preenche o projeto: gramas por peça, tempo e custo.
    Parte do Gestor PrintAR 3D. */
-import { fmt, fmtN, num, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { fmt, fmtN, num, useEffect, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { Btn, In, Modal } from "../ui/janelas-campos.jsx";
 import { fmtHM } from "../ui/editores.jsx";
 import { gcAcharFilamento, gcAcharImpressora, gcLerArquivo } from "../base/gcode.js";
 
-export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotulo, onApply, onClose }) {
+export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotulo, onApply, onClose, arquivoInicial, podeGuardar }) {
   const [res, setRes] = useState(null);
   const [map, setMap] = useState({});
   const [pecas, setPecas] = useState(1);
@@ -17,6 +17,8 @@ export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotu
   const [nome, setNome] = useState("");
   const [prId, setPrId] = useState("");
   const fileRef = useRef(null);
+  const [arq, setArq] = useState(null);
+  const [guardar, setGuardar] = useState(true);
   const filMap = Object.fromEntries((filaments || []).map((f) => [f.id, f]));
   const custoG = (fid) => { const x = filMap[fid]; return x ? num(x.price) / Math.max(1, num(x.qtyG)) : 0; };
 
@@ -27,12 +29,13 @@ export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotu
       const r = await gcLerArquivo(file);
       if (!r.entradas.length) throw new Error("não achei filamento saindo em nenhuma entrada neste arquivo");
       const m = {}; r.entradas.forEach((e) => { m[e.idx] = gcAcharFilamento(filaments, e.cor, e.tipo); });
-      setMap(m); setRes(r); setNome(file.name);
+      setMap(m); setRes(r); setNome(file.name); setArq(file);
       setPrId(gcAcharImpressora(printers, r.impressora + " " + file.name));
     } catch (e) { setErr(String(e.message || e)); }
     setBusy(false);
   };
 
+  useEffect(() => { if (arquivoInicial) ler(arquivoInicial); }, []);
   const q = Math.max(1, Math.round(num(pecas)) || 1);
   const linhas = res ? res.entradas.map((e) => {
     const g = (comDescarte ? e.total : e.peca) / q;
@@ -49,7 +52,7 @@ export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotu
       if (ja) ja.grams += x.g; else acc.push({ filamentId: x.fid, grams: x.g });
       return acc;
     }, []).map((x) => ({ ...x, grams: +x.grams.toFixed(2) }));
-    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome, printerId: prId, qtd: q });
+    onApply({ fils, hours: +horas.toFixed(4), arquivo: nome, printerId: prId, qtd: q, file: arq, guardar: !!(podeGuardar && guardar) });
   };
 
   return (
@@ -110,6 +113,8 @@ export function GcodeModal({ filaments, printers, parte, mostrarImpressora, rotu
           Contar o descarte (purga das trocas de cor) no peso e no custo <small>(recomendado: esse filamento também é gasto)</small></label>
         {errado.length > 0 && <div className="gc-warn">🔎 A tabela do fatiador mostrava {errado.map((x) => `entrada ${x.entrada} = ${fmtN(x.fatiador, 2)} g`).join(", ")}. Pelo G-code o certo é {errado.map((x) => `${fmtN(x.total, 2)} g`).join(", ")}. O Gestor usa o valor do G-code.</div>}
         {linhas.some((x) => !x.fid) && <div className="gc-warn">Escolha o filamento de cada entrada para o custo sair certo.</div>}
+        {podeGuardar && <label className="gc-chk gc-guardar"><input type="checkbox" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
+          Guardar este G-code nos arquivos do projeto <small>(fica na nuvem para reimprimir depois)</small></label>}
         <div className="gc-foot">
           <span>Vai preencher {parte ? <>na parte <b>{parte}</b></> : mostrarImpressora ? "na calculadora" : "no projeto"}: <b>{linhas.filter((x) => x.fid).length} filamento(s)</b>, <b>{fmtN(totG, 1)} g</b> e <b>{horas ? fmtHM(horas) : "tempo em branco"}</b> por peça.</span>
           <Btn onClick={aplicar} disabled={!linhas.some((x) => x.fid)}>{parte ? "Usar nesta parte" : rotulo ? rotulo : mostrarImpressora ? "Usar na calculadora" : "Usar no projeto"}</Btn>

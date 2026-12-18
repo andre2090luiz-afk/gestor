@@ -296,7 +296,7 @@ export function Financeiro() {
                 <div className="rt">
                   <div className="v">{fmt(num(o.price))}</div>
                   <div className="neo-oacts">
-                    <button className="neo-bg2" title="Imagem com QR e chave PIX" onClick={() => openPix(`Venda ${fmtDate(o.date)} · ${projName(o)}`, o.clientId)}>PIX</button>
+                    <button className="neo-bg2" title="Imagem com QR e chave PIX" onClick={() => openPix(`Venda ${fmtDate(o.date)} · ${projName(o)}`, o.clientId, o.price)}>PIX</button>
                     {c && c.phone && <button className="neo-bg2 wa fin-wa" title="Cobrar no WhatsApp" onClick={() => waOpen(c.phone, cobrarMsg(c, [o]))}><WhatsIc size={13} />Cobrar</button>}
                     <button className="neo-bp fin-recv" onClick={() => setModal({ type: "pay", ids: [o.id] })}><CheckCircle2 size={13} />Recebi</button>
                   </div>

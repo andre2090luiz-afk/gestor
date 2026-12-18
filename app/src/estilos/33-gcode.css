@@ -1,7 +1,7 @@
   /* v5.25: ler o G-code do fatiador dentro do Projeto */
   .gc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font:600 12.5px 'Space Grotesk',sans-serif;color:var(--t7)}
-  .gc-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--t31);background:var(--t16);color:var(--t7);font:600 12px Inter,sans-serif;cursor:pointer;box-shadow:0 0 12px var(--t16);transition:box-shadow .15s,border-color .15s}
-  .gc-btn:hover{border-color:var(--t7);box-shadow:0 0 18px var(--t31)}
+  .gc-btn,.arq-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--t31);background:var(--t16);color:var(--t7);font:600 12px Inter,sans-serif;cursor:pointer;box-shadow:0 0 12px var(--t16);transition:box-shadow .15s,border-color .15s}
+  .gc-btn:hover,.arq-btn:hover{border-color:var(--t7);box-shadow:0 0 18px var(--t31)}
   .gc-sub{font:400 13.5px/1.5 Inter,sans-serif;color:var(--t293);margin:0 0 14px}
   .gc-drop{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border-radius:14px;border:1.5px dashed var(--t31);background:var(--t16);color:var(--t36);cursor:pointer;font:600 15px Inter,sans-serif}
   .gc-drop:hover{border-color:var(--t7)}
@@ -53,3 +53,25 @@
   .gc-pr select{padding:6px 8px;border-radius:9px;border:1px solid var(--t51);background:var(--t28);color:var(--t36);font:500 12.5px Inter,sans-serif}
   .gc-pz{font:600 12px Inter,sans-serif;color:var(--t18)}
   .gc-calc{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px dashed var(--t31);background:var(--t16);font:500 12.5px Inter,sans-serif;color:var(--t293)}
+
+/* v5.29: quadro Arquivos de impressão no projeto */
+.arq-box { border: 1px solid var(--t5); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: var(--t68); }
+.arq-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+.arq-head > span { font: 600 12.5px 'Space Grotesk', sans-serif; color: var(--t7); }
+.arq-bts { display: flex; gap: 6px; flex-wrap: wrap; }
+.arq-sub, .arq-foot { font: 400 11.5px Inter, sans-serif; color: var(--t243); }
+.arq-sub { margin-bottom: 10px; }
+.arq-foot { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; }
+.arq-busy { font: 600 12px Inter, sans-serif; color: var(--t7); margin-bottom: 8px; }
+.arq-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--t5); border-radius: 10px; margin-bottom: 6px; }
+.arq-ic { font-size: 20px; flex-shrink: 0; }
+.arq-txt { flex: 1; min-width: 0; }
+.arq-nome { font: 600 13px Inter, sans-serif; color: var(--t6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arq-tag { font: 700 10px Inter, sans-serif; color: #0D8B8A; border: 1px solid #0D8B8A; border-radius: 99px; padding: 2px 7px; margin-left: 6px; }
+.arq-info { font: 400 11.5px Inter, sans-serif; color: var(--t243); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.arq-parte { font: 600 11px Inter, sans-serif; background: transparent; color: var(--t7); border: 1px solid var(--t252); border-radius: 7px; padding: 1px 4px; }
+.arq-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.arq-acts button { background: none; border: 1px solid var(--t252); border-radius: 9px; padding: 5px 9px; color: var(--t7); font: 600 12px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
+.arq-acts button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 560px) { .arq-row { flex-wrap: wrap; } .arq-acts { width: 100%; } }
+.arq-trocar { color: var(--t7); cursor: pointer; text-decoration: underline; margin-left: 4px; }

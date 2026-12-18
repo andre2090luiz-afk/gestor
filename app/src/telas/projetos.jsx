@@ -7,6 +7,8 @@ import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterI
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
 import { GcodeModal } from "./gcode.jsx";
+import { ArquivosProjeto } from "./arquivos.jsx";
+import { arqEnviar, arqNuvemOk } from "../base/arquivos.js";
 import { ExtrasEditor, PartsEditor, fmtHM, newPart, partsFilTotals, partsHours, partsWall } from "../ui/editores.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, NicheChip, Reveal } from "../ui/numeros.jsx";
@@ -483,7 +485,7 @@ export function ProjectViewModal({ item: p }) {
 }
 
 export function ProjectModal({ item, isCopy }) {
-  const { addNiche, data, filMap, notify, projFilaments, projOwnColors, saveItem, setModal } = useApp();
+  const { addNiche, cloudId, data, filMap, notify, projFilaments, projOwnColors, saveItem, session, setModal } = useApp();
   const [f, setF] = useState(item ? { extras: [], niche: "", active: true, moreFils: [], gallery: [], videoUrl: "", catalogDesc: "", salePrice: "", printMode: "unica", parts: [], ...item } : { id: uid(), name: "", printMode: "unica", parts: [], filamentId: data.filaments[0] ? data.filaments[0].id : "", grams: "", qty: 1, hours: "", cost: "", image: "", gallery: [], videoUrl: "", catalogDesc: "", salePrice: "", extras: [], niche: "", active: true, moreFils: [] });
   const [calc, setCalc] = useState(false);
   const [gcode, setGcode] = useState(false);
@@ -606,6 +608,8 @@ export function ProjectModal({ item, isCopy }) {
           })()}
         </div>
         )}
+        <ArquivosProjeto files={f.files || []} onChange={(files) => setF((x) => ({ ...x, files }))} projId={f.id} parts={emPartes ? f.parts : []}
+          onLer={(file, a) => { const i = emPartes && a.partId ? (f.parts || []).findIndex((p) => p.id === a.partId) : -1; setGcode({ part: i, file, arqId: a.id }); }} />
         <ColorsEditor on={!!f.colorsOn} colors={f.extraColors || []} filaments={data.filaments} ownColors={projOwnColors(f)}
           onChange={(on, cols) => setF((x) => ({ ...x, colorsOn: on, extraColors: cols }))} />
         <Row>
@@ -705,8 +709,15 @@ export function ProjectModal({ item, isCopy }) {
         </div>
       </Modal>
       {gcode && <GcodeModal filaments={data.filaments} printers={data.printers} parte={gcode.part >= 0 ? ((f.parts || [])[gcode.part] || {}).name : ""} onClose={() => setGcode(false)}
-        onApply={({ fils, hours, arquivo, printerId }) => {
+        arquivoInicial={gcode.file} podeGuardar={!gcode.arqId && arqNuvemOk(session, cloudId)}
+        onApply={({ fils, hours, arquivo, printerId, file, guardar }) => {
           const fs = fils.slice().sort((a, b) => b.grams - a.grams);
+          /* v5.29: marca qual arquivo guardado foi usado no cálculo (e guarda o G-code novo, se pedido) */
+          const partId = gcode.part >= 0 ? ((f.parts || [])[gcode.part] || {}).id || "" : "";
+          const marcar = (list, id) => list.map((a) => ((a.partId || "") === partId && (a.kind === "gcode" || a.kind === "gcode3mf") ? { ...a, usedCalc: a.id === id } : a));
+          if (gcode.arqId) setF((x) => ({ ...x, files: marcar(x.files || [], gcode.arqId) }));
+          else if (guardar && file) arqEnviar(cloudId, f.id, file).then((a) => { setF((x) => ({ ...x, files: marcar([...(x.files || []), { ...a, partId }], a.id) })); notify("G-code guardado nos arquivos do projeto"); })
+            .catch((e) => notify(e && e.grande ? "O G-code passa de 50 MB e não foi guardado. Use um link do Drive." : "Não consegui guardar o G-code na nuvem."));
           if (gcode.part >= 0) {
             const i = gcode.part;
             setF((x) => ({ ...x, parts: (x.parts || []).map((pt, j) => j !== i ? pt : { ...pt, hours: hours || pt.hours, gcodeFile: arquivo,

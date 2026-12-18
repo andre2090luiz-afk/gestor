@@ -300,7 +300,7 @@ export function Pendencias() {
                     ))}
                   </div>
                   <div className="neo-oacts left">
-                    <button className="neo-bg2" title="Imagem com QR e chave PIX" onClick={() => openPix(`${g.c ? g.c.name : "Venda"} · ${fmt(g.total)}`, g.c ? g.c.id : "")}>PIX</button>
+                    <button className="neo-bg2" title="Imagem com QR e chave PIX" onClick={() => openPix(`${g.c ? g.c.name : "Venda"} · ${fmt(g.total)}`, g.c ? g.c.id : "", g.total)}>PIX</button>
                     <button className="neo-bg2 wa" disabled={!(g.c && g.c.phone)} title={g.c && g.c.phone ? "Abrir o WhatsApp com a mensagem de cobrança pronta" : "Cadastre o telefone do cliente para usar"} onClick={() => waOpen(g.c.phone, cobrarMsg(g.c, g.list))}><WaIc size={13} />Cobrar no WhatsApp</button>
                     <button className="neo-bp" onClick={() => receiveAll(g)}>✓ {g.list.length > 1 ? "Recebi tudo" : "Recebi"}</button>
                   </div>

@@ -44,6 +44,11 @@
       resetPasswordForEmail: function () { return Promise.resolve({ data: {}, error: null }); }
     },
     from: q,
-    storage: { from: function () { return { list: function () { return Promise.resolve({ data: [], error: null }); }, upload: function () { return Promise.resolve({ data: {}, error: null }); }, download: function () { return Promise.resolve({ data: null, error: { message: "x" } }); }, remove: function () { return Promise.resolve({ data: [], error: null }); } }; } }
+    /* v5.29: guarda os arquivos em memória (window.__fakeFiles) para testar Arquivos de impressão */
+    storage: { from: function () { var F = window.__fakeFiles = window.__fakeFiles || {}; return {
+      list: function () { return Promise.resolve({ data: [], error: null }); },
+      upload: function (k, blob) { F[k] = blob; return Promise.resolve({ data: {}, error: null }); },
+      download: function (k) { return Promise.resolve(F[k] ? { data: F[k], error: null } : { data: null, error: { message: "x" } }); },
+      remove: function (ks) { (ks || []).forEach(function (k) { delete F[k]; }); return Promise.resolve({ data: [], error: null }); } }; } }
   }; } };
 })();

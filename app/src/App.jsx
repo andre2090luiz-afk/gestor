@@ -2129,9 +2129,9 @@ SC,
 
   /* ============================ PIX (v4.38) ============================ */
   const storePix = () => { const si = data.storeInfo || {}; const p = si.pix || {}; return { type: p.type || "cnpj", key: p.key || "", name: p.name || si.name || "", city: p.city || String(si.city || "").split(/\s*[-/]\s*/)[0] }; };
-  const openPix = (ref, clientId) => {
+  const openPix = (ref, clientId, valor) => {
     if (!pixReady(storePix())) { notify("Cadastre o PIX em Configurações → Dados da empresa."); return; }
-    setModal({ type: "pix", ref, clientId });
+    setModal({ type: "pix", ref, clientId, valor: num(valor) });
   };
 
   /* ===================== MOVIMENTAÇÕES DE PRODUTO ===================== */
@@ -2325,7 +2325,7 @@ SC,
           </Modal>
         );
       })()}
-      {modal && modal.type === "pix" && <PixModal key={modalKey} refTxt={modal.ref} clientId={modal.clientId} />}
+      {modal && modal.type === "pix" && <PixModal key={modalKey} refTxt={modal.ref} clientId={modal.clientId} valor={modal.valor} />}
       {modal && modal.type === "report" && <ReportDoc key={modalKey} report={modal.report} from={modal.from} to={modal.to} label={modal.label} filters={modal.filters} />}
       {modal && modal.type === "printCatalog" && <PrintCatalogDoc key={modalKey} ids={modal.ids} />}
       {modal && modal.type === "prodHistory" && <ProdHistoryModal key={modalKey} presetProject={modal.projectId} />}

@@ -173,7 +173,7 @@ export function Quotes() {
                     {st === "Aprovado" && <button className="neo-bg2 ic q-verped" title="Ver pedido" onClick={() => setTab(nOrders.some((o) => !isDone(o)) ? "pen" : "ped")}><EyeIc size={15} /></button>}
                     {st === "Recusado" && <button className="neo-bg2 ic" title={isOpen ? "Recolher detalhes" : "Ver detalhes"} onClick={toggle}><EyeIc size={15} /></button>}
                     <button className="neo-bg2 ic" title="Imprimir / gerar PDF do orçamento" onClick={() => { quoteEvent(q, "pdf"); setModal({ type: "printQuote", quote: q }); }}><PrintIc size={15} /></button>
-                    <button className="neo-bg2 or-pix" title="Imagem com QR e chave PIX para mandar no WhatsApp" onClick={() => { quoteEvent(q, "pix"); openPix(q.code, q.clientId); }}>PIX</button>
+                    <button className="neo-bg2 or-pix" title="Imagem com QR e chave PIX para mandar no WhatsApp" onClick={() => { quoteEvent(q, "pix"); openPix(q.code, q.clientId, quoteTotal(q)); }}>PIX</button>
                     <button className="neo-bg2 ic wa" title="Enviar o orçamento no WhatsApp" onClick={() => { quoteEvent(q, "wa"); window.open(waLink(q), "_blank"); }}><WhatsIc size={15} /></button>
                     <button className={"neo-bg2 ic neo-qmore" + (menu === q.id ? " on" : "")} title="Mais opções" onClick={() => setMenu(menu === q.id ? null : q.id)}>⋯</button>
                     {menu === q.id && (
@@ -378,28 +378,40 @@ export function QuoteModal({ item, presetClient, presetProject }) {
   );
 }
 
-export function PixModal({ refTxt, clientId }) {
+export function PixModal({ refTxt, clientId, valor }) {
   const { cliMap, notify, setModal, storePix } = useApp();
   const px = storePix();
   const c = cliMap[clientId];
-  const payload = pixPayload(px);
+  const total = Math.round(num(valor) * 100) / 100;
+  /* v5.29: o QR já sai com o valor. Total, metade (sinal), outro valor ou sem valor. */
+  const [modo, setModo] = useState(total > 0 ? "total" : "sem");
+  const [outro, setOutro] = useState("");
+  const val = modo === "total" ? total : modo === "metade" ? Math.round(total * 50) / 100 : modo === "outro" ? Math.round(num(String(outro).replace(",", ".")) * 100) / 100 : 0;
+  const payload = pixPayload(px, val);
   const fileName = "PIX_" + String(refTxt || "PrintAR").replace(/[^A-Za-z0-9-]+/g, "_").replace(/_+$/, "") + ".png";
   const copy = (txt, msg) => { try { navigator.clipboard.writeText(txt).then(() => notify(msg), () => notify(msg)); } catch (e) { notify(msg); } };
   const baixar = async () => {
-    const url = await pixArtPNG(px, refTxt, LOGO_DOC);
+    const url = await pixArtPNG(px, refTxt, LOGO_DOC, val);
     if (!url) { notify("Não foi possível gerar a imagem neste navegador."); return; }
     const a = document.createElement("a"); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
     notify("Imagem do PIX baixada — anexe no WhatsApp do cliente.");
   };
   const digits = c && c.phone ? String(c.phone).replace(/\D/g, "") : "";
   const first = c && c.name ? c.name.trim().split(" ")[0] : "";
-  const msg = `Olá${first ? " " + first : ""}! Segue a chave PIX para pagamento${refTxt ? ` (${refTxt})` : ""}:\n\n*Chave (${PIX_TYPES[px.type]}):* ${pixKeyDisplay(px)}\n*Favorecido:* ${px.name}\n\nOu use o PIX copia e cola:\n${payload}\n\nQualquer dúvida, estou à disposição! 🧡`;
+  const msg = `Olá${first ? " " + first : ""}! Segue a chave PIX para pagamento${refTxt ? ` (${refTxt})` : ""}:\n\n${val > 0 ? `*Valor:* ${fmt(val)}${modo === "metade" ? " (sinal de 50%)" : ""}\n` : ""}*Chave (${PIX_TYPES[px.type]}):* ${pixKeyDisplay(px)}\n*Favorecido:* ${px.name}\n\nOu use o PIX copia e cola${val > 0 ? " (já com o valor)" : ""}:\n${payload}\n\nQualquer dúvida, estou à disposição! 🧡`;
+  const ops = [...(total > 0 ? [["total", `Total ${fmt(total)}`], ["metade", `Sinal 50% ${fmt(Math.round(total * 50) / 100)}`]] : []), ["outro", "Outro valor"], ["sem", "Sem valor"]];
   return (
     <Modal title="Cobrança via PIX" onClose={() => setModal(null)}>
+      <div className="pix-vals">
+        <span className="pix-vals-l">Valor no QR</span>
+        {ops.map(([k, lb]) => <button key={k} type="button" data-pix-op={k} className={"pix-op" + (modo === k ? " on" : "")} onClick={() => setModo(k)}>{lb}</button>)}
+        {modo === "outro" && <input className="pix-outro" inputMode="decimal" placeholder="0,00" autoFocus value={outro} onChange={(e) => setOutro(e.target.value)} />}
+      </div>
       <div className="pix-art" style={{ background: "#fff", borderRadius: 14, padding: "22px 20px 16px", textAlign: "center", maxWidth: 360, margin: "0 auto 14px", color: "#22302F" }}>
         <img src={LOGO_DOC} alt="" style={{ width: 170, height: "auto", display: "block", margin: "0 auto 10px" }} />
         <div style={{ font: "700 21px 'Space Grotesk',sans-serif", color: "#0A6E6D" }}>Pagamento via PIX</div>
-        <div style={{ font: "400 11.5px Inter,sans-serif", color: "var(--t3)", marginBottom: 10 }}>Escaneie o QR no app do seu banco e informe o valor</div>
+        <div style={{ font: "400 11.5px Inter,sans-serif", color: "var(--t3)", marginBottom: val > 0 ? 2 : 10 }}>{val > 0 ? "Escaneie o QR no app do seu banco" : "Escaneie o QR no app do seu banco e informe o valor"}</div>
+        {val > 0 && <div className="pix-valor" style={{ font: "700 24px 'Space Grotesk',sans-serif", color: "#22302F", marginBottom: 8 }}>{fmt(val)}</div>}
         <div style={{ display: "inline-block", border: "1px solid #D3DEDE", borderRadius: 8, padding: 4 }}><QRSvg text={payload} size={200} /></div>
         <div style={{ font: "600 11px Inter,sans-serif", color: "var(--t3)", marginTop: 10 }}>Chave PIX ({PIX_TYPES[px.type]})</div>
         <div className="pix-key-show" style={{ font: "700 17px 'JetBrains Mono',monospace", color: "#22302F" }}>{pixKeyDisplay(px)}</div>
@@ -473,12 +485,12 @@ export function PrintQuoteDoc({ quote }) {
           const px = storePix();
           return (
             <div className="pdf-pix" style={{ display: "flex", gap: 12, alignItems: "center", border: "1px solid #D3DEDE", borderRadius: 10, padding: 10, breakInside: "avoid" }}>
-              <QRSvg text={pixPayload(px)} size={112} />
+              <QRSvg text={pixPayload(px, quoteTotal(quote))} size={112} />
               <div style={{ font: "400 11.5px Inter,sans-serif", color: "#45565A", lineHeight: 1.55 }}>
                 <div style={{ font: "700 14px 'Space Grotesk',sans-serif", color: "#0A6E6D" }}>Pague com PIX</div>
                 <div>Chave ({PIX_TYPES[px.type]}): <b style={{ fontFamily: "'JetBrains Mono',monospace", color: "#22302F" }}>{pixKeyDisplay(px)}</b></div>
                 <div>Favorecido: <b>{px.name}</b></div>
-                <div style={{ color: "var(--t257)", fontSize: 10.5 }}>Escaneie o QR no app do seu banco e informe o valor.</div>
+                <div style={{ color: "var(--t257)", fontSize: 10.5 }}>{quoteTotal(quote) > 0 ? `O QR já vem com o valor de ${fmt(quoteTotal(quote))}.` : "Escaneie o QR no app do seu banco e informe o valor."}</div>
               </div>
             </div>
           );

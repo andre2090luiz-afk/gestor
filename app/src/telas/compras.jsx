@@ -40,6 +40,8 @@ export function buyQuery(it, isFil) {
   return out.join(" ");
 }
 /* v5.11: só o Google Shopping (ele já mostra Shopee, Mercado Livre, Amazon etc. juntos) */
+/* v5.31: TikTok Shop só compra pelo app; a busca abre o TikTok (no celular, o app) e lá tem a aba Shop */
+export const tiktokBusca = (q) => `https://www.tiktok.com/search?q=${encodeURIComponent(q)}`;
 export const googleShopping = (q) => `https://www.google.com/search?tbm=shop&tbs=p_ord:p&q=${encodeURIComponent(q)}`;
 /* preço comparável: filamento por kg, material/embalagem por unidade */
 const amountOf = (l, isFil) => isFil ? (num(l.grams) > 0 ? num(l.grams) : 1000) : (num(l.qty) > 0 ? num(l.qty) : 1);
@@ -145,6 +147,10 @@ export function BuyModal({ filamentId, materialId }) {
         <button className="buy-gs" onClick={() => open(googleShopping(q))} title={"Pesquisa: " + q}>
           <span className="buy-logo" style={{ background: "#fff", color: "#4285F4", fontSize: 13 }}>G</span>
           <b>Pesquisar no Google Shopping</b><small>todas as lojas, do menor preço</small><span>↗</span>
+        </button>
+        <button className="buy-gs buy-tt" onClick={() => open(tiktokBusca(q))} title={"Pesquisa: " + q}>
+          <span className="buy-logo" style={{ background: "#000", color: "#25F4EE", fontSize: 11 }}>TT</span>
+          <b>Pesquisar no TikTok Shop</b><small>no celular abre o app · toque na aba "Shop"</small><span>↗</span>
         </button>
 
         {isFil && (

@@ -93,6 +93,10 @@ const ontem = new Date(Date.now() - 86400000).toISOString(), hoje = new Date().t
   const t3 = await dlg.innerText();
   check(/Os links da Shopee são conferidos/.test(t3) && /Ligar o Mercado Livre/.test(t3), 'só Shopee: faixa ligada + botão para ligar o Mercado Livre');
   check(/✋ preço manual/.test(t3) && /120,00/.test(t3), 'Mercado Livre sem ligar fica no preço manual');
+  check(await dlg.getByText('Pesquisar no TikTok Shop').count() === 1, 'botão "Pesquisar no TikTok Shop" ao lado do Google Shopping');
+  await p.evaluate(() => { window.open = (u) => { window.__aberto = u; return null; }; });
+  await dlg.getByText('Pesquisar no TikTok Shop').click();
+  check(/^https:\/\/www\.tiktok\.com\/search\?q=.*PLA/i.test(await p.evaluate(() => window.__aberto || '')), 'abre a busca do TikTok com o nome do filamento');
   check(errs.length === 0, 'nenhum erro' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   console.log(`\nResultado: ${ok} passaram, ${bad} falharam`); process.exit(bad ? 1 : 0);

@@ -143,7 +143,7 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   if (await chip.count()) {
     await chip.click(); await wait(500);
     check((await page.locator("[data-modal]").innerText().catch(() => "")).includes("Onde comprar"), "clicar abre a janela Onde comprar");
-    check((await page.locator(".buy-gs").count()) === 1 && (await page.locator(".buy-src").count()) === 0, "só um botão de pesquisa (Google Shopping)");
+    check((await page.locator(".buy-gs:not(.buy-tt)").count()) === 1 && (await page.locator(".buy-tt").count()) === 1 && (await page.locator(".buy-src").count()) === 0, "pesquisa no Google Shopping + TikTok Shop (v5.31)");
     await page.locator(".buy-add").click(); await wait(300);
     await page.locator(".buy-form input").nth(0).fill("https://shopee.com.br/produto-teste-123");
     await page.locator(".buy-form input").nth(1).fill("89.9");

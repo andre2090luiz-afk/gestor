@@ -24,6 +24,15 @@ Arquivos:
    trocar `SEU-CODIGO-SECRETO` pela mesma senha do `CRON_SECRET` → Run.
 6. **Ligar** — no Gestor, abrir qualquer "Onde comprar" → "Ligar o Mercado Livre" → entrar e autorizar. Volta sozinho para o Gestor.
 
+## Shopee (v5.31)
+1. Entrar em https://affiliate.shopee.com.br com a conta da Shopee e se cadastrar como afiliado (grátis).
+2. No painel de afiliado, menu **Open API** → pedir acesso. Quando liberar, aparecem **AppID** e **Senha (Secret)**.
+3. Supabase → Edge Functions → Secrets: `SHOPEE_APP_ID` e `SHOPEE_SECRET`.
+4. Atualizar a função `precos` com o novo `COLAR-NO-SUPABASE-precos.ts` (Functions → precos → Code → colar → Deploy).
+Não precisa de botão "Ligar": com as duas chaves, os links da Shopee passam a ser conferidos.
+Consulta: `productOfferV2(shopId, itemId)` em https://open-api.affiliate.shopee.com.br/graphql (menor preço das variações).
+Só aparecem produtos que estão no programa de afiliados.
+
 ## Como funciona
 - Link de anúncio (`MLB-123...`) → preço do anúncio (`/items/{id}/sale_price`, cai para `/items/{id}`).
 - Link de catálogo (`/p/MLB...`) → preço de quem está ganhando a página (`/products/{id}`), ou o menor dos anúncios.

@@ -5,7 +5,7 @@
    e data.materials[i].buyLinks = [{ id, url, price, qty, date, bought }] (v5.11). */
 import { fmt, fmtDate, fmtN, num, todayISO, uid, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
-import { diaMes, lojaAuto, mlLoginUrl, mudanca, quando } from "../base/precos.js";
+import { diaMes, juntarNomes, lojaAuto, lojasLigadas, mlLoginUrl, mudanca, quando } from "../base/precos.js";
 import { Btn, In, L, Modal, askConfirm } from "../ui/janelas-campos.jsx";
 
 /* loja a partir do endereço do link: nome, cor da bolinha e sigla (v5.11) */
@@ -58,9 +58,12 @@ export function BuyModal({ filamentId, materialId }) {
   const [form, setForm] = useState({ open: false, url: "", price: "", amt: "" });
   if (!it) return null;
   const links = sortedLinks(it, isFil, precosAuto);
-  const mlOn = !!(precosSt && precosSt.ml);
-  const ultima = Object.values(precosAuto || {}).map((r) => r.checked_at).filter(Boolean).sort().pop();
   const admin = !profile || !!profile.is_admin;
+  const mlOn = !!(precosSt && precosSt.ml);
+  const ligadas = lojasLigadas(precosSt), algumaOn = ligadas.length > 0;
+  const autoDe = (url) => { const k = lojaAuto(url); return k && ligadas.includes(k) ? k : ""; };
+  const botaoML = !mlOn && admin && precosSt && precosSt.client_id;
+  const ultima = Object.values(precosAuto || {}).map((r) => r.checked_at).filter(Boolean).sort().pop();
   const lim = isFil ? num(data.settings.lowStockG) : num(it.minStock);
   const low = isFil ? lim && num(it.stockG) < lim : num(it.stock) <= lim;
   const defAmt = isFil ? 1000 : 1;
@@ -90,11 +93,12 @@ export function BuyModal({ filamentId, materialId }) {
           ? <>Restam <b>{fmtN(it.stockG)} g</b>{lim ? <> · mínimo {fmtN(lim)} g</> : null}</>
           : <>Restam <b>{fmtN(it.stock)} un</b> · mínimo {fmtN(lim)} un</>}</div>
 
-        {precosNuvem && precosSt && (mlOn ? (
+        {precosNuvem && precosSt && (algumaOn ? (
           <div className="buy-auto on">
             <b>🔄 Preço automático ligado</b>
+            {botaoML ? <button className="buy-auto-bt sec" onClick={() => { location.href = mlLoginUrl(precosSt.client_id); }}>Ligar o Mercado Livre</button> : null}
             <button className="buy-auto-bt" disabled={precosBusy} onClick={conferirPrecos}>{precosBusy ? "Conferindo…" : "Conferir agora"}</button>
-            <small>Os links do Mercado Livre são conferidos sozinhos todo dia às 6h{ultima ? <> · última conferência: {quando(ultima)}</> : null}</small>
+            <small>Os links {ligadas.length > 1 ? "do " + juntarNomes(ligadas).replace(" e ", " e da ") : ligadas[0] === "shopee" ? "da Shopee" : "do Mercado Livre"} são conferidos sozinhos todo dia às 6h{ultima ? <> · última conferência: {quando(ultima)}</> : null}</small>
           </div>
         ) : (
           <div className="buy-auto">
@@ -108,10 +112,10 @@ export function BuyModal({ filamentId, materialId }) {
         <div className="buy-list">
           {links.map((l, i) => {
             const s = storeOf(l.url);
-            const r = mlOn && precosAuto ? precosAuto[l.url] : null;
+            const r = autoDe(l.url) && precosAuto ? precosAuto[l.url] : null;
             const dif = mudanca(r);
             const info = r ? (r.ok === false ? <span className="buy-err">⚠ {r.erro || "não consegui ler o preço"}{r.checked_at ? ` · ${quando(r.checked_at)}` : ""}</span> : <>✓ atualizado {quando(r.checked_at)}{detail(l)}</>)
-              : mlOn && !lojaAuto(l.url) ? <>✋ preço manual · {fmtDate(l.date)}{detail(l)}</> : null;
+              : algumaOn && !autoDe(l.url) ? <>✋ preço manual · {fmtDate(l.date)}{detail(l)}</> : null;
             return (
               <div key={l.id} className={"buy-link" + (i === 0 && links.length > 1 ? " best" : "")}>
                 <StoreLogo url={l.url} />

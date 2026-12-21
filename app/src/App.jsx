@@ -2155,7 +2155,7 @@ SC,
   const conferirPrecos = async () => {
     if (precosBusy) return;
     setPrecosBusy(true);
-    try { const r = await precosChamar({ acao: "conferir" }); await precosAtualizar(); notify(r.erro ? "Não consegui conferir: " + r.erro : `Preços conferidos: ${r.lidos || 0} de ${r.links || 0} link(s) do Mercado Livre`); }
+    try { const r = await precosChamar({ acao: "conferir" }); await precosAtualizar(); notify(r.erro ? "Não consegui conferir: " + r.erro : `Preços conferidos: ${r.lidos || 0} de ${r.links || 0} link(s)`); }
     catch (e) { notify("Não consegui conferir agora: " + e.message); }
     setPrecosBusy(false);
   };

@@ -44,3 +44,5 @@
 .buy-chg.upx{color:#f87171;background:rgba(248,113,113,.12);}
 .buy-err{color:#fbbf24;}
 .asst-baixou{color:#34d399;}
+.buy-auto-bt.sec{margin-left:auto;background:transparent;border-color:rgba(255,230,0,.55);}
+.buy-auto-bt.sec + .buy-auto-bt{margin-left:0;}

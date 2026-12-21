@@ -313,9 +313,9 @@ export function CommandCenter() {
   const lowFil = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG));
   /* v5.30: o preço automático viu que baixou no Mercado Livre */
   const baixou = (it) => {
-    const auto = precosSt && precosSt.ml ? precosAuto || {} : {};
+    const auto = precosSt && (precosSt.ml || precosSt.shopee) ? precosAuto || {} : {};
     const best = (it.buyLinks || []).map((l) => auto[l.url]).filter((r) => r && r.ok !== false && r.prev_price != null && +r.price < +r.prev_price).sort((a, b) => (+a.price - +a.prev_price) - (+b.price - +b.prev_price))[0];
-    return best ? <> <b className="asst-baixou">📉 Baixou {fmt(+best.prev_price - +best.price)} no Mercado Livre.</b></> : null;
+    return best ? <> <b className="asst-baixou">📉 Baixou {fmt(+best.prev_price - +best.price)} {best.loja === "shopee" ? "na Shopee" : "no Mercado Livre"}.</b></> : null;
   };
   const avisos = tips.flatMap((t) => t.k !== "fil" ? [t] : lowFil.map((f) => ({ k: "fil", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", filamentId: f.id }),
     text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (mínimo {fmtN(data.settings.lowStockG)} g).{baixou(f)}</span> })))

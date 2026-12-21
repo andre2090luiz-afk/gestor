@@ -1,6 +1,6 @@
 // ARQUIVO GERADO por tools/juntar_robo.js — edite lib.js/index.ts e gere de novo.
 // Robô dos preços do "Onde comprar" (Gestor PrintAR 3D, v5.30).
-// Segredos (Edge Functions → Secrets): ML_CLIENT_ID, ML_CLIENT_SECRET, CRON_SECRET.
+// Segredos (Edge Functions → Secrets): ML_CLIENT_ID, ML_CLIENT_SECRET, CRON_SECRET; Shopee (v5.31): SHOPEE_APP_ID, SHOPEE_SECRET.
 // SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY já vêm prontos.
 // Ações (POST JSON {acao}):
 //   status         → o Mercado Livre está ligado? (+ client_id para o botão "Ligar")
@@ -33,6 +33,28 @@ function mlRef(url) {
   const it = u.match(/\b(MLB)-?(\d{6,})/i);                            /* produto.mercadolivre.com.br/MLB-123-... */
   if (it) return { tipo: "item", id: "MLB" + it[2] };
   return null;
+}
+
+/* v5.31 Shopee: shopee.com.br/nome-do-produto-i.LOJA.ITEM ou shopee.com.br/product/LOJA/ITEM */
+const SHOPEE_API = "https://open-api.affiliate.shopee.com.br/graphql";
+function shopeeRef(url) {
+  const u = String(url || "");
+  const m = u.match(/-i\.(\d+)\.(\d+)/i) || u.match(/\/product\/(\d+)\/(\d+)/i) || u.match(/\/(?:[^/?#]+\/)?(\d{3,})\/(\d{3,})(?:[?#]|$)/);
+  if (!m) return null;
+  return { tipo: "shopee", id: `${m[1]}.${m[2]}`, shopId: m[1], itemId: m[2] };
+}
+/* corpo da consulta e cabeçalho assinado da API de afiliados (assinatura = SHA256 de AppId+Timestamp+Corpo+Senha) */
+const shopeeCorpo = (ref) => JSON.stringify({ query: `{ productOfferV2(shopId: ${+ref.shopId}, itemId: ${+ref.itemId}, page: 1, limit: 1) { nodes { productName price priceMin priceMax itemId shopId } } }` });
+const shopeeCabecalho = (appId, ts, assinatura) => `SHA256 Credential=${appId}, Timestamp=${ts}, Signature=${assinatura}`;
+/* lê o preço de um link da Shopee. post(corpo) devolve o JSON da API (ou lança erro). */
+async function precoShopee(post, ref) {
+  const j = await post(shopeeCorpo(ref));
+  if (j && j.errors && j.errors.length) throw new Error(j.errors[0].message || "a Shopee recusou");
+  const n = j && j.data && j.data.productOfferV2 && j.data.productOfferV2.nodes && j.data.productOfferV2.nodes[0];
+  if (!n) throw new Error("a Shopee não achou este produto (pode estar fora do programa de afiliados)");
+  const price = +n.priceMin > 0 ? +n.priceMin : +n.price;
+  if (!(price > 0)) throw new Error("produto sem preço");
+  return { price, titulo: n.productName || "", ativo: true };
 }
 
 /* todos os links salvos da loja (filamentos, materiais e embalagens) */
@@ -97,9 +119,22 @@ async function tokenML(): Promise<string> {
   return t.access_token;
 }
 
+const shopeeLigada = () => !!(env("SHOPEE_APP_ID") && env("SHOPEE_SECRET"));
+async function sha256hex(t: string) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+async function postShopee(corpo: string) {
+  const ts = Math.floor(Date.now() / 1000), app = env("SHOPEE_APP_ID");
+  const r = await fetch(SHOPEE_API, { method: "POST", headers: { "Content-Type": "application/json", Authorization: shopeeCabecalho(app, ts, await sha256hex(app + ts + corpo + env("SHOPEE_SECRET"))) }, body: corpo });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j && j.errors && j.errors[0] && j.errors[0].message) || "erro " + r.status);
+  return j;
+}
+
 /* links curtos (mercadolivre.com/sec/..., meli.la) viram o endereço de verdade */
 async function abrirLink(url: string): Promise<string> {
-  if (mlRef(url)) return url;
+  if (mlRef(url) || shopeeRef(url)) return url;
   try { const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0" } }); await r.body?.cancel(); return r.url || url; } catch { return url; }
 }
 
@@ -110,7 +145,12 @@ async function conferirLoja(storeId: string) {
   const velha = new Map((antigas || []).map((x: any) => [x.url, x]));
   const agora = new Date().toISOString();
   let tok = "", erroToken = "";
-  if (links.some((l) => l.loja === "ml")) { try { tok = await tokenML(); } catch (e) { erroToken = String((e as Error).message || e); } }
+  let mlLigado = false;
+  if (links.some((l) => l.loja === "ml")) {
+    const { data: c } = await adm.from("ml_conta").select("refresh_token").eq("id", 1).maybeSingle();
+    mlLigado = !!(c && c.refresh_token);
+    if (mlLigado) { try { tok = await tokenML(); } catch (e) { erroToken = String((e as Error).message || e); } }
+  }
   const get = async (path: string) => {
     const r = await fetch(ML_API + path, { headers: { Authorization: "Bearer " + tok, accept: "application/json" } });
     const j = await r.json().catch(() => ({}));
@@ -120,7 +160,16 @@ async function conferirLoja(storeId: string) {
   const linhas = [];
   let lidos = 0;
   for (const l of links) {
-    if (l.loja !== "ml") continue;            /* Shopee/AliExpress entram quando a loja liberar o acesso */
+    if (l.loja === "shopee") {                /* v5.31: só quando a chave da Shopee estiver nos Secrets */
+      if (!shopeeLigada()) continue;
+      const ref = shopeeRef(await abrirLink(l.url));
+      let res: any;
+      if (!ref) res = { ok: false, erro: "não achei o código do produto neste link da Shopee" };
+      else { try { res = { ok: true, ...(await precoShopee(postShopee, ref)) }; lidos++; } catch (e) { res = { ok: false, erro: String((e as Error).message || e) }; } }
+      linhas.push(novaLinha(velha.get(l.url), storeId, l.url, "shopee", ref, res, agora));
+      continue;
+    }
+    if (l.loja !== "ml" || !mlLigado) continue;   /* AliExpress e outras (ou ML ainda não ligado): preço manual */
     let res: any; let ref = null;
     if (erroToken) res = { ok: false, erro: erroToken };
     else {
@@ -132,7 +181,7 @@ async function conferirLoja(storeId: string) {
     linhas.push(novaLinha(velha.get(l.url), storeId, l.url, lojaDe(l.url), ref, res, agora));
   }
   if (linhas.length) await adm.from("precos").upsert(linhas);
-  return { links: linhas.length, lidos, erro: erroToken || null };
+  return { links: linhas.length, lidos, erro: lidos ? null : erroToken || null };
 }
 
 Deno.serve(async (req) => {
@@ -154,7 +203,7 @@ Deno.serve(async (req) => {
     const { data: loja } = await usr.rpc("my_store");
     if (acao === "status") {
       const { data: c } = await adm.from("ml_conta").select("refresh_token, updated_at").eq("id", 1).maybeSingle();
-      return json({ ml: !!(c && c.refresh_token), ml_desde: c ? c.updated_at : null, client_id: env("ML_CLIENT_ID") || null });
+      return json({ ml: !!(c && c.refresh_token), shopee: shopeeLigada(), ml_desde: c ? c.updated_at : null, client_id: env("ML_CLIENT_ID") || null });
     }
     if (acao === "ligar_ml") {
       const { data: me } = await adm.from("profiles").select("is_admin").eq("id", u.user.id).maybeSingle();

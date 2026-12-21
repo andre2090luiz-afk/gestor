@@ -5,6 +5,7 @@
    e data.materials[i].buyLinks = [{ id, url, price, qty, date, bought }] (v5.11). */
 import { fmt, fmtDate, fmtN, num, todayISO, uid, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
+import { filMinG } from "../base/acabamentos.js";
 import { diaMes, juntarNomes, lojaAuto, lojasLigadas, mlLoginUrl, mudanca, quando } from "../base/precos.js";
 import { Btn, In, L, Modal, askConfirm } from "../ui/janelas-campos.jsx";
 
@@ -66,7 +67,7 @@ export function BuyModal({ filamentId, materialId }) {
   const autoDe = (url) => { const k = lojaAuto(url); return k && ligadas.includes(k) ? k : ""; };
   const botaoML = !mlOn && admin && precosSt && precosSt.client_id;
   const ultima = Object.values(precosAuto || {}).map((r) => r.checked_at).filter(Boolean).sort().pop();
-  const lim = isFil ? num(data.settings.lowStockG) : num(it.minStock);
+  const lim = isFil ? filMinG(it, data.settings) : num(it.minStock);
   const low = isFil ? lim && num(it.stockG) < lim : num(it.stock) <= lim;
   const defAmt = isFil ? 1000 : 1;
   const saveLink = () => {

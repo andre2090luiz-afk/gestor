@@ -8,6 +8,7 @@ import { PIX_TYPES, pixReady } from "./base/pix.jsx";
 import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
 import { entradaEstoque, mexeEstoque } from "./base/estoque-falta.js";
+import { filMinG, finTxt, isFilLow, lowTxt } from "./base/acabamentos.js";
 import { ML_STATE, mlVolta, precosChamar, precosLer } from "./base/precos.js";
 import { BuyModal } from "./telas/compras.jsx";
 import { Acoes } from "./telas/acoes.jsx";
@@ -522,7 +523,7 @@ export function App() {
     const disp = new Set(projColors(p).map((c) => colorKey(c.name)));
     const isD = (x) => disp.has(colorKey(x.color));
     return data.filaments.slice().sort((a, b) => (isD(b) ? 1 : 0) - (isD(a) ? 1 : 0))
-      .map((x) => ({ value: x.id, label: (isD(x) ? "★ " : "") + x.name, sub: (x.color || "sem cor") + (isD(x) ? " · cor disponível" : "") + " · " + fmtN(x.stockG) + "g" }));
+      .map((x) => ({ value: x.id, label: (isD(x) ? "★ " : "") + x.name, sub: (x.color || "sem cor") + finTxt(x) + (isD(x) ? " · cor disponível" : "") + " · " + fmtN(x.stockG) + "g" + lowTxt(x, data.settings) }));
   };
 
   // nome do projeto do pedido; se o projeto foi excluido, usa o nome gravado no pedido
@@ -595,7 +596,7 @@ export function App() {
   const stockTotal = data.filaments.reduce((s, f) => s + num(f.stockG), 0);
   const productsTotal = data.products.reduce((s, p) => s + num(p.qty), 0);
 
-  const lowStock = data.filaments.filter((f) => num(f.stockG) < num(data.settings.lowStockG));
+  const lowStock = data.filaments.filter((f) => isFilLow(f, data.settings)); /* v5.33: limite próprio de cada filamento (ou o geral) */
   const lowMaterials = data.materials.filter((m) => num(m.stock) <= num(m.minStock));
   const maintDue = data.printers.filter((p) => num(p.hoursUsed) - num(p.lastMaintH || 0) >= num(data.settings.maintEveryH));
   const lateOrders = data.orders.filter((o) => o.dueDate && o.dueDate < todayISO() && !isDone(o));
@@ -1730,7 +1731,7 @@ export function App() {
     }
     if (lowStock.length) {
       const f = lowStock.slice().sort((a, b) => num(a.stockG) - num(b.stockG))[0];
-      tips.push({ k: "fil", tone: "", text: <span>O <b>{f.name}</b> está com <b>{fmtN(f.stockG)} g</b> — abaixo do mínimo de {fmtN(data.settings.lowStockG)} g.</span>, label: "Ver estoque", go: () => setTab("stk") });
+      tips.push({ k: "fil", tone: "", text: <span>O <b>{f.name}</b> está com <b>{fmtN(f.stockG)} g</b> — abaixo do aviso de {fmtN(filMinG(f, data.settings))} g.</span>, label: "Ver estoque", go: () => setTab("stk") });
     }
     const soon = openQuotes.filter((x) => x.validUntil && x.validUntil >= todayISO() && x.validUntil <= addDays(todayISO(), 3));
     if (soon.length) tips.push({ k: "orc", tone: "", text: <span>O orçamento <b>{soon[0].code}</b>{cliMap[soon[0].clientId] ? <> de <b>{cliMap[soon[0].clientId].name}</b></> : null} vence em <b>{fmtDM(soon[0].validUntil)}</b>.</span>, label: "Ver orçamentos", go: () => setTab("orc") });

@@ -152,7 +152,7 @@ export function stableComponent(name, fn) {
 /* estado de tela que continua igual ao trocar de aba */
 export const REP_UI = { mode: "mensal", month: null, from: null, to: null, rep: "resumo" };
 export const PJ_UI = { niche: "Todos", q: "", sort: "vendidos", help: false };
-export const STK_UI = { view: "spools", type: "Todos", sort: "menos", mcat: "Todos", help: false };
+export const STK_UI = { view: "spools", type: "Todos", fin: "", sort: "menos", mcat: "Todos", help: false };
 export const PRD_UI = { f: "Todos", sort: "qtd", q: "" };
 export const EXP_UI = { month: null, cat: "Todas", q: "" };
 export const AG_UI = { ym: null, view: "mes", wk: null };

@@ -1,6 +1,7 @@
 /* Tela pedidos
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { ORD_UI } from "../base/acoes-historico.jsx";
+import { finTxt, lowTxt } from "../base/acabamentos.js";
 import { mexeEstoque } from "../base/estoque-falta.js";
 import { ColorDot, STATUSES, colorKey, nichesText } from "../base/cores-kits.jsx";
 import { AlertTriangle, CalculatorIc, CheckCircle2, FileTextIc, ImageIcon, Package, Pencil, Plus, SearchIc, ShoppingCart, Th, Trash2, WrenchIc, ZapIc, addDays, fmt, fmtDate, fmtN, monthKey, nowStamp, num, sortRows, todayISO, uid, useSort, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
@@ -551,7 +552,7 @@ export function FailModal() {
       {rows.map((r, i) => (
         <div key={r.id} className="fail-in" style={{ display: "grid", gridTemplateColumns: isPartsProj(p) ? "minmax(0,1.6fr) 90px minmax(0,1fr) 28px" : "minmax(0,1.6fr) 90px 28px", gap: 8, alignItems: "end", marginBottom: 8 }}>
           <div><L>Filamento</L><Combo value={r.filamentId} onChange={(v) => setRow(i, { filamentId: v })} placeholder="— selecionar —"
-            options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: (x.color || "sem cor") + " · " + fmtN(x.stockG) + "g" }))} /></div>
+            options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: (x.color || "sem cor") + finTxt(x) + lowTxt(x, data.settings) + " · " + fmtN(x.stockG) + "g" }))} /></div>
           <div><L>Gramas</L><In type="number" className="fail-g" value={r.grams} onChange={(e) => setRow(i, { grams: e.target.value })} placeholder="0" /></div>
           {isPartsProj(p) && <div><L>Parte (opcional)</L><Sel value={r.partId} onChange={(e) => setRow(i, { partId: e.target.value })}><option value="">—</option>{p.parts.map((pt) => <option key={pt.id} value={pt.id}>{pt.name || "Parte"}</option>)}</Sel></div>}
           <button title="Tirar" onClick={() => setRows(rows.length > 1 ? rows.filter((_, k) => k !== i) : rows)} style={{ height: 38, background: "none", border: 0, color: "var(--t243)", cursor: rows.length > 1 ? "pointer" : "default", opacity: rows.length > 1 ? 1 : .3 }}><Trash2 size={14} /></button>
@@ -769,7 +770,7 @@ export function QuickPrintModal() {
               <div>
                 {i === 0 && <L>Filamento</L>}
                 <Combo value={l.filamentId} onChange={(v) => setFil(i, { filamentId: v })} placeholder="Selecionar…"
-                  options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: (x.color || "sem cor") + " · " + fmtN(x.stockG) + "g" }))} />
+                  options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: (x.color || "sem cor") + finTxt(x) + lowTxt(x, data.settings) + " · " + fmtN(x.stockG) + "g" }))} />
               </div>
               <div>
                 {i === 0 && <L>Gramas por peça</L>}
@@ -932,7 +933,7 @@ export function CalibrationModal() {
             <span style={{ width: 14, height: 14, borderRadius: "50%", background: fil ? (fil.colorHex || "var(--t253)") : "var(--t28)", border: "1.5px solid var(--t51)", flexShrink: 0 }} />
             <div style={{ flex: 1 }}>
               <Combo value={f.filamentId} onChange={(v) => setF({ ...f, filamentId: v })} placeholder="Selecionar filamento…"
-                options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") + " · " + fmtN(x.stockG) + "g em estoque" }))} />
+                options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") + finTxt(x) + lowTxt(x, data.settings) + " · " + fmtN(x.stockG) + "g em estoque" }))} />
             </div>
           </div>
         </div>

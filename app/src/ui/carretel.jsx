@@ -4,9 +4,10 @@
      é uma pilha de elipses da cor cadastrada (cada elipse vira um sulco do fio);
    - a quantidade de fio enrolado acompanha o estoque (carretel cheio = fio até a borda);
    - abaixo, um medidor em meia-lua com o percentual (estoque ÷ capacidade de referência).
-   Acabamento: fosco (padrão), seda/silk (acetinado), metálico (brilho) e translúcido,
-   descobertos pelo nome/tipo/cor cadastrados (ou por f.finish, se um dia existir). */
+   Acabamento (v5.33): brilho (padrão, com reflexo), fosco (sem reflexo), seda, metálico e translúcido,
+   pelo campo f.finish ou descoberto pelo nome (base/acabamentos.js). */
 import { useEffect, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { finishInfo } from "../base/acabamentos.js";
 
 const hex2rgb = (h) => {
   let s = String(h || "").trim().replace("#", "");
@@ -21,15 +22,9 @@ const luma = (h) => { const [r, g, b] = hex2rgb(h); return (0.299 * r + 0.587 * 
 /* "escuro de verdade" (preto, chumbo): olha o canal mais forte, assim azul puro não vira preto */
 const isBlackish = (h) => Math.max(...hex2rgb(h)) < 70;
 
-/* descobre o acabamento pelo cadastro (sem criar campo novo) */
-export const filFinish = (f) => {
-  if (f && f.finish) return f.finish;
-  const t = `${(f && f.name) || ""} ${(f && f.type) || ""} ${(f && f.color) || ""}`.toLowerCase();
-  if (/transl|transp|cristal|clear|glass/.test(t)) return "transl";
-  if (/seda|silk|cetim|perol|pérol/.test(t)) return "silk";
-  if (/metal|dourad|ouro|gold|cobre|copper|bronze|prata|silver|cromad/.test(t)) return "metal";
-  return "matte";
-};
+/* v5.33: o acabamento vem de base/acabamentos.js (campo f.finish ou descoberto pelo nome);
+   aqui só interessa o "jeito de desenhar": gloss (brilho normal), matte (fosco), silk, metal ou transl */
+export const filFinish = (f) => finishInfo(f).look;
 
 /* quantos carretéis de 1 kg o cadastro representa (ex.: 3000 g comprados = 3 carretéis) */
 export const spoolCount = (qtyG) => Math.max(1, Math.round((Number(qtyG) || 0) / 1000));
@@ -77,7 +72,9 @@ export function Carretel({ f, pct, capG, low, size = 132, gauge = true, animate 
     ? [[0, hi, 0.9], [0.22, base, 1], [0.34, tone(base, 0.75), 1], [0.42, base, 1], [0.78, lo, 1], [1, tone(base, -0.7), 1]]
     : fin === "metal"
       ? [[0, tone(base, 0.7), 1], [0.18, tone(base, -0.25), 1], [0.36, tone(base, 0.6), 1], [0.55, tone(base, -0.3), 1], [0.72, tone(base, 0.25), 1], [1, tone(base, -0.65), 1]]
-      : [[0, tone(base, 0.18), 1], [0.35, base, 1], [0.8, tone(base, -0.3), 1], [1, tone(base, -0.5), 1]];
+      : fin === "matte"
+        ? [[0, tone(base, 0.1), 1], [0.5, base, 1], [1, tone(base, -0.28), 1]]   /* fosco: quase sem variação de luz */
+        : [[0, tone(base, 0.22), 1], [0.3, base, 1], [0.8, tone(base, -0.32), 1], [1, tone(base, -0.55), 1]];
   const fop = fin === "transl" ? 0.62 : 1;
 
   /* medidor em meia-lua */
@@ -115,7 +112,7 @@ export function Carretel({ f, pct, capG, low, size = 132, gauge = true, animate 
           {/* frente do rolo, vista pelas janelas: anéis das voltas */}
           <path d={circ(rf)} transform="translate(3 0)" fill={tone(base, dark ? 0 : -0.3)} />
           {[0.92, 0.82, 0.72, 0.62].map((k, i) => rf * k > HUB + 2 && <path key={i} d={circ(rf * k)} transform="translate(3 0)" fill="none" stroke={edge} strokeOpacity=".5" strokeWidth=".8" />)}
-          {(fin === "silk" || fin === "metal") && <path d={`M-1,${-rf * 0.86} L${D - 4},${-rf * 0.86}`} stroke="#fff" strokeOpacity={fin === "metal" ? 0.55 : 0.4} strokeWidth="2" strokeLinecap="round" />}
+          {(fin === "silk" || fin === "metal" || fin === "gloss" || fin === "transl") && <path d={`M-1,${-rf * 0.86} L${D - 4},${-rf * 0.86}`} stroke="#fff" strokeOpacity={fin === "metal" ? 0.55 : fin === "silk" ? 0.4 : 0.22} strokeWidth={fin === "gloss" ? 1.4 : 2} strokeLinecap="round" />}
         </g>
         {/* aba da frente: espessura da borda + face com raios */}
         <path d={circ(R) + circ(RIM_IN)} fillRule="evenodd" transform="translate(2 0)" fill="#0E1113" />

@@ -8,7 +8,6 @@ import { Btn, Combo, askConfirm, askText, inputStyle } from "../ui/janelas-campo
 import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.jsx";
 import { Carretel } from "../ui/carretel.jsx";
 import { filMinG, isFilLow } from "../base/acabamentos.js";
-import { Mascote, mascHumor } from "../ui/mascote.jsx";
 
 /* ============================== DASHBOARD ============================== */
 export function Dash() {
@@ -369,7 +368,6 @@ export function CommandCenter() {
           </div>
         </div>
         <div className={"neo-asst neo-asst2 " + (cur ? cur.tone || "" : "ok")}>
-          <Mascote humor={mascHumor(cur)} vendas={data.orders.filter(isSale).length} parado={animPref === "off"} />
           <div className="neo-asst-b">
             <div className="neo-asst-h"><b>Assistente PrintAR</b>{nAv > 1 && <span className="asst-nav2"><button onClick={() => setTipI((curI - 1 + nAv) % nAv)} aria-label="Aviso anterior">‹</button><span>{curI + 1} de {nAv}</span><button onClick={() => setTipI((curI + 1) % nAv)} aria-label="Próximo aviso">›</button></span>}</div>
             <div className="neo-asst-t asst-t2" data-tip={cur ? cur.k : ""}>{cur ? cur.text : "Tudo em dia por aqui ✓ Nenhuma pendência urgente."}</div>

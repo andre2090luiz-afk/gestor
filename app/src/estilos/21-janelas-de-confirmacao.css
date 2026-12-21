@@ -33,6 +33,8 @@
     .print-doc { position: absolute !important; left:0 !important; top:0 !important; width:100% !important; height:auto !important; background:#fff !important; padding:0 !important; display:block !important; overflow:visible !important; }
     .print-sheet { box-shadow:none !important; border:none !important; border-radius:0 !important; max-width:100% !important; max-height:none !important; overflow:visible !important; margin:0 !important; }
     .no-print { display:none !important; visibility:hidden !important; }
+    /* v5.31: a tela atrás do documento sai do caminho, para o PDF não encolher quando ela é mais larga que a folha */
+    :has(> .print-doc) > :not(.print-doc) { display:none !important; }
     body, html { background:#fff !important; }
     @page { margin: 12mm; }
   }

@@ -202,8 +202,14 @@ const MENU = ["Comando", "Pendências", "Orçamentos", "Pedidos", "Agenda", "Cli
   check((await page.locator(".rep-flow").count()) === 1, "Resumo mostra Para onde foi o dinheiro");
   await page.locator('.rep-tile[data-r="evolucao"]').click(); await wait(600);
   check((await page.locator(".rep-evolucao .ev-t tbody tr").count()) >= 1, "Evolução mostra a tabela mês a mês");
+  await page.locator(".neo-rband button", { hasText: "Gerar PDF" }).click(); await wait(600);
+  check((await page.locator(".print-sheet .rep-pdf-evolucao .ev-pdf-chart").count()) === 1 && (await page.locator(".print-sheet .ev-pdf-t tbody tr").count()) >= 2, "Evolução gera PDF com gráfico e tabela (v5.31)");
+  await page.keyboard.press("Escape"); await wait(300);
   await page.locator('.rep-tile[data-r="canais"]').click(); await wait(600);
   check((await page.locator(".rep-canais").count()) === 1, "relatório Canais abre");
+  await page.locator(".neo-rband button", { hasText: "Gerar PDF" }).click(); await wait(600);
+  check((await page.locator(".print-sheet .rep-pdf-canais .ch-pdf-row").count()) >= 1 || (await page.locator(".print-sheet").innerText()).includes("Nenhuma venda"), "Canais gera PDF (v5.31)");
+  await page.keyboard.press("Escape"); await wait(300);
   const tagRow = page.locator(".chr-ord").first();
   if (await tagRow.count()) {
     const n0 = await page.locator(".chr-ord").count();

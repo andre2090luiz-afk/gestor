@@ -114,8 +114,8 @@ export function Forecast({ month, rev }) {
 }
 
 /* ---------- evolução mês a mês ---------- */
-export function EvolutionPanel() {
-  const { clampRange, data, isDone, isSale, monthDays, realProfit } = useApp();
+/* v5.31: cálculo separado para a tela e o PDF usarem os mesmos números */
+export function evolutionData({ clampRange, data, isDone, isSale, monthDays, realProfit }) {
   const [a] = clampRange("0001-01-01", todayISO());
   const months = [];
   const d = new Date(a.slice(0, 7) + "-15T12:00:00"), endK = todayISO().slice(0, 7);
@@ -130,6 +130,13 @@ export function EvolutionPanel() {
   const full = rows.filter((r) => !r.partial && (r.rev > 0 || r.out > 0));
   const best = full.slice().sort((x, y) => y.profit - x.profit)[0], worst = full.slice().sort((x, y) => x.profit - y.profit)[0];
   const tot = rows.reduce((s, r) => ({ rev: s.rev + r.rev, out: s.out + r.out, profit: s.profit + r.profit, n: s.n + r.n }), { rev: 0, out: 0, profit: 0, n: 0 });
+  const avg = full.length ? full.reduce((s, r) => s + r.rev, 0) / full.length : 0;
+  return { rows, full, best, worst, tot, avg };
+}
+
+export function EvolutionPanel() {
+  const ctx = useApp();
+  const { rows, full, best, worst, tot } = evolutionData(ctx);
   const chart = rows.map((r) => ({ mes: r.lb, Faturamento: +r.rev.toFixed(2), Gastos: +r.out.toFixed(2), Lucro: +r.profit.toFixed(2) }));
   return (
     <div className="ev rep-evolucao">
@@ -171,8 +178,8 @@ export function EvolutionPanel() {
 }
 
 /* ---------- canais de venda ---------- */
-export function ChannelsPanel({ from, to }) {
-  const { cliMap, data, isDone, isSale, projName, saveItem } = useApp();
+/* v5.31: cálculo separado para a tela e o PDF usarem os mesmos números */
+export function channelsData({ data, isDone, isSale }, from, to) {
   const inR = (d) => d && d >= from && d <= to;
   const sales = data.orders.filter((o) => isDone(o) && isSale(o) && inR(o.date));
   const m = {};
@@ -182,6 +189,13 @@ export function ChannelsPanel({ from, to }) {
   const named = rows.filter((r) => r.name !== "Sem canal");
   const bestCh = named.slice().sort((a, b) => b.gross - a.gross)[0];
   const untagged = sales.filter((o) => !orderChannel(o, data.quotes)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return { sales, rows, total, named, bestCh, untagged };
+}
+
+export function ChannelsPanel({ from, to }) {
+  const ctx = useApp();
+  const { cliMap, data, projName, saveItem } = ctx;
+  const { rows, total, named, bestCh, untagged } = channelsData(ctx, from, to);
   return (
     <div className="chr rep-canais">
       <div className="chr-g">
@@ -220,6 +234,153 @@ export function ChannelsPanel({ from, to }) {
           {untagged.length > 25 && <div className="chr-tag-d">… e mais {untagged.length - 25}. Elas aparecem aqui conforme você for marcando.</div>}
         </Reveal>
       )}
+    </div>
+  );
+}
+
+/* =========================== PDF (v5.31) =========================== */
+/* Evolução e Canais no mesmo padrão dos outros relatórios em PDF: folha branca, quadrinhos de números,
+   um gráfico simples que sai bem na impressão e a tabela completa. */
+const DOC_INK = "#22302F", DOC_MUTED = "#5C6E70", DOC_LINE = "#D3DEDE";
+const DOC_FAT = "#14A6A4", DOC_GAS = "#F47A20", DOC_LUC = "#0A6E6D", DOC_NEG = "#C43A3A";
+const docKpi = (lab, val, color, sub) => (
+  <div style={{ border: "1px solid " + DOC_LINE, borderRadius: 10, padding: "10px 12px" }}>
+    <div style={{ font: "600 10px Inter,sans-serif", color: DOC_MUTED, textTransform: "uppercase", letterSpacing: ".05em" }}>{lab}</div>
+    <div style={{ font: "700 17px 'Space Grotesk',sans-serif", color: color || DOC_INK, marginTop: 3 }}>{val}</div>
+    {sub ? <div style={{ font: "400 10.5px Inter,sans-serif", color: DOC_MUTED, marginTop: 2 }}>{sub}</div> : null}
+  </div>
+);
+const docH = (t) => <div style={{ font: "700 13px 'Space Grotesk',sans-serif", color: DOC_INK, margin: "18px 0 8px" }}>{t}</div>;
+const docNum = { textAlign: "right", fontFamily: "'JetBrains Mono',monospace", fontSize: 11.5, whiteSpace: "nowrap" };
+const docEmpty = (t) => <div style={{ padding: "22px 4px", font: "400 13px Inter,sans-serif", color: DOC_MUTED, textAlign: "center" }}>{t}</div>;
+const shortMoney = (v) => { const a = Math.abs(v); return (v < 0 ? "−" : "") + "R$ " + (a >= 1000 ? fmtN(a / 1000, a >= 10000 ? 0 : 1) + " mil" : fmtN(a, 0)); };
+
+/* gráfico de barras (faturamento e gastos) com a linha do lucro, para papel */
+function EvolutionPrintChart({ rows }) {
+  const W = 700, H = 210, L = 64, R = 8, T = 12, B = 30;
+  const hi = Math.max(1, ...rows.map((r) => Math.max(r.rev, r.out, r.profit)));
+  const lo = Math.min(0, ...rows.map((r) => r.profit));
+  const step = (() => { const raw = (hi - lo) / 4; const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) || raw; })();
+  const top = Math.ceil(hi / step) * step, bot = Math.floor(lo / step) * step;
+  const y = (v) => T + ((top - v) / (top - bot || 1)) * (H - T - B);
+  const slot = (W - L - R) / rows.length, bw = Math.min(22, slot * 0.32);
+  const cx = (i) => L + slot * i + slot / 2;
+  const ticks = []; for (let v = bot; v <= top + 0.001; v += step) ticks.push(v);
+  const every = Math.ceil(rows.length / 14);
+  return (
+    <svg className="ev-pdf-chart" viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }}>
+      {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? "#9FB2B2" : "#E6EDED"} strokeWidth={v === 0 ? 1.2 : 1} /><text x={L - 6} y={y(v) + 3.5} textAnchor="end" style={{ font: "500 9.5px Inter,sans-serif", fill: DOC_MUTED }}>{shortMoney(v)}</text></g>)}
+      {rows.map((r, i) => (
+        <g key={r.k}>
+          <rect x={cx(i) - bw - 1} y={y(Math.max(0, r.rev))} width={bw} height={Math.max(0, y(0) - y(Math.max(0, r.rev)))} rx="2" fill={DOC_FAT} opacity={r.partial ? 0.5 : 1} />
+          <rect x={cx(i) + 1} y={y(Math.max(0, r.out))} width={bw} height={Math.max(0, y(0) - y(Math.max(0, r.out)))} rx="2" fill={DOC_GAS} opacity={r.partial ? 0.5 : 1} />
+          {i % every === 0 || i === rows.length - 1 ? <text x={cx(i)} y={H - 12} textAnchor="middle" style={{ font: "600 10px Inter,sans-serif", fill: DOC_INK }}>{r.lb}{r.partial ? "*" : ""}</text> : null}
+        </g>
+      ))}
+      {rows.length > 1 && <polyline points={rows.map((r, i) => `${cx(i)},${y(r.profit)}`).join(" ")} fill="none" stroke={DOC_LUC} strokeWidth="2" strokeLinejoin="round" />}
+      {rows.map((r, i) => <circle key={r.k} cx={cx(i)} cy={y(r.profit)} r="3.6" fill={r.profit < 0 ? DOC_NEG : DOC_LUC} stroke="#fff" strokeWidth="1.2" />)}
+    </svg>
+  );
+}
+
+export function EvolutionDocBody() {
+  const ctx = useApp();
+  const { rows, full, best, worst, tot, avg } = evolutionData(ctx);
+  const chartRows = rows.slice(-24);
+  const leg = (c, t, round) => <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: round ? "50%" : 2, background: c, display: "inline-block" }} />{t}</span>;
+  if (tot.rev <= 0 && tot.out <= 0) return docEmpty("Ainda não há vendas nem gastos para mostrar a evolução.");
+  return (
+    <div className="rep-pdf-evolucao">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 6 }}>
+        {docKpi("Faturamento total", fmt(tot.rev), DOC_LUC, `${fmtN(rows.length)} ${rows.length === 1 ? "mês" : "meses"}`)}
+        {docKpi("Lucro total", fmt(tot.profit), tot.profit >= 0 ? DOC_LUC : DOC_NEG, tot.rev > 0 ? `margem de ${fmtN((tot.profit / tot.rev) * 100, 0)}%` : "")}
+        {docKpi("Média por mês", fmt(avg), DOC_INK, "faturamento nos meses fechados")}
+        {best ? docKpi("Melhor mês", best.lb, DOC_LUC, `lucro ${fmt(best.profit)}`) : docKpi("Vendas", fmtN(tot.n), DOC_INK)}
+      </div>
+      {docH("Faturamento × gastos × lucro")}
+      <div style={{ border: "1px solid " + DOC_LINE, borderRadius: 10, padding: "10px 10px 4px" }}>
+        <EvolutionPrintChart rows={chartRows} />
+        <div style={{ display: "flex", gap: 16, justifyContent: "center", font: "500 11px Inter,sans-serif", color: DOC_INK, padding: "2px 0 6px", flexWrap: "wrap" }}>
+          {leg(DOC_FAT, "Faturamento")}{leg(DOC_GAS, "Gastos")}{leg(DOC_LUC, "Lucro", true)}
+          {rows.some((r) => r.partial) ? <span style={{ color: DOC_MUTED }}>* mês atual, até hoje</span> : null}
+          {rows.length > chartRows.length ? <span style={{ color: DOC_MUTED }}>gráfico com os últimos 24 meses</span> : null}
+        </div>
+      </div>
+      {docH("Mês a mês")}
+      <table className="ev-pdf-t" style={{ width: "100%", fontSize: 12 }}><thead><tr><th>Mês</th><th style={{ textAlign: "right" }}>Faturam.</th><th style={{ textAlign: "right" }}>Gastos</th><th style={{ textAlign: "right" }}>Lucro</th><th style={{ textAlign: "right" }}>Marg.</th><th style={{ textAlign: "center" }}>Vendas</th><th style={{ textAlign: "right" }}>Ticket</th></tr></thead>
+        <tbody>
+          {rows.slice().reverse().map((r) => {
+            const isBest = best && r.k === best.k, isWorst = worst && worst !== best && r.k === worst.k;
+            return (
+              <tr key={r.k} style={isBest ? { background: "#E6F5F3" } : isWorst ? { background: "#FBECEC" } : undefined}>
+                <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{r.lb}{r.partial ? <span style={{ fontWeight: 400, color: DOC_MUTED }}>*</span> : null}{isBest ? <span style={{ color: DOC_LUC }}> ★</span> : isWorst ? <span style={{ color: DOC_NEG }}> ▼</span> : null}</td>
+                <td style={docNum}>{fmt(r.rev)}</td><td style={docNum}>{fmt(r.out)}</td>
+                <td style={{ ...docNum, fontWeight: 600, color: r.profit < 0 ? DOC_NEG : DOC_LUC }}>{fmt(r.profit)}</td>
+                <td style={docNum}>{r.margin == null ? "—" : fmtN(r.margin, 0) + "%"}</td>
+                <td style={{ textAlign: "center" }}>{fmtN(r.n)}</td>
+                <td style={docNum}>{r.n ? fmt(r.ticket) : "—"}</td>
+              </tr>
+            );
+          })}
+          <tr style={{ borderTop: "2px solid " + DOC_LINE }}>
+            <td style={{ fontWeight: 700 }}>Total</td><td style={{ ...docNum, fontWeight: 700 }}>{fmt(tot.rev)}</td><td style={{ ...docNum, fontWeight: 700 }}>{fmt(tot.out)}</td>
+            <td style={{ ...docNum, fontWeight: 700, color: tot.profit < 0 ? DOC_NEG : DOC_LUC }}>{fmt(tot.profit)}</td>
+            <td style={docNum}>{tot.rev > 0 ? fmtN((tot.profit / tot.rev) * 100, 0) + "%" : "—"}</td><td style={{ textAlign: "center", fontWeight: 700 }}>{fmtN(tot.n)}</td><td style={docNum}>{tot.n ? fmt(tot.rev / tot.n) : "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style={{ marginTop: 10, font: "400 11px Inter,sans-serif", color: DOC_MUTED }}>{best ? <span style={{ color: DOC_LUC }}>★ melhor mês · </span> : null}{worst && worst !== best ? <span style={{ color: DOC_NEG }}>▼ mês mais fraco · </span> : null}{rows.some((r) => r.partial) ? "* mês atual, até hoje · " : ""}Gastos = tudo que sai das vendas até o lucro (custo das peças, gastos do dia a dia, custos fixos, desgaste das impressoras e taxas do cartão). É o mesmo cálculo do Resumo e do Financeiro.</div>
+    </div>
+  );
+}
+
+export function ChannelsDocBody({ from, to }) {
+  const ctx = useApp();
+  const { data } = ctx;
+  const { sales, rows, total, named, bestCh, untagged } = channelsData(ctx, from, to);
+  if (rows.length === 0) return docEmpty("Nenhuma venda concluída neste período.");
+  const namedRev = named.reduce((s, r) => s + r.rev, 0);
+  const colorOf = (r) => (r.name === "Sem canal" ? "#A9B8B8" : channelColor(data, r.name));
+  return (
+    <div className="rep-pdf-canais">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 10, marginBottom: 6 }}>
+        {docKpi("Vendas concluídas", fmtN(sales.length), DOC_INK)}
+        {docKpi("Faturamento", fmt(total), DOC_LUC)}
+        {docKpi("Canais usados", fmtN(named.length), DOC_INK, total > 0 ? `${fmtN((namedRev / total) * 100, 0)}% das vendas com canal` : "")}
+        {bestCh ? docKpi("Canal que mais lucra", bestCh.name, DOC_LUC, `lucro bruto ${fmt(bestCh.gross)}`) : docKpi("Sem canal", fmtN(untagged.length), DOC_GAS, "vendas sem canal marcado")}
+      </div>
+      {docH("Divisão das vendas")}
+      <div style={{ border: "1px solid " + DOC_LINE, borderRadius: 10, padding: "12px 14px", display: "grid", gap: 9 }}>
+        {rows.map((r) => (
+          <div key={r.name} className="ch-pdf-row" style={{ display: "grid", gridTemplateColumns: "130px 1fr 120px", alignItems: "center", gap: 10, font: "500 12px Inter,sans-serif", color: DOC_INK }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, color: r.name === "Sem canal" ? DOC_MUTED : DOC_INK }}><i style={{ width: 10, height: 10, borderRadius: 3, background: colorOf(r), display: "inline-block", flex: "none" }} />{r.name}</span>
+            <span style={{ height: 12, background: "#EEF3F3", borderRadius: 99, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: (total ? Math.max(1.5, (r.rev / total) * 100) : 0) + "%", background: colorOf(r), borderRadius: 99 }} /></span>
+            <span style={{ textAlign: "right", fontFamily: "'JetBrains Mono',monospace", fontSize: 11.5 }}>{fmt(r.rev)} <b style={{ color: DOC_MUTED, fontWeight: 600 }}>{total ? fmtN((r.rev / total) * 100, 0) : 0}%</b></span>
+          </div>
+        ))}
+      </div>
+      {docH("Detalhe por canal")}
+      <table className="ch-pdf-t" style={{ width: "100%" }}><thead><tr><th>Canal</th><th style={{ textAlign: "center" }}>Vendas</th><th style={{ textAlign: "right" }}>Faturam.</th><th style={{ textAlign: "right" }}>% total</th><th style={{ textAlign: "right" }}>Ticket</th><th style={{ textAlign: "right" }}>Lucro bruto</th><th style={{ textAlign: "right" }}>Marg.</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td style={{ fontWeight: 600, color: r.name === "Sem canal" ? DOC_MUTED : DOC_INK }}>{r.name}</td>
+              <td style={{ textAlign: "center" }}>{fmtN(r.n)}</td><td style={docNum}>{fmt(r.rev)}</td>
+              <td style={docNum}>{total ? fmtN((r.rev / total) * 100, 0) + "%" : "—"}</td><td style={docNum}>{fmt(r.rev / r.n)}</td>
+              <td style={{ ...docNum, color: r.gross < 0 ? DOC_NEG : DOC_LUC, fontWeight: 600 }}>{fmt(r.gross)}</td>
+              <td style={docNum}>{r.rev > 0 ? fmtN((r.gross / r.rev) * 100, 0) + "%" : "—"}</td>
+            </tr>
+          ))}
+          <tr style={{ borderTop: "2px solid " + DOC_LINE }}>
+            <td style={{ fontWeight: 700 }}>Total</td><td style={{ textAlign: "center", fontWeight: 700 }}>{fmtN(sales.length)}</td><td style={{ ...docNum, fontWeight: 700 }}>{fmt(total)}</td><td style={docNum}>100%</td>
+            <td style={docNum}>{sales.length ? fmt(total / sales.length) : "—"}</td><td style={{ ...docNum, fontWeight: 700 }}>{fmt(rows.reduce((s, r) => s + r.gross, 0))}</td>
+            <td style={docNum}>{total > 0 ? fmtN((rows.reduce((s, r) => s + r.gross, 0) / total) * 100, 0) + "%" : "—"}</td>
+          </tr>
+        </tbody>
+      </table>
+      {bestCh && <div style={{ marginTop: 12, font: "400 12px Inter,sans-serif", color: DOC_INK }}>💡 O canal que mais deixa lucro é <b>{bestCh.name}</b>: {fmt(bestCh.gross)} de lucro bruto em {fmtN(bestCh.n)} venda{bestCh.n === 1 ? "" : "s"}.</div>}
+      {untagged.length > 0 && <div style={{ marginTop: 8, font: "400 11.5px Inter,sans-serif", color: "#B35A00" }}>{fmtN(untagged.length)} venda{untagged.length === 1 ? "" : "s"} do período {untagged.length === 1 ? "está" : "estão"} sem canal marcado. Dá para marcar na tela Relatórios → Canais.</div>}
+      <div style={{ marginTop: 8, font: "400 11px Inter,sans-serif", color: DOC_MUTED }}>Lucro bruto = preço de venda menos o custo da peça (sem custos fixos e outros gastos).</div>
     </div>
   );
 }

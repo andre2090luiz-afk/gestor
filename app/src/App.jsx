@@ -1589,8 +1589,8 @@ export function App() {
     ["brindes", "🎁", "Brindes", "Brindes, calibrações e o custo real", true],
     ["itens", "🏷", "Por item", "Margem e giro de cada produto", true],
     ["impressoras", "🖨", "Impressoras", "Horas, produção em R$, energia e retorno", true],
-    ["evolucao", "📈", "Evolução", "Todos os meses lado a lado: faturamento, gastos e lucro", false],
-    ["canais", "📣", "Canais", "De onde vêm as vendas: Instagram, WhatsApp, Mercado Livre...", false],
+    ["evolucao", "📈", "Evolução", "Todos os meses lado a lado: faturamento, gastos e lucro", true],
+    ["canais", "📣", "Canais", "De onde vêm as vendas: Instagram, WhatsApp, Mercado Livre...", true],
   ];
   const RDelta = ({ a, b, pts }) => {
     if (pts) { const d = a - b; return <span className={"neo-rdl " + (d >= 0 ? "up" : "dn")}>{d >= 0 ? "▲" : "▼"} {fmtN(Math.abs(d), 0)} pts</span>; }

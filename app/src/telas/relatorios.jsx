@@ -5,7 +5,7 @@ import { CHART_COLORS, LOGO_L, nichesText } from "../base/cores-kits.jsx";
 import { BoxSellIc, Boxes, CircleDollarSign, GiftIc, PrintIc, PrinterIc, SearchIc, ShoppingCart, Th, TrendingUp, WrenchIc, XIc, addDays, fmt, fmtDate, fmtN, num, sortRows, todayISO, useSort, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
 import { useApp } from "../contexto.jsx";
 import { DocFooter, DocHeader, PrintFrame } from "./documentos.jsx";
-import { ChannelsPanel, EvolutionPanel, Forecast, MoneyFlow } from "./relatorios-extra.jsx";
+import { ChannelsDocBody, ChannelsPanel, EvolutionDocBody, EvolutionPanel, Forecast, MoneyFlow } from "./relatorios-extra.jsx";
 import { Btn, Card, Empty, In, L, Sel } from "../ui/janelas-campos.jsx";
 import { CountUp, HoloDonut, Reveal, Stat } from "../ui/numeros.jsx";
 
@@ -82,7 +82,7 @@ export function Reports() {
   const best = topProjects[0];
   const tile = REP_TILES.find((t) => t[0] === rep) || REP_TILES[0];
   const usage = printerUsage(cFrom, cTo);
-  const hasPdf = !["brindes", "itens", "evolucao", "canais"].includes(rep);
+  const hasPdf = !["brindes", "itens"].includes(rep);
   const maxP = Math.max(1, ...topProjects.map((p) => p.rev)), maxC = Math.max(1, ...topClients.map((c) => c.rev));
 
   return (
@@ -112,7 +112,7 @@ export function Reports() {
           <div className="s">{prevLabel ? `comparado com ${prevLabel} · ` : ""}gerado em {fmtDate(todayISO())}</div>
         </div>
         <div className="neo-oacts" style={{ marginLeft: "auto" }}>
-          {hasPdf && <Btn onClick={() => setModal({ type: "report", report: rep, from: rFrom, to: rTo, label, filters: ["pedidos", "orcamentos", "projetos", "clientes", "investimentos"].includes(rep) ? { vf: vfAll[rep] || "all", q: vq } : undefined })}><PrintIc size={15} />Gerar PDF</Btn>}
+          {hasPdf && <Btn onClick={() => setModal({ type: "report", report: rep, from: rep === "canais" ? cFrom : rFrom, to: rep === "canais" ? cTo : rTo, label: rep === "evolucao" ? `Todos os meses · até ${fmtDate(todayISO())}` : label, filters: ["pedidos", "orcamentos", "projetos", "clientes", "investimentos"].includes(rep) ? { vf: vfAll[rep] || "all", q: vq } : undefined })}><PrintIc size={15} />Gerar PDF</Btn>}
         </div>
       </div>
 
@@ -486,7 +486,7 @@ export function ReportDoc({ report, from, to, label, filters }) {
   const hasTxt = (t) => !fq || String(t || "").toLowerCase().includes(fq);
   const viewRep = ["pedidos", "orcamentos", "projetos", "clientes", "investimentos"].includes(report);
   const filterNote = viewRep && (vf !== "all" || fq) ? <div className="rep-pdf-filter" style={{ font: "600 11.5px Inter,sans-serif", color: "#14A6A4", border: "1px solid var(--t281)", borderRadius: 8, padding: "6px 10px", marginBottom: 12, display: "inline-block" }}>Filtro: {vf !== "all" ? (VF_LABEL[vf] || vf) : "todos"}{fq ? ` · busca “${filters.q.trim()}”` : ""}</div> : null;
-  const TITLES = { resumo: "RESUMO DO NEGÓCIO", pedidos: "PEDIDOS E VENDAS", orcamentos: "ORÇAMENTOS", projetos: "PROJETOS", clientes: "CLIENTES", investimentos: "INVESTIMENTOS", impressoras: "IMPRESSORAS", brindes: "BRINDES E PERDAS", itens: "DESEMPENHO POR ITEM" };
+  const TITLES = { resumo: "RESUMO DO NEGÓCIO", pedidos: "PEDIDOS E VENDAS", orcamentos: "ORÇAMENTOS", projetos: "PROJETOS", clientes: "CLIENTES", investimentos: "INVESTIMENTOS", impressoras: "IMPRESSORAS", brindes: "BRINDES E PERDAS", itens: "DESEMPENHO POR ITEM", evolucao: "EVOLUÇÃO MÊS A MÊS", canais: "CANAIS DE VENDA" };
   const empty = <div style={{ padding: "22px 4px", font: "400 13px Inter,sans-serif", color: "var(--t243)", textAlign: "center" }}>Nenhum registro neste período.</div>;
   const kpi = (lab, val, color) => (
     <div style={{ border: "1px solid var(--t5)", borderRadius: 10, padding: "10px 12px" }}>
@@ -677,6 +677,10 @@ export function ReportDoc({ report, from, to, label, filters }) {
         )}
       </React.Fragment>
     );
+  } else if (report === "evolucao") {
+    body = <EvolutionDocBody />;
+  } else if (report === "canais") {
+    body = <ChannelsDocBody from={from} to={to} />;
   } else if (report === "impressoras") {
     const us = printerUsage(from, to);
     body = (

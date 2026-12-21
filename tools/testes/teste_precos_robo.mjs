@@ -21,3 +21,21 @@ ck(n2.prev_price===85.9&&n2.prev_at==="2026-12-15T10:00:00Z","mesmo preço: mant
 const n3=novaLinha(n2,"s","u","ml",{id:"MLB1"},{ok:false,erro:"x"},"2026-12-20T10:00:00Z");
 ck(n3.price===79.9&&n3.ok===false,"falha na leitura: mantém o último preço e avisa");
 console.log(`\n${ok} passaram, ${bad} falharam`);
+/* v5.31 Shopee */
+{
+  const { shopeeRef, precoShopee, shopeeCorpo, shopeeCabecalho, lojaDe: lj } = await import("../../nuvem/functions/precos/lib.js");
+  let ok2 = 0, bad2 = 0; const c2 = (c, m) => { if (c) { ok2++; console.log("  ✓ " + m); } else { bad2++; console.log("  ✗ " + m); } };
+  const a = shopeeRef("https://shopee.com.br/Filamento-PLA-Preto-1kg-1.75mm-i.123456789.987654321?sp_atk=x");
+  c2(a && a.shopId === "123456789" && a.itemId === "987654321", "link normal da Shopee (-i.LOJA.ITEM)");
+  const b = shopeeRef("https://shopee.com.br/product/111222333/444555666");
+  c2(b && b.shopId === "111222333" && b.itemId === "444555666", "link /product/LOJA/ITEM");
+  c2(shopeeRef("https://s.shopee.com.br/abcXYZ") === null, "link curto precisa ser aberto antes");
+  c2(lj("https://s.shopee.com.br/abcXYZ") === "shopee", "link curto é reconhecido como Shopee");
+  c2(/productOfferV2\(shopId: 123456789, itemId: 987654321/.test(shopeeCorpo(a)), "consulta pede o produto certo");
+  c2(shopeeCabecalho("18000", 1700000000, "abc") === "SHA256 Credential=18000, Timestamp=1700000000, Signature=abc", "cabeçalho assinado no formato da Shopee");
+  const r1 = await precoShopee(async () => ({ data: { productOfferV2: { nodes: [{ productName: "PLA Preto", price: "89.90", priceMin: "84.90", priceMax: "99.90" }] } } }), a);
+  c2(r1.price === 84.9 && r1.titulo === "PLA Preto", "usa o menor preço (variação mais barata)");
+  let e1 = ""; try { await precoShopee(async () => ({ data: { productOfferV2: { nodes: [] } } }), a); } catch (e) { e1 = e.message; }
+  c2(/não achou/.test(e1), "produto fora do programa vira aviso");
+  console.log(`Shopee: ${ok2} passaram, ${bad2} falharam`); if (bad2) process.exitCode = 1;
+}

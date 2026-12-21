@@ -3,8 +3,11 @@
 import { sb } from "./ordenacao-icones-nuvem.jsx";
 
 export const ML_STATE = "gestor-precos-ml";
-export const LOJAS_AUTO = { ml: "Mercado Livre" };
-export const lojaAuto = (url) => (/mercadoli[vb]re\.|meli\.la|mercadolivre\.com\/sec/i.test(String(url || "")) ? "ml" : "");
+export const LOJAS_AUTO = { ml: "Mercado Livre", shopee: "Shopee" };
+export const lojaAuto = (url) => { const u = String(url || ""); return /mercadoli[vb]re\.|meli\.la|mercadolivre\.com\/sec/i.test(u) ? "ml" : /shopee\.|shope\.ee/i.test(u) ? "shopee" : ""; };
+/* lojas que o robô já está lendo (st = resposta do "status") */
+export const lojasLigadas = (st) => Object.keys(LOJAS_AUTO).filter((k) => st && st[k]);
+export const juntarNomes = (ks) => { const n = ks.map((k) => LOJAS_AUTO[k]); return n.length > 1 ? n.slice(0, -1).join(", ") + " e " + n[n.length - 1] : n[0] || ""; };
 
 export async function precosLer() {
   const { data, error } = await sb.from("precos").select("url, loja, titulo, price, prev_price, prev_at, checked_at, ok, erro");

@@ -22,6 +22,28 @@ export function mlRef(url) {
   return null;
 }
 
+/* v5.31 Shopee: shopee.com.br/nome-do-produto-i.LOJA.ITEM ou shopee.com.br/product/LOJA/ITEM */
+export const SHOPEE_API = "https://open-api.affiliate.shopee.com.br/graphql";
+export function shopeeRef(url) {
+  const u = String(url || "");
+  const m = u.match(/-i\.(\d+)\.(\d+)/i) || u.match(/\/product\/(\d+)\/(\d+)/i) || u.match(/\/(?:[^/?#]+\/)?(\d{3,})\/(\d{3,})(?:[?#]|$)/);
+  if (!m) return null;
+  return { tipo: "shopee", id: `${m[1]}.${m[2]}`, shopId: m[1], itemId: m[2] };
+}
+/* corpo da consulta e cabeçalho assinado da API de afiliados (assinatura = SHA256 de AppId+Timestamp+Corpo+Senha) */
+export const shopeeCorpo = (ref) => JSON.stringify({ query: `{ productOfferV2(shopId: ${+ref.shopId}, itemId: ${+ref.itemId}, page: 1, limit: 1) { nodes { productName price priceMin priceMax itemId shopId } } }` });
+export const shopeeCabecalho = (appId, ts, assinatura) => `SHA256 Credential=${appId}, Timestamp=${ts}, Signature=${assinatura}`;
+/* lê o preço de um link da Shopee. post(corpo) devolve o JSON da API (ou lança erro). */
+export async function precoShopee(post, ref) {
+  const j = await post(shopeeCorpo(ref));
+  if (j && j.errors && j.errors.length) throw new Error(j.errors[0].message || "a Shopee recusou");
+  const n = j && j.data && j.data.productOfferV2 && j.data.productOfferV2.nodes && j.data.productOfferV2.nodes[0];
+  if (!n) throw new Error("a Shopee não achou este produto (pode estar fora do programa de afiliados)");
+  const price = +n.priceMin > 0 ? +n.priceMin : +n.price;
+  if (!(price > 0)) throw new Error("produto sem preço");
+  return { price, titulo: n.productName || "", ativo: true };
+}
+
 /* todos os links salvos da loja (filamentos, materiais e embalagens) */
 export function linksDaLoja(data) {
   const out = new Map();

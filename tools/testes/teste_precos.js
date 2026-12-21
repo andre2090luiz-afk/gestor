@@ -74,6 +74,29 @@ const ontem = new Date(Date.now() - 86400000).toISOString(), hoje = new Date().t
   if (OUT) await p.screenshot({ path: OUT + '/precos_2_ligado' + (CEL ? '_cel' : '') + '.png' });
   await p.getByText('Conferir agora').click(); await p.waitForTimeout(1200);
   check(/84,50/.test(await dlg.innerText()), '"Conferir agora" busca de novo e mostra o preço novo');
+  /* E) v5.31: Shopee ligada também (chave nos Secrets) */
+  await p.evaluate(([ML, SH, ontem, hoje]) => localStorage.setItem('__fake_precos', JSON.stringify({ st: { ml: true, shopee: true, client_id: '123' },
+    rows: [{ url: ML, loja: 'ml', titulo: 'PLA Preto', price: 89.9, prev_price: 99.9, prev_at: ontem, checked_at: hoje, ok: true },
+           { url: SH, loja: 'shopee', titulo: 'PLA Preto Shopee', price: 79.9, prev_price: 95, prev_at: ontem, checked_at: hoje, ok: true }] })), [ML, SH, ontem, hoje]);
+  await p.reload(); await p.waitForTimeout(3500); await abrir();
+  const t2 = await dlg.innerText();
+  check(/Os links do Mercado Livre e da Shopee são conferidos/.test(t2), 'faixa fala das duas lojas');
+  check(!/preço manual/.test(t2) && (t2.match(/✓ atualizado/g) || []).length === 2, 'Shopee também mostra "atualizado"');
+  const ordem2 = await dlg.locator('.buy-price').allInnerTexts();
+  check(/79,90/.test(ordem2[0]), 'Shopee sobe para o 1º lugar quando fica mais barata');
+  check(/Baixou R\$\s?15,10 na Shopee/.test(await p.evaluate(() => window.__avisoTxt || '')), 'Assistente avisa que baixou na Shopee');
+  if (OUT) await p.screenshot({ path: OUT + '/precos_3_shopee' + (CEL ? '_cel' : '') + '.png' });
+  /* F) só a Shopee ligada (Mercado Livre ainda em aprovação): botão para ligar o ML continua */
+  await p.evaluate(([ML, SH, hoje]) => localStorage.setItem('__fake_precos', JSON.stringify({ st: { ml: false, shopee: true, client_id: '123' },
+    rows: [{ url: SH, loja: 'shopee', titulo: 'PLA Preto Shopee', price: 79.9, prev_price: null, prev_at: null, checked_at: hoje, ok: true }] })), [ML, SH, hoje]);
+  await p.reload(); await p.waitForTimeout(3500); await abrir();
+  const t3 = await dlg.innerText();
+  check(/Os links da Shopee são conferidos/.test(t3) && /Ligar o Mercado Livre/.test(t3), 'só Shopee: faixa ligada + botão para ligar o Mercado Livre');
+  check(/✋ preço manual/.test(t3) && /120,00/.test(t3), 'Mercado Livre sem ligar fica no preço manual');
+  check(await dlg.getByText('Pesquisar no TikTok Shop').count() === 1, 'botão "Pesquisar no TikTok Shop" ao lado do Google Shopping');
+  await p.evaluate(() => { window.open = (u) => { window.__aberto = u; return null; }; });
+  await dlg.getByText('Pesquisar no TikTok Shop').click();
+  check(/^https:\/\/www\.tiktok\.com\/search\?q=.*PLA/i.test(await p.evaluate(() => window.__aberto || '')), 'abre a busca do TikTok com o nome do filamento');
   check(errs.length === 0, 'nenhum erro' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   console.log(`\nResultado: ${ok} passaram, ${bad} falharam`); process.exit(bad ? 1 : 0);

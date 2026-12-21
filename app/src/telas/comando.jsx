@@ -7,6 +7,7 @@ import { LayerA, PhotoPrinter, TrendChart, hexShade, isDarkHex } from "../ui/com
 import { Btn, Combo, askConfirm, askText, inputStyle } from "../ui/janelas-campos.jsx";
 import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.jsx";
 import { Carretel } from "../ui/carretel.jsx";
+import { filMinG, isFilLow } from "../base/acabamentos.js";
 import { Mascote, mascHumor } from "../ui/mascote.jsx";
 
 /* ============================== DASHBOARD ============================== */
@@ -212,11 +213,11 @@ export function Dash() {
           {data.filaments.length === 0 ? <div className="neo-empty">Lance a compra de filamento na aba Investimentos e ele aparece aqui.</div> : (
             <div className="neo-spools">
               {data.filaments.map((x) => {
-                const low = num(x.stockG) < num(data.settings.lowStockG);
+                const low = isFilLow(x, data.settings);
                 const pct = Math.min(100, (num(x.stockG) / Math.max(1, num(x.qtyG))) * 100);
                 return (
                   <div key={x.id} className={"neo-spool" + (low ? " low" : "")} title={`${x.name} · ${x.type || ""} ${x.color || ""} · ${fmtN(x.stockG)} g de ${fmtN(x.qtyG)} g`} onClick={() => setTab("stk")}>
-                    {low && <span className="neo-falert" title={`Abaixo do mínimo (${fmtN(data.settings.lowStockG)} g)`}>⚠</span>}
+                    {low && <span className="neo-falert" title={`Acabando: abaixo de ${fmtN(filMinG(x, data.settings))} g`}>⚠</span>}
                     <Carretel f={x} pct={pct} capG={x.qtyG} low={low} />
                     <b>{x.name}</b><small>{fmtN(x.stockG)} g</small>
                   </div>
@@ -318,7 +319,7 @@ export function CommandCenter() {
     return best ? <> <b className="asst-baixou">📉 Baixou {fmt(+best.prev_price - +best.price)} {best.loja === "shopee" ? "na Shopee" : "no Mercado Livre"}.</b></> : null;
   };
   const avisos = tips.flatMap((t) => t.k !== "fil" ? [t] : lowFil.map((f) => ({ k: "fil", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", filamentId: f.id }),
-    text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (mínimo {fmtN(data.settings.lowStockG)} g).{baixou(f)}</span> })))
+    text: <span>O filamento <b>{String(f.name).trim()}</b> está acabando: restam <b>{fmtN(f.stockG)} g</b> (aviso em {fmtN(filMinG(f, data.settings))} g).{baixou(f)}</span> })))
     /* v5.11: material e embalagem abaixo do mínimo também viram aviso com "Onde comprar" */
     .concat(lowMaterials.slice().sort((a, b) => num(a.stock) / Math.max(1, num(a.minStock)) - num(b.stock) / Math.max(1, num(b.minStock))).map((m) => ({ k: "mat", tone: "o", label: "🛒 Onde comprar", go: () => setModal({ type: "buy", materialId: m.id }),
       text: <span>{m.category === "Embalagem" ? "A embalagem" : "O material"} <b>{String(m.name).trim()}</b> está acabando: restam <b>{fmtN(m.stock)} un</b> (mínimo {fmtN(m.minStock)} un).{baixou(m)}</span> })));

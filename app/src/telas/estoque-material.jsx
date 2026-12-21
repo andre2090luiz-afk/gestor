@@ -8,6 +8,10 @@ import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm } from "../
 import { CountUp, Reveal } from "../ui/numeros.jsx";
 import { Carretel, spoolCount } from "../ui/carretel.jsx";
 import { ILUS, ilusSrc, guessIllus, matIllus, fileToIllus } from "../ui/ilustracoes.jsx";
+import { finTxt, lowTxt, EXTRA_FTYPES, FINISHES, MATERIAIS_GUIA, detectFinish, filMinG, finishInfo, finishOf } from "../base/acabamentos.js";
+
+/* v5.33: etiqueta do acabamento (FOSCO, BRILHO, SEDA...) */
+export const FinTag = ({ f }) => { const x = finishInfo(f); return <span className="fin-tag" style={{ background: x.c[0], color: x.c[1], borderColor: x.c[2] }} title={x.l + (f.finish ? "" : " (descoberto pelo nome)")}>{x.tag}</span>; };
 
 /* ícones pequenos do card A2 */
 const BoxIc = () => <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7z" /><path d="m4 7 8 4 8-4M12 11v10" /></svg>;
@@ -24,6 +28,8 @@ export function Stock() {
   const setTypeF = (v) => { STK_UI.type = v; setTypeS(v); };
   const [sortBy, setSortS] = useState(STK_UI.sort);
   const setSortBy = (v) => { STK_UI.sort = v; setSortS(v); };
+  const [finF, setFinS] = useState(STK_UI.fin);
+  const setFinF = (v) => { STK_UI.fin = v; setFinS(v); };
   const [mcat, setMcatS] = useState(STK_UI.mcat);
   const setMcat = (v) => { STK_UI.mcat = v; setMcatS(v); };
   const [help, setHelp] = useState(false);
@@ -76,6 +82,9 @@ export function Stock() {
   const types = [...new Set(data.filaments.map((f) => String(f.type || "").trim()).filter(Boolean))].sort();
   const lowIds = new Set(lowStock.map((f) => f.id));
   let fils = data.filaments.filter((f) => typeF === "Todos" || (typeF === "__low" ? lowIds.has(f.id) || shortIds.includes(f.id) : String(f.type || "").trim() === typeF));
+  /* v5.33: filtro por acabamento (fosco, brilho, seda...) */
+  const finCount = {}; data.filaments.forEach((f) => { const k = finishOf(f); finCount[k] = (finCount[k] || 0) + 1; });
+  if (finF) fils = fils.filter((f) => finishOf(f) === finF);
   fils = fils.slice().sort((a, b) => sortBy === "nome" ? (a.name || "").localeCompare(b.name || "", "pt-BR") : sortBy === "tipo" ? (String(a.type).localeCompare(String(b.type)) || (a.name || "").localeCompare(b.name || "")) : sortBy === "mais" ? num(b.stockG) - num(a.stockG) : (num(a.stockG) / Math.max(1, num(a.qtyG))) - (num(b.stockG) / Math.max(1, num(b.qtyG))));
   const fcard = (f) => {
     const pct = Math.min(100, (num(f.stockG) / Math.max(1, num(f.qtyG))) * 100);
@@ -90,10 +99,10 @@ export function Stock() {
         <button className="neo-mx sm" title="Fechar" onClick={() => setPop(null)}><XIc size={14} /></button>
         <Carretel f={f} pct={pct} capG={f.qtyG} low={low} size={150} />
         <div className="nm">{f.name}</div>
-        {f.type && <span className="ty">{f.type}</span>}
+        <div className="fin-row">{f.type && <span className="ty">{f.type}</span>}<FinTag f={f} /></div>
         <div className="g">{fmtN(f.stockG)} g <span>de {fmtN(f.qtyG)} g</span></div>
         <div className="info">
-          {low && <><span className="r">⚠ abaixo do mínimo ({fmtN(data.settings.lowStockG)} g)</span><br /></>}
+          {low && <><span className="r">⚠ acabando (aviso em {fmtN(filMinG(f, data.settings))} g)</span><br /></>}
           fila precisa: {nd > 0 ? (short ? <span className="w">{fmtN(nd)} g · falta {fmtN(nd - num(f.stockG))} g</span> : <span className="ok">{fmtN(nd)} g ✓</span>) : <span className="ok">0 g</span>}<br />
           {perWeek > 0 ? <>uso ~{fmtN(perWeek)} g/semana · <span className={days < 21 ? "w" : ""}>dura {durTxt(days)}</span></> : "sem uso nos últimos 30 dias"}<br />
           {fmt(perKg)}/kg
@@ -136,6 +145,7 @@ export function Stock() {
         <div className="neo-fchips">
           <button className={"neo-fchip stk-type" + (typeF === "Todos" ? " on" : "")} data-t="Todos" onClick={() => setTypeF("Todos")}>Todos {data.filaments.length}</button>
           {types.map((t) => <button key={t} className={"neo-fchip stk-type" + (typeF === t ? " on" : "")} data-t={t} onClick={() => setTypeF(t)}>{t} {data.filaments.filter((f) => String(f.type || "").trim() === t).length}</button>)}
+          {FINISHES.filter((x) => finCount[x.k]).length > 1 && <><span className="fin-sep" />{FINISHES.filter((x) => finCount[x.k]).map((x) => <button key={x.k} className={"neo-fchip stk-fin" + (finF === x.k ? " on" : "")} data-fin={x.k} title={x.l} onClick={() => setFinF(finF === x.k ? "" : x.k)}><i className="fin-dot" style={{ background: x.c[1] }} />{x.tag.charAt(0) + x.tag.slice(1).toLowerCase()} {finCount[x.k]}</button>)}</>}
           {(lowStock.length > 0 || shortIds.length > 0) && <button className={"neo-fchip r stk-type" + (typeF === "__low" ? " on" : "")} data-t="__low" onClick={() => setTypeF(typeF === "__low" ? "Todos" : "__low")}>⚠ Baixos {new Set([...lowStock.map((f) => f.id), ...shortIds]).size}</button>}
         </div>
         {view === "spools" && <Sel value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ width: 225, marginLeft: "auto", height: 36, padding: "6px 10px" }} title="Ordenar">
@@ -154,10 +164,10 @@ export function Stock() {
                 <div key={f.id} className="neo-fcell">
                   <button className={"neo-ftile" + (low ? " low" : short ? " need" : "") + (pop && pop.id === f.id ? " on" : "")} data-fil={f.id} title={`${f.name} — clique para ver detalhes`}
                     onClick={(e) => { if (pop && pop.id === f.id) { setPop(null); return; } const r = e.currentTarget.getBoundingClientRect(); setPop({ id: f.id, align: r.left + 260 > window.innerWidth ? "r" : r.left < 280 ? "l" : "c", up: r.top + 380 > window.innerHeight && r.top > 380 }); }}>
-                    {(low || short) && <span className="neo-falert" title={low ? `Abaixo do mínimo (${fmtN(data.settings.lowStockG)} g)` : "A fila precisa de mais do que tem"}>⚠</span>}
+                    {(low || short) && <span className="neo-falert" title={low ? `Acabando: abaixo de ${fmtN(filMinG(f, data.settings))} g` : "A fila precisa de mais do que tem"}>⚠</span>}
                     {spoolCount(f.qtyG) > 1 && <span className="neo-fqty" title={`${spoolCount(f.qtyG)} carretéis (${fmtN(f.qtyG)} g comprados)`}>×{spoolCount(f.qtyG)}</span>}
                     <Carretel f={f} pct={pct} capG={f.qtyG} low={low} />
-                    <b>{f.name}</b><small>{fmtN(f.stockG)} g</small>
+                    <b>{f.name}</b><FinTag f={f} /><small>{fmtN(f.stockG)} g{low && <span className="fin-acab"> · acabando</span>}</small>
                   </button>
                   {pop && pop.id === f.id && <div className={"neo-fpop a-" + pop.align + (pop.up ? " up" : "")}>{fcard(f)}</div>}
                 </div>
@@ -169,9 +179,9 @@ export function Stock() {
           <div className="neo-otbl">
             <div style={{ overflowX: "auto" }}>
               <table className="neo-otable">
-                <thead><tr><Th s={sFil} col="name">Filamento</Th><Th s={sFil} col="type">Tipo</Th><Th s={sFil} col="color">Cor</Th><Th s={sFil} col="qtyG">Comprado</Th><Th s={sFil} col="stockG">Estoque</Th><th>Fila precisa</th><Th s={sFil} col="price">Preço</Th><Th s={sFil} col="perKg">R$/kg</Th><th /></tr></thead>
+                <thead><tr><Th s={sFil} col="name">Filamento</Th><Th s={sFil} col="type">Tipo</Th><Th s={sFil} col="fin">Acabamento</Th><Th s={sFil} col="color">Cor</Th><Th s={sFil} col="qtyG">Comprado</Th><Th s={sFil} col="stockG">Estoque</Th><th>Fila precisa</th><Th s={sFil} col="price">Preço</Th><Th s={sFil} col="perKg">R$/kg</Th><th /></tr></thead>
                 <tbody>
-                  {sortRows(fils, sFil, { name: (x) => x.name, type: (x) => x.type, color: (x) => x.color, qtyG: (x) => num(x.qtyG), stockG: (x) => num(x.stockG), price: (x) => num(x.price), perKg: (x) => (num(x.price) / Math.max(1, num(x.qtyG))) * 1000 }).map((x) => {
+                  {sortRows(fils, sFil, { name: (x) => x.name, type: (x) => x.type, fin: (x) => finishInfo(x).l, color: (x) => x.color, qtyG: (x) => num(x.qtyG), stockG: (x) => num(x.stockG), price: (x) => num(x.price), perKg: (x) => (num(x.price) / Math.max(1, num(x.qtyG))) * 1000 }).map((x) => {
                     const pct = Math.min(100, (num(x.stockG) / Math.max(1, num(x.qtyG))) * 100);
                     const low = lowIds.has(x.id);
                     const nd = need[x.id] || 0;
@@ -179,6 +189,7 @@ export function Stock() {
                       <tr key={x.id}>
                         <td style={{ fontWeight: 600 }}>{x.name}</td>
                         <td>{x.type}</td>
+                        <td><FinTag f={x} /></td>
                         <td><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 13, height: 13, borderRadius: 4, background: x.colorHex || "var(--t267)", border: "1px solid rgba(255,255,255,.2)" }} />{x.color}</span></td>
                         <td className="neo-on" style={{ textAlign: "left" }}>{fmtN(x.qtyG)}g</td>
                         <td style={{ minWidth: 130 }}>
@@ -270,9 +281,12 @@ export function Stock() {
 
 export function FilamentModal({ item, restock }) {
   const { data, notify, saveItem, setModal } = useApp();
-  const ftypes = data.settings.ftypes || DEFAULT_FTYPES;
+  const ftypes0 = data.settings.ftypes || DEFAULT_FTYPES;
   const [mode, setMode] = useState(item ? "edit" : restock ? "repor" : (data.filaments.length > 0 ? "ask" : "new"));
-  const [f, setF] = useState(item || { id: uid(), name: "", type: ftypes[0] || "PLA", color: "", colorHex: "#14A6A4", qtyG: 1000, stockG: 1000, price: "" });
+  const [f, setF] = useState(item || { id: uid(), name: "", type: ftypes0[0] || "PLA", color: "", colorHex: "#14A6A4", qtyG: 1000, stockG: 1000, price: "" });
+  /* v5.33: tipos novos (PLA+, alta velocidade, Nylon, PC) aparecem mesmo se a lista salva for antiga */
+  const ftypes = [...ftypes0, ...EXTRA_FTYPES.filter((t) => !ftypes0.some((x) => String(x).toLowerCase() === t.toLowerCase())), ...(f.type && !ftypes0.includes(f.type) && !EXTRA_FTYPES.includes(f.type) ? [f.type] : [])];
+  const [guia, setGuia] = useState(false);
   const [launch, setLaunch] = useState(true);
   const [rep, setRep] = useState({ filamentId: restock ? restock.id : (data.filaments[0] ? data.filaments[0].id : ""), grams: 1000, value: "", link: "" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -304,7 +318,7 @@ export function FilamentModal({ item, restock }) {
         <Row cols={1}>
           <div><L>Filamento</L>
             <Combo value={rep.filamentId} onChange={(v) => setRep({ ...rep, filamentId: v })} placeholder="Selecionar filamento…"
-              options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + " " + (x.color || "") + " · " + fmtN(x.stockG) + "g" }))} />
+              options={data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + " " + (x.color || "") + finTxt(x) + lowTxt(x, data.settings) + " · " + fmtN(x.stockG) + "g" }))} />
           </div>
         </Row>
         <Row>
@@ -346,7 +360,8 @@ export function FilamentModal({ item, restock }) {
     );
   }
   return (
-    <Modal title={item ? "Editar filamento" : "Cadastrar filamento (manual)"} onClose={() => setModal(null)}>
+    <Modal title={item ? "Editar filamento" : "Cadastrar filamento (manual)"} onClose={() => setModal(null)} wide={guia}>
+      <div className={guia ? "fil-guia-grid" : ""}><div>
       <Row cols={1}><div><L>Nome do filamento</L><In value={f.name} onChange={set("name")} placeholder="ex: Voolt PLA Verde" /></div></Row>
       <Row>
         <div><L>Tipo</L><Sel value={f.type} onChange={set("type")}>{ftypes.map((t) => <option key={t}>{t}</option>)}</Sel></div>
@@ -357,6 +372,7 @@ export function FilamentModal({ item, restock }) {
           </div>
         </div>
       </Row>
+      <FinishPicker f={f} setF={setF} guia={guia} setGuia={setGuia} />
       <Row>
         <div><L>Quantidade comprada (g)</L><In type="number" value={f.qtyG} onChange={set("qtyG")} /></div>
         <div><L>Estoque atual (g)</L><In type="number" value={f.stockG} onChange={set("stockG")} /></div>
@@ -364,6 +380,10 @@ export function FilamentModal({ item, restock }) {
       <Row>
         <div><L>Valor pago (R$)</L><In type="number" value={f.price} onChange={set("price")} /></div>
         <div><L>Custo por kg / por grama</L><In disabled value={`${fmt(perG * 1000)} · ${fmt(perG)}/g`} style={{ background: "var(--t100)" }} /></div>
+      </Row>
+      <Row>
+        <div><L>Avisar quando ficar abaixo de (g)</L><In type="number" step="50" value={f.minG || ""} placeholder={`${fmtN(data.settings.lowStockG)} (o aviso geral)`} onChange={set("minG")} /></div>
+        <div style={{ font: "400 12px/1.5 Inter,sans-serif", color: "var(--t268)", alignSelf: "end", paddingBottom: 6 }}>Quando o estoque passar disso, o carretel fica com ⚠ e "acabando". Em branco = usa o aviso geral das Configurações.</div>
       </Row>
       {!item && (
         <label style={{ display: "flex", gap: 9, alignItems: "flex-start", background: "var(--t68)", border: "1px dashed var(--t269)", borderRadius: 10, padding: "10px 12px", marginBottom: 12, cursor: "pointer" }}>
@@ -388,7 +408,41 @@ export function FilamentModal({ item, restock }) {
         }}>Salvar filamento</Btn>
         </div>
       </div>
+      </div>{guia && <FilGuia onClose={() => setGuia(false)} />}</div>
     </Modal>
+  );
+}
+
+/* v5.33 — campo Acabamento com explicação da opção escolhida */
+function FinishPicker({ f, setF, guia, setGuia }) {
+  const auto = detectFinish(f);
+  const cur = finishOf(f);
+  const x = FINISHES.find((y) => y.k === cur);
+  return (
+    <div className="fin-pick">
+      <div className="fin-pick-h"><L>Acabamento</L><button type="button" className={"fin-guia-btn" + (guia ? " on" : "")} onClick={() => setGuia(!guia)}>? Guia de filamentos</button></div>
+      <div className="fin-chips">
+        {FINISHES.map((y) => <button type="button" key={y.k} className={"fin-chip" + (cur === y.k ? " on" : "")} data-fin={y.k} onClick={() => setF({ ...f, finish: y.k === auto ? "" : y.k })}><span>{y.e}</span>{y.l}</button>)}
+      </div>
+      <div className="fin-help">
+        <b>{x.l}:</b> {x.d} <b>Bom para:</b> {x.bom}{x.cuid && <> <b>Atenção:</b> {x.cuid}</>}
+        {x.abr && <div className="fin-abr">⚠ Gasta o bico de latão: troque por bico de aço se for usar bastante.</div>}
+        {!f.finish && <div className="fin-auto">💡 Marcado sozinho pelo nome do filamento. Se não for este, toque no certo.</div>}
+      </div>
+    </div>
+  );
+}
+
+/* v5.33 — "? Guia de filamentos": acabamentos e materiais, para que servem */
+function FilGuia({ onClose }) {
+  return (
+    <div className="fil-guia">
+      <div className="fil-guia-h"><b>? Guia de filamentos</b><button type="button" className="neo-mx sm" title="Fechar guia" onClick={onClose}><XIc size={13} /></button></div>
+      <div className="fil-guia-s">Acabamento (o visual do fio) · vale para PLA, PETG e os outros</div>
+      {FINISHES.map((y) => <div key={y.k} className="fil-guia-i"><b>{y.e} {y.l}</b><span>{y.d} Bom para {y.bom}{y.abr ? " ⚠ Gasta o bico." : ""}</span></div>)}
+      <div className="fil-guia-s">Tipo (o material)</div>
+      {MATERIAIS_GUIA.map(([t, d]) => <div key={t} className="fil-guia-i"><b>{t}</b><span>{d}</span></div>)}
+    </div>
   );
 }
 

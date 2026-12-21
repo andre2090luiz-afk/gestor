@@ -1,6 +1,7 @@
 /* Parte ui/editores
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { Plus, Trash2, XIc, fmt, fmtN, num, uid } from "../base/ordenacao-icones-nuvem.jsx";
+import { finTxt, lowTxt } from "../base/acabamentos.js";
 import { Btn, Combo, In, Sel } from "./janelas-campos.jsx";
 
 /* --------------------- extra materials (shared editor) ----------------- */
@@ -122,7 +123,7 @@ export function PartsEditor({ parts, onChange, printers, filaments, unitLabel, o
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                     <span style={{ width: 13, height: 13, borderRadius: "50%", background: fl ? (fl.colorHex || "var(--t253)") : "var(--t28)", border: "1.5px solid var(--t51)", flexShrink: 0 }} />
                     <Combo style={{ flex: 1 }} value={x.filamentId} onChange={(v) => updFil(i, k, { filamentId: v })} placeholder="— selecionar —"
-                      options={filaments.map((y) => ({ value: y.id, label: y.name, sub: y.type + ", " + (y.color || "sem cor") + " · " + fmtN(y.stockG) + "g" }))} />
+                      options={filaments.map((y) => ({ value: y.id, label: y.name, sub: y.type + ", " + (y.color || "sem cor") + finTxt(y) + " · " + fmtN(y.stockG) + "g" }))} />
                   </div>
                   <In type="number" min="0" value={x.grams} onChange={(e) => updFil(i, k, { grams: e.target.value })} placeholder="g" title={"Gramas totais deste filamento " + (unitLabel || "")} />
                   <div style={{ font: "600 12px 'JetBrains Mono',monospace", color: "var(--t6)", textAlign: "right" }}>{fmt(num(x.grams) * priceG(x.filamentId))}</div>

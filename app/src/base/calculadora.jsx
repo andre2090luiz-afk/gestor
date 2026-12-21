@@ -1,6 +1,7 @@
 /* Parte base/calculadora
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { Plus, XIc, fmt, fmtN, num, useState } from "./ordenacao-icones-nuvem.jsx";
+import { finTxt, lowTxt } from "./acabamentos.js";
 import { ExtrasEditor, PartsEditor, extrasCostOf, fmtHM, newPart, partsHours, partsMachineCost, partsWall, scaleParts } from "../ui/editores.jsx";
 import { Btn, Combo, In, L, Modal, Row } from "../ui/janelas-campos.jsx";
 import { GcodeModal } from "../telas/gcode.jsx";
@@ -194,7 +195,7 @@ export function CalcModal({ data, onClose, onApply, prefill }) {
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                     <span title={fil ? fil.color : "manual"} style={{ width: 14, height: 14, borderRadius: "50%", background: fil ? (fil.colorHex || "var(--t253)") : "var(--t28)", border: "1.5px solid var(--t51)", flexShrink: 0 }} />
                     <Combo style={{ flex: 1 }} value={rw.filamentId} onChange={(v) => setFil(i, { filamentId: v })} placeholder="— manual —"
-                      options={[{ value: "", label: "— manual (R$/kg abaixo) —" }].concat(data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") + " · " + fmtN(x.stockG) + "g" })))} />
+                      options={[{ value: "", label: "— manual (R$/kg abaixo) —" }].concat(data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") + finTxt(x) + lowTxt(x, data.settings) + " · " + fmtN(x.stockG) + "g" })))} />
                   </div>
                   <In type="number" min="0" value={rw.grams} onChange={(ev) => setFil(i, { grams: ev.target.value })} title="Filamento total usado (fatiador)" />
                   <div style={{ font: "600 12.5px 'JetBrains Mono',monospace", color: "var(--t6)", textAlign: "right" }}>{fmt(cost)}</div>

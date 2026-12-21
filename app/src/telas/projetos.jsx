@@ -1,6 +1,7 @@
 /* Tela projetos
    Parte do Gestor PrintAR 3D. Gerado a partir do arquivo unico (v5.9) por app/tools/dividir.js. */
 import { PJ_UI } from "../base/acoes-historico.jsx";
+import { finTxt, lowTxt } from "../base/acabamentos.js";
 import { CalcModal, calcChannelPrices } from "../base/calculadora.jsx";
 import { ColorDot, ColorsEditor, PROJ_TAB, compressImage, hasNiche, nichesText, projNiches } from "../base/cores-kits.jsx";
 import { AlertTriangle, Boxes, CalculatorIc, CheckCircle2, ClockIc, Ic, PrinterIc, TagIc, CopyIc, EyeIc, ImageIcon, Package, Pencil, Plus, PrintIc, SearchIc, Trash2, XIc, ZoomIc, fmt, fmtDate, fmtN, num, sortCollator, todayISO, uid, useEffect, useState, fotoUrl } from "../base/ordenacao-icones-nuvem.jsx";
@@ -570,7 +571,7 @@ export function ProjectModal({ item, isCopy }) {
                   <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
                     <span title={mainFil ? mainFil.color : ""} style={{ width: 14, height: 14, borderRadius: "50%", background: mainFil ? (mainFil.colorHex || "var(--t253)") : "var(--t28)", border: "1.5px solid var(--t51)", flexShrink: 0 }} />
                     <Combo style={{ flex: 1 }} value={f.filamentId} onChange={(v) => setF({ ...f, filamentId: v })} placeholder="— selecionar —"
-                      options={[{ value: "", label: "— selecionar —" }].concat(data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") })))} />
+                      options={[{ value: "", label: "— selecionar —" }].concat(data.filaments.map((x) => ({ value: x.id, label: x.name, sub: x.type + ", " + (x.color || "sem cor") + finTxt(x) + lowTxt(x, data.settings) })))} />
                   </div>
                   <In type="number" min="0" value={f.grams} onChange={set("grams")} title="Filamento total usado por peça" />
                   <div style={{ font: "600 12.5px 'JetBrains Mono',monospace", color: "var(--t6)", textAlign: "right" }}>{fmt(filCost(f.filamentId, f.grams))}</div>

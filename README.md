@@ -13,4 +13,4 @@ Versão atual: **5.37** — Menu Marketing > "Abrir o Muse" (abre o painel do In
 O código fica em `app/src`. Para gerar o `index.html`: `cd app && npm run montar` e copie `app/dist/index.html` para a raiz. Testes: veja `tools/testes/LEIA-ME.md`. A pasta `fonte/` é a versão 5.9 antiga (arquivo único), guardada só como histórico.
 
 ## Voltar para a versão anterior
-A versão anterior (5.34) fica em `versao-anterior/index.html` (abre em https://andre2090luiz-afk.github.io/gestor/versao-anterior/ com os mesmos dados).
+A versão anterior (5.35) fica em `versao-anterior/index.html` (abre em https://andre2090luiz-afk.github.io/gestor/versao-anterior/ com os mesmos dados).

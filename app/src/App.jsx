@@ -36,7 +36,7 @@ import { partsHours, partsWall } from "./ui/editores.jsx";
 import { AppDialog, Btn, DLG, In, L, Modal, Sel, askConfirm } from "./ui/janelas-campos.jsx";
 import { SaveBadge } from "./ui/paginacao.jsx";
 
-const MUSE_URL = "https://muse.ai/artifacts"; /* lista onde o painel do Instagram aparece, já com a conta de cada um */
+const MUSE_URL = "https://muse.ai/library/artifacts/painel-do-instagram-printar-3d"; /* endereço direto do painel, enviado pelo André; pede login no Muse */
 
 export function App() {
   const [data, setDataRaw] = useState(() => {

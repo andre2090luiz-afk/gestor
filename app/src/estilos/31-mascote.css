@@ -1,0 +1,17 @@
+  /* ===== v5.35 Fil, o mascote, ao lado do Assistente PrintAR (tela Comando) ===== */
+  .neo-asst .masc{position:relative;width:148px;aspect-ratio:400/375;flex-shrink:0;align-self:center;margin:-6px -4px -6px -10px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;}
+  .masc-corpo{position:absolute;inset:0;animation:masc-flutua 3.8s ease-in-out infinite;}
+  .masc-corpo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;pointer-events:none;}
+  .masc-corpo img.on{visibility:visible;}
+  /* flutuar e pular ficam em elementos separados: juntos no mesmo, o navegador não consegue usar a placa de vídeo */
+  .masc-corpo > div{position:absolute;inset:0;}
+  .masc-corpo .pula{animation:masc-pula .7s cubic-bezier(.3,.7,.4,1) 1;}
+  .masc-sombra{position:absolute;left:18%;right:18%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,184,178,.45),transparent);animation:masc-sombra 3.8s ease-in-out infinite;}
+  .masc.dorme .masc-corpo,.masc.dorme .masc-sombra{animation-duration:6s;}
+  .masc:active .masc-corpo img.on{transform:scale(.95);}
+  @keyframes masc-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes masc-sombra{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.85);opacity:.6}}
+  @keyframes masc-pula{0%{transform:translateY(0) scale(1)}25%{transform:translateY(2px) scale(1.05,.95)}55%{transform:translateY(-8px) scale(.98,1.02)}80%{transform:translateY(1px) scale(1.02,.98)}100%{transform:translateY(0) scale(1)}}
+  .masc.parado .masc-corpo,.masc.parado .pula,.masc.parado .masc-sombra{animation:none !important;}
+  @media (prefers-reduced-motion: reduce){ .masc-corpo,.masc-corpo .pula,.masc-sombra{animation:none !important;} }
+  @media (max-width: 1000px){ .neo-asst .masc{width:104px;align-self:flex-start;margin:-4px -6px 0 -10px;} .neo-asst2 .masc + .neo-asst-b{flex:1 1 calc(100% - 130px);min-width:0;} .neo-asst .masc + .neo-asst-b .neo-go{margin-left:0;} }

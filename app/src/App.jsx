@@ -3,7 +3,7 @@
 import { ACT_CAT, ACT_DELTA_FIELDS, ACT_ENT, ACT_FIELD, ACT_HIDE_FIELDS, ACT_KEY_ORDER, FIN_UI, actFmtVal, actNumLike, actStrip, actionsLoad, actionsSave, diffData, stableComponent, undoChanges } from "./base/acoes-historico.jsx";
 import { CalcModal } from "./base/calculadora.jsx";
 import { ColorDot, DEFAULTS, LOGO_NAV, LOGO_NAV_L, LOGO_WIDE, STATUSES, STATUS_STYLE, THEME, applyTheme, ca, colorKey, hasNiche, nichesText, normalizeData, projNiches } from "./base/cores-kits.jsx";
-import { APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_KEY, BACKUP_STAMP, BanknoteIc, BoxSellIc, Boxes, CalendarIc, CheckCircle2, ClipboardIc, ClockIc, DownloadIc, FileTextIc, LAST_BACKUP_KEY, LAST_CLOUD_PUSH, LayoutDashboard, ReceiptIc, STORAGE_KEY, SettingsIc, ShoppingCart, UsersIc, Wallet, WarehouseIc, addDays, cloudDownloadPhotos, cloudGetData, cloudListPhotoKeys, cloudPutData, cloudUploadPhotos, fmt, fmtDate, fmtN, hydratePhotos, idbAllKeys, idbGetMany, idbPutMany, monthKey, nowStamp, num, sb, stripPhotos, todayISO, uid, useEffect, useMemo, useRef, useState } from "./base/ordenacao-icones-nuvem.jsx";
+import { APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_KEY, BACKUP_STAMP, BanknoteIc, BoxSellIc, Boxes, CalendarIc, CheckCircle2, ClipboardIc, ClockIc, DownloadIc, FileTextIc, LAST_BACKUP_KEY, LAST_CLOUD_PUSH, LayoutDashboard, InstagramIc, ReceiptIc, STORAGE_KEY, SettingsIc, ShoppingCart, UsersIc, Wallet, WarehouseIc, addDays, cloudDownloadPhotos, cloudGetData, cloudListPhotoKeys, cloudPutData, cloudUploadPhotos, fmt, fmtDate, fmtN, hydratePhotos, idbAllKeys, idbGetMany, idbPutMany, monthKey, nowStamp, num, sb, stripPhotos, todayISO, uid, useEffect, useMemo, useRef, useState } from "./base/ordenacao-icones-nuvem.jsx";
 import { PIX_TYPES, pixReady } from "./base/pix.jsx";
 import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
@@ -35,6 +35,8 @@ import { isoShapeOf } from "./ui/comando-pecas.jsx";
 import { partsHours, partsWall } from "./ui/editores.jsx";
 import { AppDialog, Btn, DLG, In, L, Modal, Sel, askConfirm } from "./ui/janelas-campos.jsx";
 import { SaveBadge } from "./ui/paginacao.jsx";
+
+const MUSE_URL = "https://muse.ai/library/artifacts/painel-do-instagram-printar-3d"; /* endereço direto do painel, enviado pelo André; pede login no Muse */
 
 export function App() {
   const [data, setDataRaw] = useState(() => {
@@ -1309,6 +1311,10 @@ export function App() {
       { id: "agenda", label: "Agenda", icon: CalendarIc },
       { id: "cli", label: "Clientes", icon: UsersIc },
     ]},
+    /* v5.36: o painel do Instagram fica no Muse (Meta). O botão só abre o site em outra janela; nenhum dado passa entre os dois */
+    { group: "Marketing", items: [
+      { id: "muse", label: "Abrir o Muse ↗", icon: InstagramIc, action: () => window.open(MUSE_URL, "_blank", "noopener"), hint: "Abre o painel do Instagram, no Muse, em outra janela" },
+    ]},
     { group: "Produção", items: [
       { id: "proj", label: "Projetos", icon: Boxes },
       { id: "stk", label: "Estoque de Material", icon: WarehouseIc },
@@ -1327,7 +1333,7 @@ export function App() {
     ]},
   ];
   /* v5.12: menu só com as áreas liberadas para esta conta (backup só para quem vê o financeiro) */
-  const NAV = NAV_ALL.map((g) => ({ ...g, items: g.items.filter((t) => t.id === "backup" ? canMoney : canTab(t.id)) })).filter((g) => g.items.length > 0);
+  const NAV = NAV_ALL.map((g) => ({ ...g, items: g.items.filter((t) => t.id === "backup" ? canMoney : t.id === "muse" || canTab(t.id)) })).filter((g) => g.items.length > 0);
 
   /* ============ RELATORIOS v4.32: brindes/perdas e desempenho por item ============ */
   const daysSince = (iso) => iso ? Math.max(0, Math.floor((new Date(todayISO() + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000)) : null;

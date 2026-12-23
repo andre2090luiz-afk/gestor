@@ -44,6 +44,7 @@ let ok = 0, bad = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✓
   await p.reload(); await p.waitForTimeout(3500); await hide();
   const menu = await p.locator('aside nav').innerText();
   check(!/Financeiro|Investimentos|Relatórios|Configurações|Backup/.test(menu) && /Pedidos/.test(menu), 'menu da Rafaella sem as áreas de dinheiro e configurações');
+  check(/Abrir o Muse/.test(menu), 'botão Abrir o Muse aparece também para a Rafaella');
   if (OUT) await p.screenshot({ path: OUT + '/perm_2_rafaella.png', clip: { x: 0, y: 0, width: 1366, height: 860 } });
   const hasCfg = await p.locator('aside').getByText('Configurações', { exact: true }).count();
   const dashTxt = await p.locator('main').innerText().catch(() => p.evaluate(() => document.body.innerText));

@@ -15,3 +15,7 @@
   .masc.parado .masc-corpo,.masc.parado .pula,.masc.parado .masc-sombra{animation:none !important;}
   @media (prefers-reduced-motion: reduce){ .masc-corpo,.masc-corpo .pula,.masc-sombra{animation:none !important;} }
   @media (max-width: 1000px){ .neo-asst .masc{width:104px;align-self:flex-start;margin:-4px -6px 0 -10px;} .neo-asst2 .masc + .neo-asst-b{flex:1 1 calc(100% - 130px);min-width:0;} .neo-asst .masc + .neo-asst-b .neo-go{margin-left:0;} }
+  /* v5.36: em janela estreita as flechas dos avisos descem para a linha de baixo em vez de sair do quadro */
+  .neo-asst2 .neo-asst-h{flex-wrap:wrap;}
+  .neo-asst2 .neo-asst-h > b{flex:1 1 0;min-width:min-content;}
+  @media (min-width: 1001px) and (max-width: 1099px){ .neo-asst .masc{width:112px;} }

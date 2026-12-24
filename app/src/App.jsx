@@ -9,7 +9,7 @@ import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx
 import { AppCtx } from "./contexto.jsx";
 import { entradaEstoque, mexeEstoque } from "./base/estoque-falta.js";
 import { filMinG, finTxt, isFilLow, lowTxt } from "./base/acabamentos.js";
-import { ML_STATE, mlVolta, precosChamar, precosLer } from "./base/precos.js";
+import { ML_STATE, PRECOS_AUTO, mlVolta, precosChamar, precosLer } from "./base/precos.js";
 import { BuyModal } from "./telas/compras.jsx";
 import { Acoes } from "./telas/acoes.jsx";
 import { Agenda } from "./telas/agenda.jsx";
@@ -2141,7 +2141,7 @@ SC,
   const [precosAuto, setPrecosAuto] = useState({});
   const [precosSt, setPrecosSt] = useState(null);      /* { ml, ml_desde, client_id } ou null (sem nuvem / robô não instalado) */
   const [precosBusy, setPrecosBusy] = useState(false);
-  const precosNuvem = !!(sb && session && cloudId);
+  const precosNuvem = PRECOS_AUTO && !!(sb && session && cloudId);
   const precosAtualizar = async () => { try { setPrecosAuto(await precosLer()); } catch (e) { /* tabela ainda não criada */ } };
   useEffect(() => {
     if (!precosNuvem) return;

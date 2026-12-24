@@ -2,6 +2,10 @@
    (nuvem/functions/precos). O app só lê a tabela "precos", pede "Conferir agora" e liga o Mercado Livre. */
 import { sb } from "./ordenacao-icones-nuvem.jsx";
 
+/* v5.38: André pediu para desligar o preço automático (24/12; o Mercado Livre bloqueou a leitura de preço
+   para apps não certificados). Com false, o "Onde comprar" volta a ser só com os preços salvos à mão.
+   Para religar no futuro, basta trocar para true (o robô continua em nuvem/). */
+export const PRECOS_AUTO = false;
 export const ML_STATE = "gestor-precos-ml";
 export const LOJAS_AUTO = { ml: "Mercado Livre", shopee: "Shopee" };
 export const lojaAuto = (url) => { const u = String(url || ""); return /mercadoli[vb]re\.|meli\.la|mercadolivre\.com\/sec/i.test(u) ? "ml" : /shopee\.|shope\.ee/i.test(u) ? "shopee" : ""; };

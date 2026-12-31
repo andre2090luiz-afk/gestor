@@ -9,7 +9,7 @@ const OUT = process.argv[3] || null;
 const FAKE = path.join(__dirname, 'supabase_falso.js'), SEED = path.join(__dirname, '..', 'v5_pendente', 'demo_seed.js');
 let ok = 0, bad = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✓ ' + m); } else { bad++; console.log('  ✗ ' + m); } };
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); /* 3D sem placa de vídeo */
   const ctx = await b.newContext({ viewport: { width: 1366, height: 860 }, deviceScaleFactor: 2, serviceWorkers: 'block', reducedMotion: 'reduce' });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
@@ -17,6 +17,7 @@ let ok = 0, bad = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✓
     if (u === 'http://app.local/' || u === 'http://app.local/index.html') return r.fulfill({ contentType: 'text/html', body: HTML });
     if (u.includes('react-dom')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(RN + '/react-dom/umd/react-dom.production.min.js') });
     if (u.includes('/react/')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(RN + '/react/umd/react.production.min.js') });
+    if (u.includes('three.min') && fs.existsSync(RN + '/three/build/three.min.js')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(RN + '/three/build/three.min.js') });
     if (u.includes('supabase-js')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(FAKE) });
     return r.abort(); });
   await p.goto('http://app.local/'); await p.waitForTimeout(1500);
@@ -47,8 +48,16 @@ let ok = 0, bad = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✓
   check(/Abrir o Muse/.test(menu), 'botão Abrir o Muse aparece também para a Rafaella');
   if (OUT) await p.screenshot({ path: OUT + '/perm_2_rafaella.png', clip: { x: 0, y: 0, width: 1366, height: 860 } });
   const hasCfg = await p.locator('aside').getByText('Configurações', { exact: true }).count();
-  const dashTxt = await p.locator('main').innerText().catch(() => p.evaluate(() => document.body.innerText));
+  const dashTxt = await p.evaluate(() => document.body.innerText);
   check(!/A RECEBER|FATURADO NO MÊS/.test(dashTxt) && !/Números do negócio/.test(dashTxt), 'Comando dela sem faturamento e lucro');
+  if (await p.locator('.esc').count()) {
+    const set = await p.locator('.esc-nav [data-setor]').evaluateAll((l) => l.map((x) => x.dataset.setor));
+    check(set.length === 7 && !set.some((x) => ['cli', 'ven', 'cxa'].includes(x)), 'escritório 3D dela sem os setores de dinheiro');
+    let tudo = '';
+    for (const x of set) { await p.locator(`.esc-nav [data-setor="${x}"]`).click(); await p.waitForTimeout(200); tudo += await p.locator('.esc').innerText(); }
+    check(!/R\$/.test(tudo.replace(/custo.*$/gim, '')), 'nenhum valor em reais nos setores dela' + ((tudo.match(/.*R\$.*/) || [''])[0]));
+    await p.locator('.esc-nav [data-setor="geral"]').click();
+  }
   check(!/Bom dia, André|Boa tarde, André|Boa noite, André/.test(dashTxt), 'não cumprimenta ela com o nome do André');
   check(errs.length === 0, 'nenhum erro' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();

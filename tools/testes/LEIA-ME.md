@@ -26,3 +26,5 @@ Teste da aba Receitas de impressão (v5.24): `node tools/testes/teste_receitas.j
 Teste do PIX com valor e dos Arquivos de impressão (v5.29): `node tools/testes/teste_arquivos_pix.js app/dist/index.html <multicor.gcode>` (Supabase falso, `CEL=1` no celular).
 
 Teste da leitura de G-code no Projeto (v5.25): `node tools/testes/teste_gcode.js /tmp/gestor-teste-build <multicor.gcode> <parte_m82.gcode>` (com `CEL=1` testa no celular). Os dois G-code de teste são gerados por `tools/testes/gcode_teste.py`.
+
+Teste do escritório 3D da tela Comando (v5.39): `node tools/testes/teste_escritorio.js /tmp/gestor-teste-build [pasta-dos-prints]` (computador, celular e aparelho sem 3D ao mesmo tempo; o `LIBS_DIR` também precisa de three@0.128).

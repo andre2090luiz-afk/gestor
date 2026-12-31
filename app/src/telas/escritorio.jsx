@@ -21,12 +21,13 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
   const [pronta, setPronta] = useState(false);
   const [sel, setSel] = useState({ id: "geral", item: null, ponto: null });
   const [aberto, setAberto] = useState(false); /* celular: painel que sobe de baixo */
+  const [ajuda, setAjuda] = useState(() => { try { return !localStorage.getItem("gestor3d-sala-ajuda"); } catch (e) { return true; } }); /* dica do mouse: some depois do primeiro uso */
   const [janela, setJanela] = useState(true);
   const [, bate] = useState(0);
   useEffect(() => { const t = setInterval(() => bate((x) => x + 1), 20000); return () => clearInterval(t); }, []);
   const tem = (id) => canMoney || !DINHEIRO.includes(id);
   const abre = (id, item = null, ponto = null) => { if (!tem(id)) return; setSel({ id, item, ponto }); setJanela(true); setAberto(id !== "geral"); };
-  agora.current = { abre, tem };
+  agora.current = { abre, tem, modal };
 
   /* ---- dados que a sala mostra ---- */
   const q = printerQueue();
@@ -41,7 +42,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     tar: (data.tasks || []).filter((t) => !t.done).slice().sort((a, b) => num(a.pos) - num(b.pos)).map((t) => ({ t: t.text, k: ({ orc: "Orçamento", resp: "Responder", imp: "Imprimir", ent: "Entregar", cob: "Cobrar", comp: "Comprar" })[t.type] || "Tarefa" })),
     cli: canMoney ? clientes.slice(0, 5).map((x) => ({ n: x.name, v: fmt(x.v) })) : [], semDinheiro: !canMoney,
     tv: canMoney ? { titulo: "Vendas · " + String(nomePeriodo).toLowerCase(), total: fmt(vendas.rev), sub: `${vendas.sales.length} venda${vendas.sales.length === 1 ? "" : "s"}`, meses: last6.map((m) => ({ m: String(m.mes).replace(".", ""), v: num(m.Faturamento) })) } : null,
-    pro: naEstante, fila: pendingOrdersList.length, filimg: "ilustracoes/fil/" + humor + ".webp",
+    pro: naEstante, fila: pendingOrdersList.length, humor,
   };
   const chave = JSON.stringify(paraSala);
 
@@ -51,7 +52,8 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
       if (!vivo || !canvas.current) return;
       const cel = () => window.matchMedia("(max-width:980px)").matches; /* mesmo limite do estilo */
       cena.current = criarEscritorio(T, {
-        canvas: canvas.current, pontos: pontos.current, cel, parado: animPref === "off",
+        canvas: canvas.current, pontos: pontos.current, cel, parado: animPref === "off", logo: LOGO_NAV, pausa: () => !!agora.current.modal,
+        onMexeu: () => { try { localStorage.setItem("gestor3d-sala-ajuda", "1"); } catch (e) {} setAjuda(false); },
         area: () => cel()
           ? { l: 0, r: 0, t: kpis.current.offsetHeight + 8, b: painel.current.classList.contains("v") ? painel.current.offsetHeight : 62 }
           : { l: 14, r: painel.current.offsetWidth + 30, t: kpis.current.offsetHeight + 26, b: 78 },
@@ -61,7 +63,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
       });
       raiz.current.__cena = cena.current;
       setPronta(true);
-    }).catch(() => { if (vivo) { notify("Não consegui abrir o escritório 3D neste aparelho. Mostrando o Comando clássico."); onClassico("classico", true); } });
+    }).catch((er) => { console.warn("Escritório 3D:", er && er.message); if (vivo) { notify("Não consegui abrir o escritório 3D neste aparelho. Mostrando o Comando clássico."); onClassico("classico", true); } });
     return () => { vivo = false; if (cena.current) cena.current.fim(); cena.current = null; };
   }, []);
   useEffect(() => { if (cena.current) cena.current.dados(JSON.parse(chave)); }, [chave, pronta]);
@@ -71,7 +73,6 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
 
   /* ---- painéis ---- */
   const setores = SETORES.filter(([id]) => tem(id));
-  const passo = (d) => { const i = Math.max(0, setores.findIndex((s) => s[0] === sel.id)); abre(setores[(i + d + setores.length) % setores.length][0]); };
   const receber = unpaidSales.reduce((s, o) => s + num(o.price), 0);
   const porCliente = Object.values(unpaidSales.reduce((m, o) => { const k = o.clientId || "_"; m[k] = m[k] || { k, v: 0, n: 0, d: o.date }; m[k].v += num(o.price); m[k].n++; if (o.date < m[k].d) m[k].d = o.date; return m; }, {})).sort((a, b) => (a.d < b.d ? -1 : 1));
   const orcAbertos = (data.quotes || []).filter((x) => x.status === "Pendente").length;
@@ -164,13 +165,10 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
         <button className="esc-k" onClick={() => abre("fil")}><b>{fmtN(stockTotal / 1000, 1)} kg</b><small>{lowStock.length ? `${lowStock.length} acabando` : "de filamento"}</small></button>
         <button className="esc-k" onClick={() => abre("imp")}><b>{imprimindo} de {data.printers.length}</b><small>imprimindo</small></button>
       </div>
-      <div className="esc-lado">
-        <button aria-label="Aproximar" onClick={() => cena.current && cena.current.zoom(1)}>+</button><button aria-label="Afastar" onClick={() => cena.current && cena.current.zoom(-1)}>−</button>
-        <button className="gi" aria-label="Girar para a esquerda" onClick={() => cena.current && cena.current.gira(1)}>↺</button><button className="gi" aria-label="Girar para a direita" onClick={() => cena.current && cena.current.gira(-1)}>↻</button>
-      </div>
+      {ajuda && <div className="esc-ajuda">Arraste para mover · rodinha aproxima · botão direito gira</div>}
       <button className="esc-mapa" aria-label="Voltar para a sala inteira" onClick={() => abre("geral")}><img ref={mapaImg} alt="" /><i ref={mapaCaixa} /></button>
       <button className="esc-abre" onClick={() => setAberto(true)}>Ver painel</button>
-      <nav className="esc-nav" aria-label="Setores"><button aria-label="Setor anterior" onClick={() => passo(-1)}>◀</button><div ref={nav}>{setores.map(([id, n]) => <button key={id} data-setor={id} className={sel.id === id ? "on" : ""} onClick={() => abre(id)}>{n}</button>)}</div><button aria-label="Próximo setor" onClick={() => passo(1)}>▶</button></nav>
+      <nav className="esc-nav" aria-label="Setores"><div ref={nav} onWheel={(e) => { e.currentTarget.scrollLeft += e.deltaY; }}>{setores.map(([id, n]) => <button key={id} data-setor={id} className={sel.id === id ? "on" : ""} onClick={() => abre(id)}>{n}</button>)}</div></nav>
       <aside className={"esc-dir" + (aberto ? " v" : "")} ref={painel}>
         <header><h2>{TITULO[sel.id]}</h2><button className="esc-x" aria-label="Fechar painel" onClick={() => { setAberto(false); if (sel.id !== "geral") setSel({ id: "geral", item: null, ponto: null }); }}>×</button></header>
         <div className="esc-corpo" ref={corpo} key={sel.id}>{conteudo[sel.id]()}</div>

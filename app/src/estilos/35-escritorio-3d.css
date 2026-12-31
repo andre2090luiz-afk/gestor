@@ -10,10 +10,10 @@
   .esc .esc-k{flex:1 1 0;min-width:max-content;background:var(--ec);border:1px solid var(--el);border-radius:12px;padding:8px 13px;text-align:left;box-shadow:var(--esh);}
   .esc-k b{display:block;font:700 18px/1.2 'Space Grotesk',sans-serif;} .esc-k small{font-size:13px;color:var(--em);} .esc .lar{color:var(--et);}
   .esc .esc-k:hover{border-color:#14A6A4;}
-  .esc-lado{position:absolute;left:14px;bottom:78px;display:flex;flex-direction:column;background:var(--ec);border:1px solid var(--el);border-radius:12px;box-shadow:var(--esh);} .esc-lado button{width:40px;height:38px;font:700 18px Inter,sans-serif !important;}
-  .esc .esc-mapa{position:absolute;left:66px;bottom:78px;width:160px;height:90px;border-radius:12px;overflow:hidden;background:var(--ec);border:1px solid var(--el);box-shadow:var(--esh);padding:0;} .esc-mapa img{width:100%;height:100%;display:block;} .esc-mapa img:not([src]){visibility:hidden;} .esc-mapa i{position:absolute;border:2px solid var(--eo);border-radius:5px;}
+  .esc-ajuda{position:absolute;left:188px;bottom:78px;background:var(--ec);border:1px solid var(--el);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;box-shadow:var(--esh);pointer-events:none;}
+  .esc .esc-mapa{position:absolute;left:14px;bottom:78px;width:160px;height:90px;border-radius:12px;overflow:hidden;background:var(--ec);border:1px solid var(--el);box-shadow:var(--esh);padding:0;} .esc-mapa img{width:100%;height:100%;display:block;} .esc-mapa img:not([src]){visibility:hidden;} .esc-mapa i{position:absolute;border:2px solid var(--eo);border-radius:5px;}
   .esc-nav{position:absolute;left:14px;right:396px;bottom:14px;margin:0 auto;width:fit-content;max-width:calc(100% - 410px);display:flex;align-items:center;background:var(--ec);border:1px solid var(--el);border-radius:99px;padding:5px;box-shadow:var(--esh);}
-  .esc-nav>button{width:34px;height:40px;flex:none;color:var(--et);} .esc-nav>div{position:relative;display:flex;overflow-x:auto;scrollbar-width:none;min-width:0;} .esc-nav>div button{flex:none;padding:10px 12px;border-radius:99px;font-weight:600;font-size:13px;white-space:nowrap;} .esc .esc-nav .on{background:#C9560A;color:#fff;}
+  .esc-nav>div{position:relative;display:flex;overflow-x:auto;scrollbar-width:none;min-width:0;} .esc-nav>div button{flex:none;padding:10px 9px;border-radius:99px;font-weight:600;font-size:13px;white-space:nowrap;} .esc .esc-nav .on{background:#C9560A;color:#fff;}
   .esc-dir{position:absolute;right:14px;top:14px;bottom:14px;width:370px;background:var(--ec);border:1px solid var(--el);border-radius:18px;box-shadow:var(--esh);display:flex;flex-direction:column;overflow:hidden;}
   .esc-dir>header{display:flex;align-items:center;justify-content:space-between;background:#0C7F7C;color:#fff;margin:11px 11px 0;border-radius:11px;padding:10px 14px;} .esc-dir h2{margin:0;font:700 18px 'Space Grotesk',sans-serif;} .esc .esc-x{display:none;width:36px;height:36px;font-size:22px;line-height:1;}
   .esc-dir>footer{display:flex;gap:8px;padding:9px 14px;border-top:1px solid var(--el);} .esc-dir>footer button{flex:1;min-height:36px;border:1px solid var(--el);border-radius:10px;font-weight:600;font-size:13px;}
@@ -50,8 +50,8 @@
     .esc-logo{display:block;width:92px;height:auto;align-self:center;flex:none;} .esc-topo{left:0;right:0;top:0;padding:10px 10px 12px;} .esc .esc-k{flex:none;padding:6px 11px;} .esc-k b{font-size:16px;}
     .esc-dir{left:0;right:0;top:auto;bottom:0;width:auto;height:56%;border-radius:20px 20px 0 0;transform:translateY(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s;z-index:3;} .esc-dir.v{transform:none;visibility:visible;} .esc .esc-x{display:block;}
     .esc-dir>footer{padding:7px 12px;}
-    .esc-nav{left:8px;right:8px;bottom:8px;width:auto;max-width:none;} .esc-nav>div{flex:1;} .esc-nav>div button{padding:12px 13px;} .esc-nav>button{height:44px;}
-    .esc-lado{left:auto;right:10px;bottom:68px;} .esc-lado .gi,.esc .esc-mapa,.esc-jan,.esc-fio,.esc-dica{display:none;} .esc-lado button{width:44px;height:44px;}
+    .esc-nav{left:8px;right:8px;bottom:8px;width:auto;max-width:none;} .esc-nav>div{flex:1;} .esc-nav>div button{padding:12px 13px;}
+    .esc-ajuda,.esc .esc-mapa,.esc-jan,.esc-fio,.esc-dica{display:none;}
     .esc .esc-abre{display:block;position:absolute;left:10px;bottom:70px;min-height:44px;padding:0 18px;border-radius:99px;background:#C9560A;color:#fff;font-weight:700;box-shadow:var(--esh);}
     .esc-pt.sec span{display:none;}
   }

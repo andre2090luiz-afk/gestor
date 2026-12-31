@@ -66,7 +66,14 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     if (await p.locator(".neo-ov").count()) await p.locator(".neo-ov button[aria-label=Fechar], .neo-ov .x").first().click().catch(() => {});
     await p.waitForTimeout(400);
     /* parada = não gasta processador */
-    await p.setor("geral"); await p.waitForTimeout(2500);
+    await p.setor("geral");
+    /* mouse: rodinha aproxima, botão direito gira, sem setas na tela */
+    const inf = () => p.evaluate(() => document.querySelector(".esc").__cena.info()), v0 = await inf(); await p.mouse.move(560, 420); await p.mouse.wheel(0, -300); await p.waitForTimeout(500); const v1 = await inf();
+    await p.mouse.down({ button: "right" }); await p.mouse.move(640, 400, { steps: 4 }); await p.mouse.up({ button: "right" }); await p.waitForTimeout(400); const v2 = await inf();
+    await p.mouse.down(); await p.mouse.move(500, 360, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(400); const v3 = await inf();
+    check(v1.vista.u < v0.vista.u * 0.8, t("rodinha do mouse aproxima")); check(Math.abs(v2.vista.az - v1.vista.az) > 10, t("botão direito gira a sala")); check(Math.hypot(v3.vista.x - v2.vista.x, v3.vista.z - v2.vista.z) > 0.3 && v3.sel.id === "geral", t("arrastar move a sala"));
+    check(await p.locator(".esc-lado, .esc-nav > button").count() === 0, t("sem setas na tela"));
+    await p.setor("geral"); await p.waitForTimeout(1500);
     const q = async () => (await p.evaluate(() => document.querySelector(".esc").__cena.info().quadros)); const q1 = await q(); await p.waitForTimeout(1500); const q2 = await q();
     console.log("  · quadros desenhados em 1,5 s com a sala parada: " + (q2 - q1));
     /* dia e noite, clássico e volta */
@@ -81,11 +88,18 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
   const cel = async () => {
     const p = await abrir({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), t = (m) => "celular: " + m;
     await p.foto("cel_geral");
+    const fil = () => p.evaluate(() => document.querySelector(".esc").__cena.info()), f0 = await fil(); let f1 = f0;
+    for (let i = 0; i < 24 && Math.hypot(f1.fil.x - f0.fil.x, f1.fil.z - f0.fil.z) < 0.3; i++) { await p.waitForTimeout(700); f1 = await fil(); }
+    check(Math.hypot(f1.fil.x - f0.fil.x, f1.fil.z - f0.fil.z) >= 0.3, t("o Fil anda pela sala"));
     await p.setor("imp"); check(await p.locator(".esc-dir.v").count() === 1, t("tocar no setor sobe o painel")); await p.foto("cel_imp");
     await p.locator(".esc-x").click(); await p.waitForTimeout(500); check(await p.locator(".esc-dir.v").count() === 0, t("X fecha o painel"));
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t("a tela não anda para o lado"));
     const mb = await p.evaluate(() => { const a = document.querySelector(".esc").getBoundingClientRect().bottom, b = document.querySelector(".neo-mnav").getBoundingClientRect().top; return a - b; });
     check(mb >= 0 && mb < 10, t("sala encosta no menu de baixo (" + mb.toFixed(1) + " px)"));
+    /* sem ninguém mexendo ele dorme e a sala para de gastar processador; ao mexer, acorda */
+    await p.evaluate(() => document.querySelector(".esc").__cena.fil.dorme()); let a, b = await fil(), n = 0; do { a = b; await p.waitForTimeout(1500); b = await fil(); } while (b.quadros !== a.quadros && ++n < 16);
+    check(b.quadros === a.quadros && b.fil.modo === "dorme", t("com o Fil dormindo a sala não redesenha")); await p.foto("cel_dorme");
+    await p.evaluate(() => window.dispatchEvent(new Event("pointermove"))); await p.waitForTimeout(1500); check((await fil()).fil.modo !== "dorme", t("o Fil acorda quando mexem na tela"));
     check(!p.erros.length, t("nenhum erro" + (p.erros[0] ? ": " + p.erros[0] : "")));
   };
   const sem = async () => { const p = await abrir({ viewport: { width: 1366, height: 860 } }, true); check(await p.locator(".neo-cc").count() === 1 && await p.locator(".esc").count() === 0 && !p.erros.length, "sem 3D no aparelho: abre o Comando clássico sozinho"); };

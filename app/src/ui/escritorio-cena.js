@@ -80,12 +80,13 @@ const o={g,mesa,port,cab,pc,sp,mf,vis,led,i};o.par=()=>{const j=pr(i);pc.visible
 let cxs=[],assina="";
 const caixas=()=>{const a=JSON.stringify(D.fil);if(a===assina)return;assina=a;const velho=new Map(cxs.map((g)=>[g.userData.item,g]));
 cxs.forEach((g)=>{cena.remove(g);picks.splice(picks.indexOf(g),1);g.userData.tx.dispose();telas.splice(telas.indexOf(g.userData.tl),1);});
-const nc=Math.max(10,Math.ceil(D.fil.length/3)),lz=5.65/nc;
-cxs=D.fil.map((f,i)=>{const c=i%nc,l=Math.floor(i/nc),g=grupo("fil",f.id,RX+.12,N3+.2+l*.41,RZ+RL/2-.31-c*lz);g.userData.nome=f.n+" · "+N(f.g)+" g";
-B(g,1.1,.39,.52*lz/.565,0,0,0,l==1?M("#E9E4DA",.85):M("#F6F2EA",.85),.025);
-const t=tela(176,132,(x,w,h)=>{x.fillStyle="#FBF9F4";x.fillRect(0,0,w,h);x.fillStyle=f.c;x.fillRect(0,0,w,14);const cx=62,cy=70;x.lineWidth=22;x.strokeStyle=f.c;x.beginPath();x.arc(cx,cy,33,0,7);x.stroke();x.lineWidth=2;x.strokeStyle="rgba(0,0,0,.35)";for(const r of[22,44]){x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();}
-x.fillStyle="#D9D2C3";x.fillRect(128,30,24,84);const k=Math.min(1,f.g/Math.max(1,f.q));x.fillStyle=f.low?"#E2650F":"#14A6A4";x.fillRect(128,30+84*(1-k),24,84*k);if(f.low){x.strokeStyle="#E2650F";x.lineWidth=8;x.strokeRect(4,4,w-8,h-8);}});
-g.userData.tx=t.t;g.userData.tl=t;plano(g,.5*lz/.565,.37,t.t,.556,0,0,Math.PI/2,0);t.go();const o=velho.get(f.id);if(o)g.userData.sai=o.userData.sai;return g;});luzes();};
+/* caixas em pé, como livros: 20 por fileira, até 3 fileiras; com mais de 60 elas afinam */
+const nc=Math.max(20,Math.ceil(D.fil.length/3)),lz=5.65/nc,alt=.66;
+cxs=D.fil.map((f,i)=>{const c=i%nc,l=Math.floor(i/nc),g=grupo("fil",f.id,RX+.12,N3+.005+alt/2+l*(alt+.015),RZ+RL/2-.17-c*lz);g.userData.nome=f.n+" · "+N(f.g)+" g";
+B(g,1.1,alt,lz*.93,0,0,0,c%2?M("#EDE8DE",.85):M("#F6F2EA",.85),.02);
+const t=tela(104,264,(x,w,h)=>{x.fillStyle="#FBF9F4";x.fillRect(0,0,w,h);x.fillStyle=f.c;x.fillRect(0,0,w,26);const cx=52,cy=82;x.lineWidth=22;x.strokeStyle=f.c;x.beginPath();x.arc(cx,cy,29,0,7);x.stroke();x.lineWidth=2;x.strokeStyle="rgba(0,0,0,.35)";for(const r of[18,40]){x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();}
+x.fillStyle="#D9D2C3";x.fillRect(32,142,40,104);const k=Math.min(1,f.g/Math.max(1,f.q));x.fillStyle=f.low?"#E2650F":"#14A6A4";x.fillRect(32,142+104*(1-k),40,104*k);if(f.low){x.strokeStyle="#E2650F";x.lineWidth=10;x.strokeRect(5,5,w-10,h-10);}});
+g.userData.tx=t.t;g.userData.tl=t;plano(g,lz*.88,alt*.96,t.t,.556,0,0,Math.PI/2,0);t.go();const o=velho.get(f.id);if(o)g.userData.sai=o.userData.sai;return g;});luzes();};
 const rl=(g,x,y,z,c)=>{const s=new T.Group();s.position.set(x,y,z);s.rotation.z=Math.PI/2;g.add(s);for(const a of[-1,1])C(s,.24,.24,.02,0,a*.07,0,preto);C(s,.18,.18,.12,0,0,0,M(c,.5));};
 /* ---------- mesa de trabalho + quadro ---------- */
 {const g=grupo("tar","mesa",-5.95,0,-2.55);for(const x of[-RD/2,RD/2])coluna(g,x,-2.05,x>0?1.75:1.9);trave(g,.75,.35,-.75,1.45,-2.05);tampo(g,1.62,4.35,.12);

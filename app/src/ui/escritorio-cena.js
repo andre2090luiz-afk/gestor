@@ -59,8 +59,11 @@ for(const y of[N1,N2,N3])tampo(g,y,RL);
 const cxp=(z,x,w,h,d,y,m)=>{B(g,d,h,w,x,N1+y+h/2,z,m,.02);B(g,.012,h*.45,w*.6,x+d/2+.004,N1+y+h*.55,z,branco,.004,0);};
 [[M("#1E2023",.5)],[kraft],[M("#1E2023",.5)],[M("#4B3566",.6)],[kraft]].forEach(([m],i)=>cxp(1.05,.15,.72,.19,.75,i*.195,m));cxp(.12,.2,.62,.62,.7,0,M("#12919E",.6));B(g,.7,.03,.3,.2,N1+.75,-.28,kraft,.01).rotation.x=.9;
 B(g,.95,.3,.95,.15,N1+.15,2.05,M("#7FA9D8",.5),.14);cxp(-1.0,.05,.9,.75,1,0,kraft);cxp(-2.05,.05,.8,.55,1,0,branco);cxp(-2.0,.05,.6,.32,.7,.55,kraft);}
+/* formatos do Comando clássico: a parte redonda vem com r, a parte quadrada com hw (meia largura) e hd (meia profundidade) */
+const secao=(sh,t)=>sh.at(t).map((q)=>({k:q.k,x:q.x||0,z:q.y||0,r:q.k=="b"?q.hw:q.r,d:q.k=="b"?q.hd:q.r}));
 /* ---------- impressoras ---------- */
 const tubo=(g,ps,m)=>{const t=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ps.map((p)=>new T.Vector3(...p))),24,.016,6),m);g.add(t);return t;};
+const gDisco=new T.CircleGeometry(1,26),gQuad=new T.PlaneGeometry(2,2);
 const imps=[0,1].map((i)=>{const g=grupo("imp","imp"+i,RX+.02,N2+.01,RZ+(i?.02:1.83),Math.PI/2),cz=M("#ECEDEA",.45,.05),tr=M("#B9BEC0",.4,.4),es=M("#23282B",.45,.2);
 B(g,1.3,.2,1.3,0,.11,.05,cz,.09);
 const mesa=new T.Group();g.add(mesa);B(mesa,1.02,.045,1.0,0,.33,0,es,.02);B(mesa,.98,.02,.96,0,.36,0,M("#30373A",.75),.01);B(mesa,.3,.02,.1,0,.36,.52,es,.01,0);
@@ -78,13 +81,14 @@ else{/* ACE: caixa escura de 4 carretéis, ao lado */const a=new T.Group();a.pos
 /* peça crescendo camada por camada, com as mesmas formas e cores do Comando clássico (chaveiros, cruz, bola, estátua, vaso) */
 const pc=new T.Group();mesa.add(pc);pc.position.set(0,.372,.1);const corte=new T.Plane(new T.Vector3(0,-1,0),0),fant=new T.MeshBasicMaterial({color:cor("#3FD1CE"),transparent:true,opacity:.26,depthWrite:false});
 let forma=null,topos=null;const E3=.0059;
-const monta=(j)=>{pc.children.slice().forEach((o)=>{pc.remove(o);o.traverse((q)=>{if(q.geometry)q.geometry.dispose();if(q.material&&q.material!==fant)q.material.dispose();});});
+const monta=(j)=>{pc.children.slice().forEach((o)=>{pc.remove(o);o.traverse((q)=>{if(q.geometry&&q.geometry!==gDisco&&q.geometry!==gQuad)q.geometry.dispose();if(q.material&&q.material!==fant)q.material.dispose();});});
 const sh=FORMAS[j.forma]||FORMAS.vaso,S=Math.min(1.6,132/sh.H)*E3,H=sh.H*S,cs=j.cores&&j.cores.length?j.cores:[j.cor],n=cs.length,P0=[];
-sh.at(.5).forEach((q0,k)=>{for(let c=0;c<=n;c++){const fim=c==n,a=fim?0:c/n,b=fim?1:(c+1)/n,m=fim?fant:new T.MeshStandardMaterial({color:cor(cs[c]),roughness:.5,emissive:cor(cs[c]),emissiveIntensity:.12,clippingPlanes:[corte],side:T.DoubleSide}),N0=36;
-if(q0.k=="b"){for(let l=Math.round(a*N0);l<Math.round(b*N0);l++){const q=sh.at((l+.5)/N0)[k];if(q.k!="b")continue;const w=2*q.r*S,o=new T.Mesh(new T.BoxGeometry(w,H/N0*(fim?1:.93),Math.min(w,16*S)),m);o.position.set(q.x*S,(l+.5)*H/N0,0);o.castShadow=!fim;pc.add(o);}}
-else{const pts=[];for(let l=Math.round(a*N0);l<=Math.round(b*N0);l++){const t=Math.min(.999,l/N0),r=(sh.at(t)[k]||q0).r*S;pts.push(new T.Vector2(r,l*H/N0));if(!fim&&l<Math.round(b*N0))pts.push(new T.Vector2(r*.965,(l+.55)*H/N0));}const o=new T.Mesh(new T.LatheGeometry(pts,26),m);o.position.x=q0.x*S;o.castShadow=!fim;pc.add(o);}}
-P0.push(k);});
-topos=P0.map(()=>{const o=new T.Mesh(new T.CircleGeometry(1,26),new T.MeshStandardMaterial({roughness:.5}));o.rotation.x=-Math.PI/2;pc.add(o);return o;});forma={sh,S,H,cs};};
+const N0=36;secao(sh,.5).forEach((_,k)=>{P0.push(k);for(let c=0;c<=n;c++){const fim=c==n,A=Math.round((fim?0:c/n)*N0),Z=Math.round((fim?1:(c+1)/n)*N0),m=fim?fant:new T.MeshStandardMaterial({color:cor(cs[c]),roughness:.5,emissive:cor(cs[c]),emissiveIntensity:.12,clippingPlanes:[corte],side:T.DoubleSide});
+const q=(l)=>secao(sh,(Math.min(N0-1,l)+.5)/N0)[k],poe=(g,o)=>{const a=new T.Mesh(g,m);a.castShadow=!fim;a.position.copy(o);pc.add(a);};
+for(let l=A;l<Z;){const a=q(l);if(a.k=="b"){poe(new T.BoxGeometry(2*a.r*S,H/N0*(fim?1:.93),2*a.d*S),new T.Vector3(a.x*S,(l+.5)*H/N0,a.z*S));l++;continue;}
+/* trecho redondo inteiro numa malha só, com as camadas marcadas */
+const pts=[];let e=l;for(;e<Z&&q(e).k!="b";e++){const u=q(e).r*S;pts.push(new T.Vector2(u,e*H/N0),new T.Vector2(u*(fim?1:.965),(e+.8)*H/N0));}pts.push(new T.Vector2(q(e-1).r*S,e*H/N0));poe(new T.LatheGeometry(pts,26),new T.Vector3(a.x*S,0,a.z*S));l=e;}}});
+topos=P0.map(()=>{const o=new T.Mesh(gDisco,new T.MeshStandardMaterial({roughness:.5}));o.rotation.x=-Math.PI/2;pc.add(o);return o;});forma={sh,S,H,cs};};
 /* ponto quente do bico */
 const bt=tela(64,64,(x)=>{const q=x.createRadialGradient(32,32,2,32,32,31);q.addColorStop(0,"rgba(255,255,255,1)");q.addColorStop(.35,"rgba(255,190,90,.85)");q.addColorStop(1,"rgba(255,120,20,0)");x.fillStyle=q;x.fillRect(0,0,64,64);});
 const brasa=new T.Sprite(new T.SpriteMaterial({map:bt.t,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));brasa.position.set(0,-.24,.12);brasa.visible=false;cab.add(brasa);
@@ -92,10 +96,10 @@ const led=B(g,1.2,.025,.025,0,1.36,-.1,M("#DFFFFD",.4,0,{emissive:cor("#36E0DB")
 const leva=(dx,dy)=>{tubos.forEach(({q,b,n,u})=>{const a=q.array;for(let k=0;k<u;k++){const t=k/(u-1),w=t*t*(3-2*t);for(let m=0;m<n;m++){const o=(k*n+m)*3;a[o]=b[o]+dx*w;a[o+1]=b[o+1]+dy*w;}}q.needsUpdate=true;});};
 const o={g,cab};let chave="";
 /* t em segundos; null = parada na posição certa */
-o.mexe=(t)=>{const j=pr(i);if(!j||!forma)return;const{sh,S,H,cs}=forma,p=Math.max(.02,Math.min(1,j.pct/100)),h=H*p,viva=t!=null&&p<1,ps=sh.at(Math.min(.999,p)),ph=(t||0)*2*Math.PI*.9,xs=ps.map((q)=>q.x*S),rr=Math.max(...ps.map((q)=>q.r*S)),mx=Math.max(...xs),mn=Math.min(...xs);
+o.mexe=(t)=>{const j=pr(i);if(!j||!forma)return;const{sh,S,H,cs}=forma,p=Math.max(.02,Math.min(1,j.pct/100)),h=H*p,viva=t!=null&&p<1,ps=secao(sh,Math.min(.999,p)),ph=(t||0)*2*Math.PI*.9,xs=ps.map((q)=>q.x*S),rr=Math.max(...ps.map((q)=>q.r*S)),mx=Math.max(...xs),mn=Math.min(...xs);
 const dx=p>=1?-.42:(mx+mn)/2+((mx-mn)/2+rr*.85)*Math.cos(ph),bz=viva?-rr*.75*Math.sin(ph*(ps.length>1?3:1)):0;
 port.position.y=p>=1?1.34:.61+h;cab.position.x=dx;mesa.position.z=bz;corte.constant=N2+.01+.372+h;
-topos.forEach((o,k)=>{const q=ps[Math.min(k,ps.length-1)],r=q.r*S,c=cs[Math.min(cs.length-1,Math.floor(p*cs.length))];o.position.set(q.x*S,h+.002,0);o.scale.set(r,q.k=="b"?Math.min(r,8*S):r,1);o.material.color.copy(cor(c));o.visible=p<1;});
+topos.forEach((o,k)=>{const q=ps[Math.min(k,ps.length-1)],r=q.r*S,c=cs[Math.min(cs.length-1,Math.floor(p*cs.length))];o.position.set(q.x*S,h+.002,q.z*S);o.scale.set(r,q.d*S,1);o.geometry=q.k=="b"?gQuad:gDisco;o.material.color.copy(cor(c));o.visible=p<1;});
 const k=.75+.25*Math.sin((t||0)*9);brasa.visible=p<1;brasa.scale.setScalar(.24+.1*k);led.material.emissiveIntensity=t==null?1.2:.8+.7*(.5+.5*Math.sin(t*2.6));
 if(viva)rolos.forEach((q,n)=>{if(n==Math.min(cs.length-1,Math.floor(p*cs.length)))q.s.rotation.x=t*1.1;});
 leva(dx,port.position.y-.95);};
@@ -231,6 +235,8 @@ const ro=new ResizeObserver(()=>medir());
 medir();telas.forEach((t)=>t.go());Object.assign(v,alvo);if(!calmo){v.u*=1.4;v.az=60;}{const a=area();off.x=(a.l-a.r)/2;off.y=(a.b-a.t)/2;}ro.observe(cv.parentElement);
 if(document.fonts&&document.fonts.load)Promise.all(["700 40px 'Space Grotesk'","600 40px 'Space Grotesk'","600 27px Inter"].map((f)=>document.fonts.load(f))).then(()=>{if(!morto)telas.forEach((t)=>t.go());}).catch(()=>{});
 raf=requestAnimationFrame(laco);
-return{dados,vai,tema:poeTema,mexe:()=>suja(700),refaz:medir,info:()=>({quadros,sel,alvo:{...alvo},triangulos:rd.info.render.triangles,caixas:cxs.length,bicos:imps.map((o)=>o.cab.position.x),fil:{modo:fil.modo(),x:fil.raiz.position.x,z:fil.raiz.position.z},vista:{...v}}),fil,onde:(id,item)=>{const g=picks.find((q)=>q.userData.id==id&&(item==null||idReal(q.userData)===item));return g&&proj(id=="fil0"?fil.raiz.position.clone().add(new T.Vector3(0,1.4,0)):g.position.clone().add(new T.Vector3(id=="fil"?.55:0,0,0)));},
+/* teste: imprime cada formato do começo ao fim e devolve o que ficou com posição inválida */
+const confere=()=>{const ruim=[],era=D.imp;for(const forma of Object.keys(FORMAS))for(const pct of[0,1,6,13,28,50,66,74,90,99,100]){D.imp=[0,1].map((i)=>({id:i,n:"t",on:true,pct,cor:"#14A6A4",cores:i?["#14A6A4"]:["#ff0000","#00ff00","#0000ff"],forma}));imps.forEach((o,i)=>{o.par();o.mexe(1.3);o.g.traverse((q)=>{const p=q.geometry&&q.geometry.attributes.position;if([...q.position.toArray(),...q.scale.toArray()].some((x)=>!isFinite(x))||p&&p.array.some((x)=>!isFinite(x)))ruim.push(forma+" "+pct+"%");});});}D.imp=era;imps.forEach((o)=>o.par());return[...new Set(ruim)];};
+return{confere,dados,vai,tema:poeTema,mexe:()=>suja(700),refaz:medir,info:()=>({quadros,sel,alvo:{...alvo},triangulos:rd.info.render.triangles,caixas:cxs.length,bicos:imps.map((o)=>o.cab.position.x),fil:{modo:fil.modo(),x:fil.raiz.position.x,z:fil.raiz.position.z},vista:{...v}}),fil,onde:(id,item)=>{const g=picks.find((q)=>q.userData.id==id&&(item==null||idReal(q.userData)===item));return g&&proj(id=="fil0"?fil.raiz.position.clone().add(new T.Vector3(0,1.4,0)):g.position.clone().add(new T.Vector3(id=="fil"?.55:0,0,0)));},
 fim:()=>{morto=true;["pointermove","pointerdown","keydown"].forEach((n)=>removeEventListener(n,viu));cancelAnimationFrame(raf);ro.disconnect();op.pontos.textContent="";cena.traverse((o)=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});if(cena.environment)cena.environment.dispose();rd.dispose();rd.forceContextLoss();}};
 }

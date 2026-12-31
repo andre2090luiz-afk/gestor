@@ -147,7 +147,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     fil0: () => <CommandCenter so="avisos" />,
   };
   const balao = () => {
-    if (sel.id === "imp") { const x = trab.find((t) => t.p.id === sel.item); return x && [x.p.name, <><Ln a="Situação" b={x.pj ? "Imprimindo" : x.j ? "Na fila" : "Livre"} />{x.pj ? <><Ln a="Pronto" b={fmtN(x.pj.pct * 100, 0) + "%"} /><Ln a="Faltam" b={x.pj.left > 0 ? "~" + fmtDur(x.pj.left) : "registrar"} /></> : <Ln a="Fila" b={fmtN(x.c ? x.c.hours : 0, 1) + " h"} />}</>]; }
+    /* impressora não abre janelinha: ela cobria a animação, e o painel já mostra tudo */
     if (sel.id === "fil") return filSel ? [String(filSel.name).trim(), <><Ln a="Restam" b={fmtN(filSel.stockG) + " g"} /><Barra pct={num(filSel.stockG) / Math.max(1, num(filSel.qtyG)) * 100} tom={isFilLow(filSel, data.settings) ? "o" : ""} /></>] : ["Filamentos", <><Ln a="Carretéis" b={data.filaments.length} /><Ln a="Acabando" b={lowStock.length} c={lowStock.length ? "lar" : ""} /></>];
     if (sel.id === "cli") { const x = clientes[sel.item]; return x && [x.name, <><Ln a="Posição" b={sel.item + 1 + "º lugar"} /><Ln a="Comprou" b={fmt(x.v)} /><Ln a="Período" b={nomePeriodo} /></>]; }
     if (sel.id === "pro") return proSel && [proSel.name, <Ln a="No estoque" b={fmtN(prodQty(proSel.id)) + " un"} />];

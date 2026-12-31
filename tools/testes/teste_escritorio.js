@@ -54,6 +54,8 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(await p.locator(`[data-esc-imp="${d.printers[0].id}"]`).count() === 1, t("clicar na impressora na sala abre os dados dela"));
     await p.setor("geral"); await p.noObjeto("fil", d.filaments[0].id);
     check(await p.locator(`[data-esc-fil]`).count() === 1, t("clicar numa caixa abre um filamento"));
+    const ruim = await p.evaluate(() => document.querySelector(".esc").__cena.confere());
+    check(!ruim.length, t("impressoras da estante completas em todos os formatos de peça" + (ruim.length ? ": " + ruim.join(", ") : "")));
     /* tarefa */
     await p.setor("tar"); const antes = (d.tasks || []).length;
     const cx = p.locator(".esc-corpo .tk-in").first();

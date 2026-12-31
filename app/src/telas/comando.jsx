@@ -9,11 +9,15 @@ import { CountUp, Gauge, HoloDonut, Reveal, Ring, Spark } from "../ui/numeros.js
 import { Carretel } from "../ui/carretel.jsx";
 import { filMinG, isFilLow } from "../base/acabamentos.js";
 import { Mascote, filHumor } from "../ui/mascote.jsx";
+import { Escritorio } from "./escritorio.jsx";
 
 /* ============================== DASHBOARD ============================== */
 export function Dash() {
   const { activeProjects, canMoney, cliMap, data, filMap, isDone, isSale, last6, lateOrders, lowMaterials, lowStock, maintDue, monthFixedTotal, monthHours, monthProfit, monthRevenue, projFilaments, projMap, projName, realProfit, setTab, stockTotal, thisMonth, unpaidSales } = useApp();
-  const [iaP, setIaP] = useState("mes");
+  /* v5.39: escritório 3D (padrão) ou Comando clássico; a escolha fica guardada neste aparelho */
+  const [visual, setVisual] = useState(() => { try { return localStorage.getItem("gestor3d-comando") === "classico" ? "classico" : "3d"; } catch (e) { return "3d"; } });
+  const trocaVisual = (v, soAgora) => { if (!soAgora) { try { localStorage.setItem("gestor3d-comando", v); } catch (e) {} } setVisual(v); };
+  const [iaP, setIaP] = useState(visual === "3d" ? "90d" : "mes"); /* na sala, 90 dias: os quadros de clientes não ficam vazios na virada do mês */
   const today = todayISO();
   const rangeOf = (k) => {
     if (k === "mes") return [thisMonth + "-01", today];
@@ -148,26 +152,18 @@ export function Dash() {
   );
 
   /* v5.12: conta sem permissão de ver o financeiro vê só a Central de Comando */
-  if (!canMoney) return <div className="neo-dash"><CommandCenter /></div>;
-  return (
-    <div className="neo-dash">
-      <CommandCenter />
-      <div className="neo-sec2">
-        <span>Números do negócio</span>
-        <div className="neo-chips">{periods.map(([k, lb]) => <button key={k} className={iaP === k ? "on" : ""} onClick={() => setIaP(k)}>{lb}</button>)}</div>
-      </div>
-
-      <div className="neo-kpis">
+  /* v5.39: cada quadro da tela tem nome, para aparecer tanto no Comando clássico quanto nos setores do escritório 3D */
+  const pecas = !canMoney ? {} : {
+    periodo: (<div className="neo-chips">{periods.map(([k, lb]) => <button key={k} className={iaP === k ? "on" : ""} onClick={() => setIaP(k)}>{lb}</button>)}</div>),
+    kpis: (<div className="neo-kpis">
         {kpi(0, "Faturamento", cur.rev, fmt, <Delta a={cur.rev} b={prev && prev.rev} />, { spark: last6.map((x) => x.Faturamento), tab: "fin" })}
         {kpi(1, "Lucro real", cur.profit, fmt, <Delta a={cur.profit} b={prev && prev.profit} />, { color: cur.profit >= 0 ? "var(--t83)" : "var(--t84)", spark: last6.map((x) => x.Lucro), sparkColor: "var(--c-luc)" })}
         {kpi(2, "Margem", cur.margin, (v) => fmtN(v, 1) + "%", <Delta a={cur.margin} b={prev && prev.margin} pp />)}
         {kpi(3, "Ticket médio", cur.ticket, fmt, <span className="neo-kd">{fmtN(cur.sales.length)} venda{cur.sales.length === 1 ? "" : "s"}</span>)}
         {kpi(4, "Peças produzidas", cur.pieces, (v) => fmtN(Math.round(v)), <span className="neo-kd">{fmtN(cur.hours, 1)} h de máquina</span>, { tab: "ped" })}
         {kpi(5, "A receber", iaReceber, fmt, <span className="neo-kd o">{iaReceberCli ? `${iaReceberCli} cliente${iaReceberCli > 1 ? "s" : ""} · em aberto` : "nada em aberto"}</span>, { cls: "or", tab: "pen" })}
-      </div>
-
-      <div className="neo-g2">
-        <Reveal className="neo-hud neo-chartcard">
+      </div>),
+    grafico: (<Reveal className="neo-hud neo-chartcard">
           <div className="neo-ttl"><span className="neo-code">CAIXA</span><b>Faturamento × gastos × lucro</b><small>últimos 6 meses</small></div>
           <div className="neo-chartbox">
             <TrendChart data={last6} height="fill" series={[
@@ -179,15 +175,14 @@ export function Dash() {
             ); }} />
           </div>
           <div className="neo-leg"><span><i style={{ background: "var(--c-fat)" }} />Faturamento</span><span><i style={{ background: "var(--c-gas)" }} />Gastos</span><span><i style={{ background: "var(--c-luc)", borderRadius: "50%" }} />Lucro</span></div>
-        </Reveal>
-        <div className="neo-col">
-          <Reveal className="neo-hud neo-health" delay={80}>
+        </Reveal>),
+    saude: (<Reveal className="neo-hud neo-health" delay={80}>
             <div className="neo-ttl"><span className="neo-code">SAÚDE</span><b>Saúde financeira</b><small>{new Date(today + "T12:00:00").toLocaleDateString("pt-BR", { month: "long" })}</small></div>
             <div className="neo-gwrap"><Gauge score={score} /><div className="neo-gscore" style={{ color: health.color }}><CountUp value={score} /><span>/100 · {health.label}</span></div></div>
             {tips.length > 0 ? tips.slice(0, 3).map((t, i) => <div key={i} className="neo-tip">{t}</div>) : <div className="neo-tip">Tudo em ordem: vendas no azul, produção em dia e recebimentos sob controle. 🎉</div>}
             {alerts.length > 0 && <details className="neo-alerts"><summary>Ver avisos ({alerts.length})</summary>{alerts.map((a, i) => <div key={i}><a.icon size={13} />{a.msg}</div>)}</details>}
-          </Reveal>
-          <Reveal className="neo-hud neo-goal" delay={140}>
+          </Reveal>),
+    meta: (<Reveal className="neo-hud neo-goal" delay={140}>
             <div className="neo-ttl"><span className="neo-code">META</span><b>Meta do mês</b></div>
             {goal > 0 ? (
               <div className="neo-goalrow">
@@ -196,16 +191,66 @@ export function Dash() {
                   <div className="sub2">{goalPct >= 100 ? "Meta batida! 🎉" : perDay > 0 ? `≈ ${fmt(perDay)} por dia para chegar lá` : ""}</div></div>
               </div>
             ) : <div className="neo-empty" style={{ padding: "6px 0" }}>Defina quanto quer faturar por mês em <a onClick={() => setTab("cfg")}>Configurações → Central de Comando</a>.</div>}
-          </Reveal>
-        </div>
-      </div>
-
-      <div className="neo-champs">
+          </Reveal>),
+    campeoes: (<div className="neo-champs">
         {champ(0, "Produto que mais lucra", "🏆", "", iaProdRank[0], (x) => fmt(x.v) + " de lucro", "proj")}
         {champ(1, "Cliente que mais compra", "👑", "o", iaCliRank[0], (x) => fmt(x.v), "cli")}
         {champ(2, "Nicho que mais vende", "🎯", "", iaNicheRank[0], (x) => fmt(x.v), null)}
         {champ(3, "Filamento com mais retorno", "🧵", "o", iaFilRank[0], (x) => fmt(x.v) + " de lucro", "stk")}
+      </div>),
+    maquinas: (<Reveal className="neo-hud" delay={80}>
+          <div className="neo-ttl"><span className="neo-code">MÁQUINAS</span><b>Impressoras se pagando</b></div>
+          {iaPrinters.length === 0 ? <div className="neo-empty">Nenhuma impressora cadastrada.</div> : iaPrinters.map((it, i) => (
+            <div key={it.p.id} className="neo-mach">
+              <Ring pct={it.paybackPct} color={i % 2 ? "var(--t38)" : "var(--t7)"}><b>{fmtN(it.paybackPct, 0)}%</b></Ring>
+              <div><b>{it.p.name}</b><small>{fmt(it.custoHora)}/h · {it.falta > 0 ? `falta ${fmt(it.falta)}` : "já se pagou ✓"}</small></div>
+            </div>
+          ))}
+          {data.printers.length > 0 && <div className="neo-cap">USO DA CAPACIDADE NO MÊS · {fmtN(iaUsePct, 0)}%<div className="bar"><i style={{ width: iaUsePct + "%" }} /></div><small>~{fmtN(Math.max(0, iaCap - monthHours), 0)} h livres de {fmtN(iaCap, 0)} h</small></div>}
+        </Reveal>),
+    nichos: (<Reveal className="neo-hud">
+          <div className="neo-ttl"><span className="neo-code">NICHOS</span><b>Vendas por nicho</b><small>{periods.find((x) => x[0] === iaP)[1].toLowerCase()}</small></div>
+          {iaNicheRank.length === 0 ? <div className="neo-empty">Sem vendas no período.</div> : (
+            <HoloDonut gid="nic" totalLabel="TOTAL" unit={(v) => fmt(v)} items={iaNicheRank.map((x, i) => ({ name: x.name, value: x.v, color: ["var(--t7)", "var(--t38)", "var(--t216)", "var(--t262)", "var(--t102)", "var(--t263)", "var(--t264)", "var(--t161)"][i % 8] }))} />
+          )}
+        </Reveal>),
+    consumo: (hasFilCard && (
+          <Reveal className="neo-hud" delay={80}>
+            <div className="neo-ttl"><span className="neo-code">CONSUMO</span><b>Filamentos mais usados</b>
+              <div className="neo-chips sm" style={{ marginLeft: "auto" }}>{[["proj", "Projetos ativos"], ["real", "Consumo real"]].map(([v, lb]) => <button key={v} className={filView === v ? "on" : ""} onClick={() => setFilView(v)}>{lb}</button>)}</div>
+            </div>
+            {filUsage.length === 0 ? <div className="neo-empty">Nenhum pedido produzido ainda — conclua pedidos de produção para ver o consumo real.</div> : (
+              <HoloDonut gid="fil" totalLabel="GRAMAS" unit={(v) => fmtN(v) + " g"} items={filUsage.map((x, i) => ({ name: x.name, value: x.value, color: visColor(x.color, i), glow: x.color && isDarkHex(x.color) ? "#99AABB" : null }))} />
+            )}
+            <div className="neo-foot">{filView === "proj" ? "Gramas por peça somadas nos projetos ativos — de quais carretéis seu catálogo depende." : "Gramas baixadas nos pedidos produzidos — o que você realmente mais gasta."}</div>
+          </Reveal>
+        )),
+    rankClientes: (board("Top clientes", "RANKING", iaCliRank, "t", (x) => fmt(x.v))),
+    rankProdutos: (board("Top produtos por lucro", "PRODUTOS", iaProdRank, "o", (x) => fmt(x.v))),
+  };
+  if (visual === "3d") return <Escritorio pecas={pecas} periodo={iaP} nomePeriodo={(periods.find((x) => x[0] === iaP) || [])[1]} clientes={iaCliRank} produtos={iaProdRank} vendas={cur} diasMes={daysLeft} meta={goal} maquinas={iaPrinters} onClassico={trocaVisual} />;
+  const botao3d = <div className="esc-volta"><button onClick={() => trocaVisual("3d")}>Abrir o escritório 3D</button></div>;
+  if (!canMoney) return <div className="neo-dash">{botao3d}<CommandCenter /></div>;
+  return (
+    <div className="neo-dash">
+      {botao3d}
+      <CommandCenter />
+      <div className="neo-sec2">
+        <span>Números do negócio</span>
+        {pecas.periodo}
       </div>
+
+      {pecas.kpis}
+
+      <div className="neo-g2">
+        {pecas.grafico}
+        <div className="neo-col">
+          {pecas.saude}
+          {pecas.meta}
+        </div>
+      </div>
+
+      {pecas.campeoes}
 
       <div className="neo-g3">
         <Reveal className="neo-hud">
@@ -226,41 +271,17 @@ export function Dash() {
             </div>
           )}
         </Reveal>
-        <Reveal className="neo-hud" delay={80}>
-          <div className="neo-ttl"><span className="neo-code">MÁQUINAS</span><b>Impressoras se pagando</b></div>
-          {iaPrinters.length === 0 ? <div className="neo-empty">Nenhuma impressora cadastrada.</div> : iaPrinters.map((it, i) => (
-            <div key={it.p.id} className="neo-mach">
-              <Ring pct={it.paybackPct} color={i % 2 ? "var(--t38)" : "var(--t7)"}><b>{fmtN(it.paybackPct, 0)}%</b></Ring>
-              <div><b>{it.p.name}</b><small>{fmt(it.custoHora)}/h · {it.falta > 0 ? `falta ${fmt(it.falta)}` : "já se pagou ✓"}</small></div>
-            </div>
-          ))}
-          {data.printers.length > 0 && <div className="neo-cap">USO DA CAPACIDADE NO MÊS · {fmtN(iaUsePct, 0)}%<div className="bar"><i style={{ width: iaUsePct + "%" }} /></div><small>~{fmtN(Math.max(0, iaCap - monthHours), 0)} h livres de {fmtN(iaCap, 0)} h</small></div>}
-        </Reveal>
+        {pecas.maquinas}
         <Reveal className="neo-hud" delay={160}>
-          {board("Top clientes", "RANKING", iaCliRank, "t", (x) => fmt(x.v))}
+          {pecas.rankClientes}
           <div style={{ height: 12 }} />
-          {board("Top produtos por lucro", "PRODUTOS", iaProdRank, "o", (x) => fmt(x.v))}
+          {pecas.rankProdutos}
         </Reveal>
       </div>
 
       <div className="neo-g2b">
-        <Reveal className="neo-hud">
-          <div className="neo-ttl"><span className="neo-code">NICHOS</span><b>Vendas por nicho</b><small>{periods.find((x) => x[0] === iaP)[1].toLowerCase()}</small></div>
-          {iaNicheRank.length === 0 ? <div className="neo-empty">Sem vendas no período.</div> : (
-            <HoloDonut gid="nic" totalLabel="TOTAL" unit={(v) => fmt(v)} items={iaNicheRank.map((x, i) => ({ name: x.name, value: x.v, color: ["var(--t7)", "var(--t38)", "var(--t216)", "var(--t262)", "var(--t102)", "var(--t263)", "var(--t264)", "var(--t161)"][i % 8] }))} />
-          )}
-        </Reveal>
-        {hasFilCard && (
-          <Reveal className="neo-hud" delay={80}>
-            <div className="neo-ttl"><span className="neo-code">CONSUMO</span><b>Filamentos mais usados</b>
-              <div className="neo-chips sm" style={{ marginLeft: "auto" }}>{[["proj", "Projetos ativos"], ["real", "Consumo real"]].map(([v, lb]) => <button key={v} className={filView === v ? "on" : ""} onClick={() => setFilView(v)}>{lb}</button>)}</div>
-            </div>
-            {filUsage.length === 0 ? <div className="neo-empty">Nenhum pedido produzido ainda — conclua pedidos de produção para ver o consumo real.</div> : (
-              <HoloDonut gid="fil" totalLabel="GRAMAS" unit={(v) => fmtN(v) + " g"} items={filUsage.map((x, i) => ({ name: x.name, value: x.value, color: visColor(x.color, i), glow: x.color && isDarkHex(x.color) ? "#99AABB" : null }))} />
-            )}
-            <div className="neo-foot">{filView === "proj" ? "Gramas por peça somadas nos projetos ativos — de quais carretéis seu catálogo depende." : "Gramas baixadas nos pedidos produzidos — o que você realmente mais gasta."}</div>
-          </Reveal>
-        )}
+        {pecas.nichos}
+        {pecas.consumo}
       </div>
     </div>
   );
@@ -288,7 +309,8 @@ export function ProductionProgress({ o, compact }) {
   );
 }
 
-export function CommandCenter() {
+/* so="tarefas" | "linha" | "avisos": devolve só essa parte (usado no escritório 3D) */
+export function CommandCenter({ so, vez = 0 } = {}) {
   const { CC_DRAG, animPref, precosAuto, precosSt, isSale, assistantTips, canMoney, perm, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
@@ -355,6 +377,113 @@ export function CommandCenter() {
   const agoTxt = (iso) => { if (!iso) return ""; const d = iso.slice(0, 10); const hm = new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return d === todayISO() ? hm : d === addDays(todayISO(), -1) ? "ontem" : fmtDM(d); };
   const [, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 60000); return () => clearInterval(t); }, []);
+  const tarefas = (
+        <div className="neo-hud neo-bot neo-tasks">
+          <div className="neo-ttl"><span className="neo-code">TAREFAS</span><b>A fazer</b><small>{tOpen.length ? `${tOpen.length}` : "nada pendente"}</small>
+            <a className="tk-me" title="Seu nome neste aparelho (aparece em quem anotou)" onClick={async () => { const v = await askText("Seu nome neste aparelho (aparece nas tarefas que você anotar):", myName); if (v != null) { try { localStorage.setItem("gestor3d-myname", v.trim()); } catch (e) {} setTick((x) => x + 1); } }}>{myName ? `anotando como ${myName}` : "quem é você?"} ✎</a></div>
+          <div className="tk-add">
+            <input className="tk-in" value={tk.text} placeholder='✎ Anotar… ex: "Orçamento Raquel – chaveiros"' onChange={(e) => setTk({ ...tk, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTask(); } }} />
+            <button className="tk-plus" onClick={addTask} disabled={!tk.text.trim()} title="Adicionar (Enter)"><Plus size={16} /></button>
+          </div>
+          <div className="tk-types">
+            {Object.entries(T_TYPES).map(([k, [ic, nm]]) => <button key={k} className={"tk-ty" + (tk.type === k ? " on" : "")} data-ty={k} onClick={() => setTk({ ...tk, type: tk.type === k ? "" : k })}>{ic} {nm}</button>)}
+            <button className={"tk-ty tk-moreb" + (tk.more || tk.due || tk.clientId ? " on" : "")} onClick={() => setTk({ ...tk, more: !tk.more })}>📅 prazo · 👤 cliente</button>
+          </div>
+          {tk.more && (
+            <div className="tk-more">
+              <div className="tk-due">{[["hoje", todayISO()], ["amanhã", addDays(todayISO(), 1)]].map(([l, v]) => <button key={l} className={"tk-ty" + (tk.due === v ? " on" : "")} onClick={() => setTk({ ...tk, due: tk.due === v ? "" : v })}>{l}</button>)}<input type="date" className="tk-date" value={tk.due} onChange={(e) => setTk({ ...tk, due: e.target.value })} /></div>
+              <div className="tk-cli"><Combo value={tk.clientId} onChange={(v) => setTk({ ...tk, clientId: v })} placeholder="— cliente (opcional) —" options={[{ value: "", label: "— sem cliente —" }, ...data.clients.map((c) => ({ value: c.id, label: c.name, sub: c.phone || "" }))]} /></div>
+            </div>
+          )}
+          <div className="tk-list">
+            {tOpen.length === 0 && <div className="tk-empty">Nada anotado. Escreva acima e aperte Enter ✓</div>}
+            {tOpen.map((t) => {
+              const ty = T_TYPES[t.type]; const c = t.clientId ? cliMap[t.clientId] : null; const late = t.due && t.due < todayISO();
+              return (
+                <div key={t.id} className={"tk-row" + (tDrag === t.id ? " drag" : "")} data-id={t.id} draggable={tEdit !== t.id}
+                  onDragStart={(e) => { setTDrag(t.id); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); } catch (x) {} }}
+                  onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); dropTask(t.id); }} onDragEnd={() => setTDrag(null)}>
+                  <span className="tk-grip" title="Arraste para mudar a ordem">⋮⋮</span>
+                  <input type="checkbox" className="tk-chk" checked={false} onChange={() => patchTask(t.id, { done: true, doneAt: new Date().toISOString(), doneBy: myName })} title="Feita" />
+                  <div className="tk-body">
+                    {tEdit === t.id
+                      ? <input className="tk-edit" autoFocus defaultValue={t.text} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.text) patchTask(t.id, { text: v }); setTEdit(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); if (e.key === "Escape") setTEdit(null); }} />
+                      : <div className="tk-txt" onClick={() => setTEdit(t.id)} title="Toque para editar">{ty && <span className="tk-tag" style={{ color: ty[2], borderColor: ca(ty[2], "66") }}>{ty[1].toUpperCase()}</span>}<b>{t.text}</b></div>}
+                    <div className="tk-meta">{c && <span>👤 {c.name}</span>}{t.due && <span className={late ? "late" : t.due === todayISO() ? "today" : ""}>📅 {dueTxt(t.due)}</span>}<span>{[t.by, agoTxt(t.at)].filter(Boolean).join(" ")}</span></div>
+                  </div>
+                  {t.type === "orc" && c && <button className="tk-go" onClick={() => setModal({ type: "quote", clientId: c.id })}>Fazer agora →</button>}
+                  {(t.type === "resp" || t.type === "cob") && c && c.phone && <button className="tk-go" onClick={() => waOpen(c.phone, `Olá, ${c.name.split(" ")[0]}! `)}>WhatsApp →</button>}
+                  <button className="tk-del" title="Apagar" onClick={async () => { if (await askConfirm(`Apagar a tarefa "${t.text}"?`)) setTasks((ts) => ts.filter((x) => x.id !== t.id)); }}><Trash2 size={13} /></button>
+                </div>
+              );
+            })}
+            {tDrag && tOpen.length > 1 && <div className="tk-endzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); dropTask(null); }}>soltar no fim</div>}
+          </div>
+          {tDone.length > 0 && (
+            <div className="tk-done">
+              <a onClick={() => setTDoneOpen(!tDoneOpen)}>{tDoneOpen ? "▾" : "▸"} Feitas ({tDone.length}) <small>somem depois de 7 dias</small></a>
+              {tDoneOpen && tDone.map((t) => (
+                <div key={t.id} className="tk-row done" data-id={t.id}>
+                  <input type="checkbox" className="tk-chk" checked onChange={() => patchTask(t.id, { done: false, doneAt: "", pos: tasks.reduce((m, x) => Math.max(m, num(x.pos)), 0) + 1 })} title="Voltar para a fazer" />
+                  <div className="tk-body"><div className="tk-txt"><s>{t.text}</s></div><div className="tk-meta"><span>feita {agoTxt(t.doneAt)}{t.doneBy ? ` · ${t.doneBy}` : ""}</span></div></div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+  );
+  const linha = (
+      <div className="neo-hud">
+        <div className="neo-ttl"><span className="neo-code">FILA</span><b>Linha do tempo de produção</b><small>{hpd}h de produção por dia · arraste um pedido para outra impressora</small></div>
+        {lanes.every((c) => c.items.length === 0) ? <div className="neo-empty">Nada na fila de produção.</div> : (
+          <div className="neo-tl">
+            {lanes.map((c) => {
+              const pid = c.pr ? c.pr.id : "";
+              let cum = 0;
+              return (
+                <React.Fragment key={pid || "none"}>
+                  <div className="neo-pn"><i className={c.hours > 0 ? "" : "off"} />{c.pr ? c.pr.name : "Sem impressora"}</div>
+                  <div className={"neo-lane" + (overLane === (pid || "none") ? " over" : "")} data-lane={pid}
+                    onDragOver={(e) => { e.preventDefault(); if (overLane !== (pid || "none")) setOverLane(pid || "none"); }}
+                    onDragLeave={() => setOverLane(null)}
+                    onDrop={(e) => { e.preventDefault(); setOverLane(null); const o = data.orders.find((x) => x.id === CC_DRAG.id); CC_DRAG.id = null; if (o && (o.printerId || "") !== pid) ccSendTo(o, pid); }}>
+                    {c.items.filter((it) => it.hours > 0).map((it, i) => {
+                      const left = (cum / W) * 100; cum += it.hours;
+                      const w = Math.max(2.5, (it.hours / W) * 100);
+                      const can = !it.parts;
+                      return (
+                        <div key={it.o.id + i} className={"neo-job " + (c.pr ? (i % 2 ? "b" : "a") : "g") + (it.late ? " late" : "")} style={{ left: Math.min(left, 97.5) + "%", width: Math.min(w, 100 - Math.min(left, 97.5)) + "%" }}
+                          draggable={can} onDragStart={can ? (e) => { CC_DRAG.id = it.o.id; try { e.dataTransfer.setData("text/plain", it.o.id); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* jsdom */ } } : undefined}
+                          title={`${projName(it.o)} × ${fmtN(it.o.qty)}${it.parts ? " (partes: " + it.parts.join(", ") + ")" : ""} · ${fmtN(it.hours, 1)}h · pronto ~${fmtDate(it.finish)}${it.o.dueDate ? " · entrega " + fmtDate(it.o.dueDate) : ""}${can ? "" : " · projeto em partes: troque a impressora de cada parte no pedido"}`}>
+                          {it.late ? "⚠ " : ""}{projName(it.o)} × {fmtN(it.o.qty)}{it.parts ? " · " + it.parts.join(", ") : ""}
+                        </div>
+                      );
+                    })}
+                    {c.items.every((it) => it.hours <= 0) && <div className="neo-job g" style={{ left: 0, width: "100%", justifyContent: "center" }}>{c.pr ? "livre · solte um pedido aqui" : "—"}</div>}
+                    <div className="neo-now" />
+                  </div>
+                </React.Fragment>
+              );
+            })}
+            <div className="neo-axis">{Array.from({ length: winDays + 1 }).map((_, d) => <span key={d}>{dayLabel(d)}</span>)}</div>
+          </div>
+        )}
+      </div>
+  );
+  if (so === "tarefas") return tarefas;
+  if (so === "linha") return linha;
+  /* v5.41: o que o Fil fala no balão, do mais urgente para o menos */
+  if (so === "fala") {
+    if (!nAv) return null;
+    const ordem = { late: 0, fil: 1, mat: 2, fix: 3, pay: 4, orc: 5 }, l = avisos.slice().sort((a, b) => (ordem[a.k] ?? 9) - (ordem[b.k] ?? 9)), t = l[vez % l.length];
+    return <><div>{t.text}</div>{t.go && <button className="neo-go" onClick={t.go}>{t.label}</button>}</>;
+  }
+  if (so === "avisos") return (
+    <div className="esc-avisos">
+      {nAv === 0 && <div className="neo-tip">Tudo em dia por aqui ✓ Nenhuma pendência urgente.</div>}
+      {avisos.map((t, i) => <div key={i} className={"esc-aviso " + (t.tone || "")}><div>{t.text}</div>{t.go && <button className="neo-go" onClick={t.go}>{t.label}</button>}</div>)}
+    </div>
+  );
   return (
     <div className="neo-cc">
       <div className="neo-hud neo-hero neo-hero2">
@@ -421,97 +550,10 @@ export function CommandCenter() {
           )}
         </div>
 
-        <div className="neo-hud neo-bot neo-tasks">
-          <div className="neo-ttl"><span className="neo-code">TAREFAS</span><b>A fazer</b><small>{tOpen.length ? `${tOpen.length}` : "nada pendente"}</small>
-            <a className="tk-me" title="Seu nome neste aparelho (aparece em quem anotou)" onClick={async () => { const v = await askText("Seu nome neste aparelho (aparece nas tarefas que você anotar):", myName); if (v != null) { try { localStorage.setItem("gestor3d-myname", v.trim()); } catch (e) {} setTick((x) => x + 1); } }}>{myName ? `anotando como ${myName}` : "quem é você?"} ✎</a></div>
-          <div className="tk-add">
-            <input className="tk-in" value={tk.text} placeholder='✎ Anotar… ex: "Orçamento Raquel – chaveiros"' onChange={(e) => setTk({ ...tk, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTask(); } }} />
-            <button className="tk-plus" onClick={addTask} disabled={!tk.text.trim()} title="Adicionar (Enter)"><Plus size={16} /></button>
-          </div>
-          <div className="tk-types">
-            {Object.entries(T_TYPES).map(([k, [ic, nm]]) => <button key={k} className={"tk-ty" + (tk.type === k ? " on" : "")} data-ty={k} onClick={() => setTk({ ...tk, type: tk.type === k ? "" : k })}>{ic} {nm}</button>)}
-            <button className={"tk-ty tk-moreb" + (tk.more || tk.due || tk.clientId ? " on" : "")} onClick={() => setTk({ ...tk, more: !tk.more })}>📅 prazo · 👤 cliente</button>
-          </div>
-          {tk.more && (
-            <div className="tk-more">
-              <div className="tk-due">{[["hoje", todayISO()], ["amanhã", addDays(todayISO(), 1)]].map(([l, v]) => <button key={l} className={"tk-ty" + (tk.due === v ? " on" : "")} onClick={() => setTk({ ...tk, due: tk.due === v ? "" : v })}>{l}</button>)}<input type="date" className="tk-date" value={tk.due} onChange={(e) => setTk({ ...tk, due: e.target.value })} /></div>
-              <div className="tk-cli"><Combo value={tk.clientId} onChange={(v) => setTk({ ...tk, clientId: v })} placeholder="— cliente (opcional) —" options={[{ value: "", label: "— sem cliente —" }, ...data.clients.map((c) => ({ value: c.id, label: c.name, sub: c.phone || "" }))]} /></div>
-            </div>
-          )}
-          <div className="tk-list">
-            {tOpen.length === 0 && <div className="tk-empty">Nada anotado. Escreva acima e aperte Enter ✓</div>}
-            {tOpen.map((t) => {
-              const ty = T_TYPES[t.type]; const c = t.clientId ? cliMap[t.clientId] : null; const late = t.due && t.due < todayISO();
-              return (
-                <div key={t.id} className={"tk-row" + (tDrag === t.id ? " drag" : "")} data-id={t.id} draggable={tEdit !== t.id}
-                  onDragStart={(e) => { setTDrag(t.id); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); } catch (x) {} }}
-                  onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); dropTask(t.id); }} onDragEnd={() => setTDrag(null)}>
-                  <span className="tk-grip" title="Arraste para mudar a ordem">⋮⋮</span>
-                  <input type="checkbox" className="tk-chk" checked={false} onChange={() => patchTask(t.id, { done: true, doneAt: new Date().toISOString(), doneBy: myName })} title="Feita" />
-                  <div className="tk-body">
-                    {tEdit === t.id
-                      ? <input className="tk-edit" autoFocus defaultValue={t.text} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.text) patchTask(t.id, { text: v }); setTEdit(null); }} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); if (e.key === "Escape") setTEdit(null); }} />
-                      : <div className="tk-txt" onClick={() => setTEdit(t.id)} title="Toque para editar">{ty && <span className="tk-tag" style={{ color: ty[2], borderColor: ca(ty[2], "66") }}>{ty[1].toUpperCase()}</span>}<b>{t.text}</b></div>}
-                    <div className="tk-meta">{c && <span>👤 {c.name}</span>}{t.due && <span className={late ? "late" : t.due === todayISO() ? "today" : ""}>📅 {dueTxt(t.due)}</span>}<span>{[t.by, agoTxt(t.at)].filter(Boolean).join(" ")}</span></div>
-                  </div>
-                  {t.type === "orc" && c && <button className="tk-go" onClick={() => setModal({ type: "quote", clientId: c.id })}>Fazer agora →</button>}
-                  {(t.type === "resp" || t.type === "cob") && c && c.phone && <button className="tk-go" onClick={() => waOpen(c.phone, `Olá, ${c.name.split(" ")[0]}! `)}>WhatsApp →</button>}
-                  <button className="tk-del" title="Apagar" onClick={async () => { if (await askConfirm(`Apagar a tarefa "${t.text}"?`)) setTasks((ts) => ts.filter((x) => x.id !== t.id)); }}><Trash2 size={13} /></button>
-                </div>
-              );
-            })}
-            {tDrag && tOpen.length > 1 && <div className="tk-endzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); dropTask(null); }}>soltar no fim</div>}
-          </div>
-          {tDone.length > 0 && (
-            <div className="tk-done">
-              <a onClick={() => setTDoneOpen(!tDoneOpen)}>{tDoneOpen ? "▾" : "▸"} Feitas ({tDone.length}) <small>somem depois de 7 dias</small></a>
-              {tDoneOpen && tDone.map((t) => (
-                <div key={t.id} className="tk-row done" data-id={t.id}>
-                  <input type="checkbox" className="tk-chk" checked onChange={() => patchTask(t.id, { done: false, doneAt: "", pos: tasks.reduce((m, x) => Math.max(m, num(x.pos)), 0) + 1 })} title="Voltar para a fazer" />
-                  <div className="tk-body"><div className="tk-txt"><s>{t.text}</s></div><div className="tk-meta"><span>feita {agoTxt(t.doneAt)}{t.doneBy ? ` · ${t.doneBy}` : ""}</span></div></div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {tarefas}
       </div>
 
-      <div className="neo-hud">
-        <div className="neo-ttl"><span className="neo-code">FILA</span><b>Linha do tempo de produção</b><small>{hpd}h de produção por dia · arraste um pedido para outra impressora</small></div>
-        {lanes.every((c) => c.items.length === 0) ? <div className="neo-empty">Nada na fila de produção.</div> : (
-          <div className="neo-tl">
-            {lanes.map((c) => {
-              const pid = c.pr ? c.pr.id : "";
-              let cum = 0;
-              return (
-                <React.Fragment key={pid || "none"}>
-                  <div className="neo-pn"><i className={c.hours > 0 ? "" : "off"} />{c.pr ? c.pr.name : "Sem impressora"}</div>
-                  <div className={"neo-lane" + (overLane === (pid || "none") ? " over" : "")} data-lane={pid}
-                    onDragOver={(e) => { e.preventDefault(); if (overLane !== (pid || "none")) setOverLane(pid || "none"); }}
-                    onDragLeave={() => setOverLane(null)}
-                    onDrop={(e) => { e.preventDefault(); setOverLane(null); const o = data.orders.find((x) => x.id === CC_DRAG.id); CC_DRAG.id = null; if (o && (o.printerId || "") !== pid) ccSendTo(o, pid); }}>
-                    {c.items.filter((it) => it.hours > 0).map((it, i) => {
-                      const left = (cum / W) * 100; cum += it.hours;
-                      const w = Math.max(2.5, (it.hours / W) * 100);
-                      const can = !it.parts;
-                      return (
-                        <div key={it.o.id + i} className={"neo-job " + (c.pr ? (i % 2 ? "b" : "a") : "g") + (it.late ? " late" : "")} style={{ left: Math.min(left, 97.5) + "%", width: Math.min(w, 100 - Math.min(left, 97.5)) + "%" }}
-                          draggable={can} onDragStart={can ? (e) => { CC_DRAG.id = it.o.id; try { e.dataTransfer.setData("text/plain", it.o.id); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* jsdom */ } } : undefined}
-                          title={`${projName(it.o)} × ${fmtN(it.o.qty)}${it.parts ? " (partes: " + it.parts.join(", ") + ")" : ""} · ${fmtN(it.hours, 1)}h · pronto ~${fmtDate(it.finish)}${it.o.dueDate ? " · entrega " + fmtDate(it.o.dueDate) : ""}${can ? "" : " · projeto em partes: troque a impressora de cada parte no pedido"}`}>
-                          {it.late ? "⚠ " : ""}{projName(it.o)} × {fmtN(it.o.qty)}{it.parts ? " · " + it.parts.join(", ") : ""}
-                        </div>
-                      );
-                    })}
-                    {c.items.every((it) => it.hours <= 0) && <div className="neo-job g" style={{ left: 0, width: "100%", justifyContent: "center" }}>{c.pr ? "livre · solte um pedido aqui" : "—"}</div>}
-                    <div className="neo-now" />
-                  </div>
-                </React.Fragment>
-              );
-            })}
-            <div className="neo-axis">{Array.from({ length: winDays + 1 }).map((_, d) => <span key={d}>{dayLabel(d)}</span>)}</div>
-          </div>
-        )}
-      </div>
+      {linha}
     </div>
   );
 }

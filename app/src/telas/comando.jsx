@@ -310,7 +310,7 @@ export function ProductionProgress({ o, compact }) {
 }
 
 /* so="tarefas" | "linha" | "avisos": devolve só essa parte (usado no escritório 3D) */
-export function CommandCenter({ so } = {}) {
+export function CommandCenter({ so, vez = 0 } = {}) {
   const { CC_DRAG, animPref, precosAuto, precosSt, isSale, assistantTips, canMoney, perm, lowMaterials, lowStock, cardWaitTotal, ccSendTo, cliMap, colorName, data, fmtDM, fmtDur, monthRevenue, parallelFinishHours, pendingOrdersList, printerJob, printerQueue, printingJob, projName, setDataQuiet, setModal, setTab, unpaidSales, waOpen } = useApp();
   const q = printerQueue();
   const hpd = q.hpd;
@@ -472,6 +472,12 @@ export function CommandCenter({ so } = {}) {
   );
   if (so === "tarefas") return tarefas;
   if (so === "linha") return linha;
+  /* v5.41: o que o Fil fala no balão, do mais urgente para o menos */
+  if (so === "fala") {
+    if (!nAv) return null;
+    const ordem = { late: 0, fil: 1, mat: 2, fix: 3, pay: 4, orc: 5 }, l = avisos.slice().sort((a, b) => (ordem[a.k] ?? 9) - (ordem[b.k] ?? 9)), t = l[vez % l.length];
+    return <><div>{t.text}</div>{t.go && <button className="neo-go" onClick={t.go}>{t.label}</button>}</>;
+  }
   if (so === "avisos") return (
     <div className="esc-avisos">
       {nAv === 0 && <div className="neo-tip">Tudo em dia por aqui ✓ Nenhuma pendência urgente.</div>}

@@ -103,6 +103,7 @@ export function criarFil(T, ax) {
   const sn = Math.sin, sobe = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
   const GRACAS = {
     acena: [3, (t) => ({ aL: 1.5, aC: 1.15 + sn(t * 11) * 0.38, aD: 0, rz: sn(t * 5.5) * 0.05, cara: "feliz" })],
+    recado: [10, (t) => t < 2.6 ? GRACAS.acena[1](t) : GRACAS.explica[1](t)], /* dá tchau e fala: a sala mostra o balão */
     carretel: [2.8, (t) => ({ aL: 1.35, bL: 1.35, aC: 0.1, bC: 0.1, aD: 0, bD: 0, y: -0.05, giro: -sobe(t, 0.25, 2.5) * Math.PI * 4, rz: sn(t * 9) * 0.05, cara: t < 2.3 ? "surpreso" : "feliz" })],
     danca: [4.6, (t) => { const s = sn(t * 6.2); return { rz: s * 0.17, y: Math.abs(s) * 0.09, aL: 1.0 + s * 0.6, bL: 1.0 - s * 0.6, aC: 1.1, bC: 1.1, pH: Math.max(0, s) * 0.55, pJ: Math.max(0, s) * 0.75, qH: Math.max(0, -s) * 0.55, qJ: Math.max(0, -s) * 0.75, ry: sn(t * 3.1) * 0.3, cara: "feliz" }; }],
     pulo: [1.9, (t) => { const v = (t - 0.4) / 0.75, no_ar = v > 0 && v < 1; return { y: t < 0.4 ? -0.2 * sobe(t, 0, 0.35) : no_ar ? 4 * v * (1 - v) * 0.95 : -0.16 * (1 - sobe(t, 1.2, 1.5)), volta: sobe(t, 0.38, 1.18) * Math.PI * 2, aL: no_ar ? 2.1 : 0.9, bL: no_ar ? 2.1 : 0.9, aC: 0.2, bC: 0.2, aD: 0, bD: 0, pJ: t < 0.4 ? 0.5 : 0.25, pH: t < 0.4 ? 0.25 : 0.1, qJ: t < 0.4 ? 0.5 : 0.25, qH: t < 0.4 ? 0.25 : 0.1, seco: 1, cara: "feliz" }; }],
@@ -161,6 +162,7 @@ export function criarFil(T, ax) {
     raiz, anda, posa, modo: () => modo,
     humor: (h) => { humor = CARAS[h] && h !== "dormindo" ? h : ({ explicando: "neutro", joinha: "feliz", piscando: "neutro" })[h] || "neutro"; },
     segura: (s) => { if (s === preso) return; preso = s; if (s) { alvo = null; fila = ["joinha", "explica"]; graca("pulo"); } else comeca("respira", 0.6); },
+    prende: () => { if (modo === "recado" && rel - t0 > 6) t0 = rel - 6; }, /* balão com o mouse em cima: continua falando */
     dorme: () => { if (modo === "dorme") return; giroAc = voltaAc = 0; alvo = null; fila = []; quer = pra_camera(); comeca("dorme", 1e9); },
     acorda: () => { if (modo === "dorme") graca("alonga"); },
     faz: (n) => { alvo = null; giroAc = voltaAc = 0; graca(n); }, /* usado nos testes */

@@ -4,6 +4,7 @@ import { fmt, fmtDate, fmtN, fotoUrl, num, useEffect, useRef, useState } from ".
 import { LOGO_NAV, LOGO_NAV_L } from "../base/cores-kits.jsx";
 import { useApp } from "../contexto.jsx";
 import { carregarThree, criarEscritorio } from "../ui/escritorio-cena.js";
+import { PhotoPrinter } from "../ui/comando-pecas.jsx";
 import { filHumor } from "../ui/mascote.jsx";
 import { isFilLow } from "../base/acabamentos.js";
 import { CommandCenter, PrinterQueueBoard } from "./comando.jsx";
@@ -21,13 +22,13 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
   const [pronta, setPronta] = useState(false);
   const [sel, setSel] = useState({ id: "geral", item: null, ponto: null });
   const [aberto, setAberto] = useState(false); /* celular: painel que sobe de baixo */
+  const [fala, setFala] = useState(null), falas = useRef(0), balaoRef = useRef(null), presa = useRef(false); /* balão do Fil */
   const [ajuda, setAjuda] = useState(() => { try { return !localStorage.getItem("gestor3d-sala-ajuda"); } catch (e) { return true; } }); /* dica do mouse: some depois do primeiro uso */
   const [janela, setJanela] = useState(true);
   const [, bate] = useState(0);
   useEffect(() => { const t = setInterval(() => bate((x) => x + 1), 20000); return () => clearInterval(t); }, []);
   const tem = (id) => canMoney || !DINHEIRO.includes(id);
   const abre = (id, item = null, ponto = null) => { if (!tem(id)) return; setSel({ id, item, ponto }); setJanela(true); setAberto(id !== "geral"); };
-  agora.current = { abre, tem, modal };
 
   /* ---- dados que a sala mostra ---- */
   const q = printerQueue();
@@ -38,12 +39,14 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
   const humor = filHumor(tips[0]);
   const paraSala = {
     fil: data.filaments.map((f) => ({ id: f.id, n: String(f.name).trim(), c: f.colorHex || "#8FA3A5", g: Math.round(num(f.stockG)), q: num(f.qtyG) || 1000, low: isFilLow(f, data.settings) })),
-    imp: trab.slice(0, 2).map(({ p, pj, j }) => ({ id: p.id, n: p.name, on: !!pj, pct: pj ? Math.round(pj.pct * 100) : 0, cor: (pj && pj.colors[0]) || "#14A6A4", fila: !!j })),
+    imp: trab.slice(0, 2).map(({ p, pj, j }) => ({ id: p.id, n: p.name, on: !!pj, pct: pj ? Math.round(pj.pct * 100) : 0, cor: (pj && pj.colors[0]) || "#14A6A4", cores: pj && pj.colors.length ? pj.colors.slice(0, 4) : ["#14A6A4"], forma: pj ? pj.shape : "", fila: !!j })),
     tar: (data.tasks || []).filter((t) => !t.done).slice().sort((a, b) => num(a.pos) - num(b.pos)).map((t) => ({ t: t.text, k: ({ orc: "Orçamento", resp: "Responder", imp: "Imprimir", ent: "Entregar", cob: "Cobrar", comp: "Comprar" })[t.type] || "Tarefa" })),
     cli: canMoney ? clientes.slice(0, 5).map((x) => ({ n: x.name, v: fmt(x.v) })) : [], semDinheiro: !canMoney,
     tv: canMoney ? { titulo: "Vendas · " + String(nomePeriodo).toLowerCase(), total: fmt(vendas.rev), sub: `${vendas.sales.length} venda${vendas.sales.length === 1 ? "" : "s"}`, meses: last6.map((m) => ({ m: String(m.mes).replace(".", ""), v: num(m.Faturamento) })) } : null,
     pro: naEstante, fila: pendingOrdersList.length, humor,
   };
+  const prontas = trab.filter((x) => x.pj && x.pj.hours > 0 && x.pj.left <= 0); /* impressão que já deve ter terminado: é o recado mais urgente */
+  agora.current = { abre, tem, modal, temFala: prontas.length + tips.length + lowMaterials.length > 0 };
   const chave = JSON.stringify(paraSala);
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
       const cel = () => window.matchMedia("(max-width:980px)").matches; /* mesmo limite do estilo */
       cena.current = criarEscritorio(T, {
         canvas: canvas.current, pontos: pontos.current, cel, parado: animPref === "off", logo: LOGO_NAV, pausa: () => !!agora.current.modal,
+        balao: () => balaoRef.current, temFala: () => agora.current.temFala, falaPresa: () => presa.current, onFala: (v) => { presa.current = false; setFala(v ? falas.current++ : null); },
         onMexeu: () => { try { localStorage.setItem("gestor3d-sala-ajuda", "1"); } catch (e) {} setAjuda(false); },
         area: () => cel()
           ? { l: 0, r: 0, t: kpis.current.offsetHeight + 8, b: painel.current.classList.contains("v") ? painel.current.offsetHeight : 62 }
@@ -86,6 +90,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     return (
       <div key={p.id} className="esc-imp" data-esc-imp={p.id}>
         <h3>{p.name}<small>{[p.brand, p.model].filter(Boolean).join(" ")}</small></h3>
+        {pj && <div className="esc-anim"><PhotoPrinter job={{ colors: pj.colors, pct: pj.pct, shape: pj.shape }} /></div>}
         <div className="esc-cx">
           {pj ? <><small>Imprimindo agora</small><b>{projName(pj.o)}{pj.pt ? ` · ${pj.pt.name || "Parte"}` : ""}{pj.qty > 1 ? ` · ${fmtN(pj.qty)}×` : ""}</b><Barra pct={pj.pct * 100} /><em>{fmtN(pj.pct * 100, 0)}% · {pj.hours <= 0 ? "sem tempo cadastrado" : pj.left > 0 ? `faltam ~${fmtDur(pj.left)}` : "deve ter terminado, registre"}</em>{pj.fils.length > 0 && <div className="esc-cores">{pj.fils.slice(0, 4).map((f) => <span key={f.id}><i style={{ background: f.colorHex }} />{colorName(f)}</span>)}</div>}</>
             : j ? <><small>Parada, com pedido na fila</small><b>{projName(j.o)}{j.it.parts ? " · " + j.it.parts.join(", ") : ""}</b><em>~{fmtN(j.it.hours, 1)} h{j.it.finish ? ` · pronto ~${fmtDM(j.it.finish)}` : ""}</em></>
@@ -175,6 +180,12 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
         <footer><button onClick={() => changeTheme(claro ? "dark" : "light")}>{claro ? "☾ Noite" : "☀ Dia"}</button><button onClick={() => onClassico("classico")}>Comando clássico</button></footer>
       </aside>
       <div className={"esc-jan" + (b ? " v" : "")} data-v={b ? "1" : ""} ref={jan}>{b && <><header>{b[0]}<button aria-label="Fechar" onClick={() => setJanela(false)}>×</button></header><section>{b[1]}</section></>}</div>
+      {fala != null && (() => { const x = fala < prontas.length ? prontas[fala] : null; return (
+        <div className="esc-balao" role="status" ref={balaoRef} onMouseEnter={() => { presa.current = true; }} onMouseLeave={() => { presa.current = false; }}>
+          <button className="fx" aria-label="Fechar recado" onClick={() => cena.current && cena.current.fil.faz("joinha")}>×</button>
+          <span className="oi">{x ? "Terminou!" : ["Oi, tudo bem?", "Olha só isso", "Um lembrete"][fala % 3]}</span>
+          {x ? <><div>A <b>{x.p.name}</b> já deve ter acabado <b>{projName(x.pj.o)}</b>.</div><button className="neo-go" onClick={() => abre("imp", x.p.id)}>Ver impressora</button></> : <CommandCenter so="fala" vez={Math.max(0, fala - prontas.length)} />}
+        </div>); })()}
       <div className="esc-dica" ref={dica} />
     </div>
   );

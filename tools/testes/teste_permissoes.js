@@ -22,7 +22,7 @@ let ok = 0, bad = 0; const check = (c, m) => { if (c) { ok++; console.log('  ✓
     return r.abort(); });
   await p.goto('http://app.local/'); await p.waitForTimeout(1500);
   const seed = fs.readFileSync(SEED, 'utf8');
-  await p.evaluate(src => { (0, eval)(src); const d = window.__buildDemoData(); d.settings.ownerName = 'André'; localStorage.clear(); localStorage.setItem('__fake_role', 'admin');
+  await p.evaluate(src => { (0, eval)(src); const d = window.__buildDemoData(); d.settings.ownerName = 'André'; localStorage.clear(); localStorage.setItem('__fake_role', 'admin'); localStorage.setItem('gestor3d-anim', 'off');
     localStorage.setItem('gestor3d-data-v1', JSON.stringify(d)); localStorage.setItem('__fake_store', JSON.stringify({ data: d, updated_at: new Date().toISOString() })); }, seed);
   await p.reload(); await p.waitForTimeout(3500);
   const hide = () => p.evaluate(() => { document.querySelectorAll('*').forEach(e => { if (e.children.length === 0 && /Backup automático/.test(e.textContent)) { let x = e; while (x && x !== document.body && getComputedStyle(x).position !== 'fixed') x = x.parentElement; if (x && x !== document.body) x.style.display = 'none'; } }); });

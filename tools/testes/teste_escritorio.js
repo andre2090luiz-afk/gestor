@@ -13,7 +13,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${srv.address().port}/`;
   const br = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const abrir = async (ctxOp, sem3d) => {
+  const abrir = async ({ quieto, ...ctxOp }, sem3d) => { /* quieto = animação desligada em Configurações */
     const c = await br.newContext({ serviceWorkers: "block", ...ctxOp }), p = await c.newPage(); p.erros = [];
     p.on("pageerror", (e) => p.erros.push(e.message)); p.on("dialog", (d) => d.accept());
     await p.route("**/*", (r) => {
@@ -26,7 +26,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
       return r.abort();
     });
     await p.goto(base + "index.html"); await p.waitForTimeout(800);
-    await p.evaluate(([s, k]) => { (0, eval)(s); localStorage.setItem(k, JSON.stringify(window.__buildDemoData())); }, [SEED, KEY]);
+    await p.evaluate(([s, k, q]) => { (0, eval)(s); localStorage.setItem(k, JSON.stringify(window.__buildDemoData())); if (q) localStorage.setItem("teste-gestor3d-anim", "off"); }, [SEED, KEY, !!quieto]);
     await p.reload(); await p.waitForFunction(sem3d ? () => document.querySelector(".neo-cc") : () => document.querySelector(".esc") && document.querySelector(".esc").__cena, null, { timeout: 30000 });
     await p.waitForTimeout(4200); /* abertura animada */
     p.dados = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
@@ -38,7 +38,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
   };
 
   const setores = async () => {
-    const p = await abrir({ viewport: { width: 1440, height: 860 }, reducedMotion: "reduce" }), t = (m) => "computador: " + m;
+    const p = await abrir({ viewport: { width: 1440, height: 860 }, quieto: true }), t = (m) => "computador: " + m;
     const painel = () => p.locator(".esc-corpo").innerText();
     check(await p.locator(".esc-nav [data-setor]").count() === 10, t("10 setores na barra"));
     await p.foto("pc_geral");
@@ -48,7 +48,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(!p.erros.length, t("nenhum erro nos setores"));
   };
   const pc = async () => {
-    const p = await abrir({ viewport: { width: 1280, height: 760 }, reducedMotion: "reduce" }), t = (m) => "computador: " + m;
+    const p = await abrir({ viewport: { width: 1280, height: 760 }, quieto: true }), t = (m) => "computador: " + m;
     const d = await p.dados();
     await p.noObjeto("imp", d.printers[0].id);
     check(await p.locator(`[data-esc-imp="${d.printers[0].id}"]`).count() === 1, t("clicar na impressora na sala abre os dados dela"));
@@ -86,10 +86,15 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(!p.erros.length, t("nenhum erro" + (p.erros[0] ? ": " + p.erros[0] : "")));
   };
   const cel = async () => {
-    const p = await abrir({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }), t = (m) => "celular: " + m;
+    const p = await abrir({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce", deviceScaleFactor: 1 }), t = (m) => "celular: " + m;
+    /* o Windows do André pede "reduzir movimento": a sala segue só a opção do Gestor, então aqui tudo tem de se mexer */
+    const b0 = await p.evaluate(() => document.querySelector(".esc").__cena.info().bicos); let b1 = b0; for (let i = 0; i < 8 && Math.abs(b1[0] - b0[0]) < 0.02; i++) { await p.waitForTimeout(400); b1 = await p.evaluate(() => document.querySelector(".esc").__cena.info().bicos); }
+    check(Math.abs(b1[0] - b0[0]) >= 0.02, t("impressora se mexe mesmo com o Windows em reduzir movimento"));
+    await p.waitForSelector(".esc-balao", { timeout: 25000 }).catch(() => {}); await p.waitForTimeout(600); check((await p.locator(".esc-balao").innerText().catch(() => "")).length > 25, t("o Fil abre o balão com um recado"));
     await p.foto("cel_geral");
-    const fil = () => p.evaluate(() => document.querySelector(".esc").__cena.info()), f0 = await fil(); let f1 = f0;
-    for (let i = 0; i < 24 && Math.hypot(f1.fil.x - f0.fil.x, f1.fil.z - f0.fil.z) < 0.3; i++) { await p.waitForTimeout(700); f1 = await fil(); }
+    const fil = () => p.evaluate(() => document.querySelector(".esc").__cena.info()), f0 = await fil();
+    /* adianta 40 s do passeio dele (sem placa de vídeo o relógio da sala anda devagar) */
+    await p.evaluate(() => { const c = document.querySelector(".esc").__cena; for (let i = 0; i < 1000; i++) c.fil.anda(0.04); }); const f1 = await fil();
     check(Math.hypot(f1.fil.x - f0.fil.x, f1.fil.z - f0.fil.z) >= 0.3, t("o Fil anda pela sala"));
     await p.setor("imp"); check(await p.locator(".esc-dir.v").count() === 1, t("tocar no setor sobe o painel")); await p.foto("cel_imp");
     await p.locator(".esc-x").click(); await p.waitForTimeout(500); check(await p.locator(".esc-dir.v").count() === 0, t("X fecha o painel"));
@@ -103,7 +108,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(!p.erros.length, t("nenhum erro" + (p.erros[0] ? ": " + p.erros[0] : "")));
   };
   const sem = async () => { const p = await abrir({ viewport: { width: 1366, height: 860 } }, true); check(await p.locator(".neo-cc").count() === 1 && await p.locator(".esc").count() === 0 && !p.erros.length, "sem 3D no aparelho: abre o Comando clássico sozinho"); };
-  /* reducedMotion nas telas grandes: sem placa de vídeo a câmera animada levaria minutos; o celular testa com movimento */
+  /* animação desligada nas telas grandes: sem placa de vídeo a câmera animada levaria minutos; o celular testa com movimento */
   for (const r of await Promise.allSettled([setores(), pc(), cel(), sem()])) if (r.status === "rejected") check(false, String(r.reason).slice(0, 400));
   await br.close(); srv.close();
   console.log(`\nResultado: ${ok} passaram, ${bad} falharam`); process.exit(bad ? 1 : 0);

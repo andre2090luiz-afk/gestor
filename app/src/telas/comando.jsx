@@ -322,7 +322,7 @@ export function CommandCenter({ so, vez = 0 } = {}) {
   const queueDays = queueH > 0 ? Math.max(1, Math.ceil((data.printers.length > 1 ? parallelFinishHours(0) : queueH) / hpd)) : 0;
   const inProd = pendingOrdersList.filter((o) => !o.fromStock).length;
   const toReceive = unpaidSales.reduce((s, o) => s + num(o.price), 0);
-  const tips = assistantTips(q).filter((t) => canMoney || t.k !== "pay"); /* v5.12: sem financeiro, não mostra valores a receber */
+  const tips = assistantTips(q).filter((t) => canMoney || !["pay", "fix"].includes(t.k)); /* v5.12: sem financeiro, não mostra valores a receber */
   const lanes = [...q.cols, ...(q.none.items.length ? [q.none] : [])];
   const maxH = Math.max(0, ...lanes.map((c) => c.hours));
   const winDays = Math.max(2, Math.ceil(maxH / hpd));

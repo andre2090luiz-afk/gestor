@@ -27,6 +27,15 @@ html = html.replace(/((?:const|var|let)\s+|,)SB_ANON\s*=\s*"[^"]*"/, (m, k) => k
 must(!html.includes(REAL_REF), "a versao de teste ainda aponta para a nuvem REAL");
 must(!/"gestor3d/.test(html), "sobrou chave sem o prefixo teste-");
 html = html.replace(/<title>Gestor PrintAR 3D[^<]*<\/title>/, "<title>TESTE · Gestor PrintAR 3D</title>");
+/* v5.46: a cópia de teste não tem nuvem, então o totem do Site (sala 3D) mostra visitas e avisos inventados. As peças vêm dos projetos da própria cópia */
+const exemploSite = `<script>(function(){var h=new Date().toLocaleDateString("sv-SE",{timeZone:"America/Cuiaba"}),t=Date.parse(h+"T12:00:00Z"),v=[],i,p;
+for(i=0;i<200;i++){p=Math.max(0,Math.round(34-i*.13+9*Math.sin(i*1.7)+6*Math.sin(i*.9)));v.push({dia:new Date(t-i*864e5).toISOString().slice(0,10),pessoas:p,acessos:Math.round(p*1.7)});}
+var e=function(id,tipo,nome,horas,dados){return{id:id,tipo:tipo,nome:nome,contato:"",situacao:"pendente",criada_em:new Date(Date.now()-horas*36e5).toISOString(),dados:dados};};
+window.__siteExemplo={ligado:true,estado:"ok",pendentes:4,historico:v,painel:{endereco:"",visitas:v.slice(0,31),mexido:new Date(Date.now()-5*36e5).toISOString()},entradas:[
+e("x1","pedido","Cliente exemplo 1",2,{total:119.8,itens:[{nome:"Peça de exemplo",quantidade:2}]}),e("x2","pedido","Cliente exemplo 2",9,{total:45,itens:[{nome:"Outra peça",quantidade:1}]}),
+e("x3","ideia","Cliente exemplo 3",26,{descricao:"Queria um suporte com o nome da loja"}),e("x4","avaliacao","Cliente exemplo 4",40,{nota:5,comentario:"Chegou lindo"})]};})();</script>`;
+must(html.includes("</title>"), "nao achei </title>");
+html = html.replace("</title>", () => "</title>" + exemploSite);
 const banner = '<div id="faixa-teste" style="position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#FFD400;color:#111;font:600 12px/1.6 system-ui,sans-serif;text-align:center;pointer-events:none">VERSÃO DE TESTE · os dados daqui não são os do Gestor oficial</div>';
 const i = html.lastIndexOf("</body>");
 must(i > 0, "nao achei </body>");

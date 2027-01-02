@@ -1,6 +1,6 @@
 /* v5.39: tela Comando como o escritório da PrintAR em 3D.
    A sala (desenho) fica em ui/escritorio-cena.js; aqui ficam os dados, os painéis e os botões. */
-import { fmt, fmtDate, fmtN, fotoUrl, num, useEffect, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
+import { fmt, fmtDate, fmtN, fotoUrl, num, todayISO, useEffect, useRef, useState } from "../base/ordenacao-icones-nuvem.jsx";
 import { LOGO_NAV, LOGO_NAV_L } from "../base/cores-kits.jsx";
 import { useApp } from "../contexto.jsx";
 import { carregarThree, criarEscritorio } from "../ui/escritorio-cena.js";
@@ -9,14 +9,14 @@ import { filHumor } from "../ui/mascote.jsx";
 import { isFilLow } from "../base/acabamentos.js";
 import { CommandCenter, PrinterQueueBoard } from "./comando.jsx";
 
-const SETORES = [["geral", "Visão geral"], ["imp", "Impressoras"], ["fil", "Filamentos"], ["tar", "Tarefas"], ["cli", "Clientes"], ["ven", "Vendas"], ["cxa", "Caixa"], ["pro", "Produtos"], ["exp", "Fila e pedidos"], ["mat", "Embalagens"]];
+const SETORES = [["geral", "Visão geral"], ["imp", "Impressoras"], ["fil", "Filamentos"], ["tar", "Tarefas"], ["cli", "Clientes"], ["ven", "Vendas"], ["cxa", "Caixa"], ["pro", "Produtos"], ["exp", "Lista de espera"], ["mat", "Embalagens"]];
 const TITULO = { ...Object.fromEntries(SETORES), cli: "Melhores clientes", cxa: "A receber", fil0: "Recados do Fil" };
 const DINHEIRO = ["cli", "ven", "cxa"];
 const Ln = ({ a, b, c }) => <div className="esc-ln"><span>{a}</span><b className={c || ""}>{b}</b></div>;
 const Barra = ({ pct, tom }) => <div className="esc-bar"><i className={tom || ""} style={{ width: Math.max(0, Math.min(100, pct)) + "%" }} /></div>;
 
 export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, vendas, diasMes, meta, maquinas, onClassico }) {
-  const { animPref, assistantTips, canMoney, canTab, changeTheme, cliMap, colorName, data, fmtDM, fmtDur, isPartsProj, last6, lowMaterials, lowStock, modal, monthRevenue, notify, pendingOrdersList, printerJob, printerQueue, printingJob, prodQty, projMap, projName, salesOrders, saveState, setModal, setTab, startPrinting, stopPrinting, stockTotal, theme, unpaidSales } = useApp();
+  const { animPref, assistantTips, canMoney, canTab, changeTheme, cliMap, colorName, data, fmtDM, fmtDur, isPartsProj, last6, lowMaterials, lowStock, modal, monthRevenue, notify, partPrinted, pendingOrdersList, printedOf, printerJob, printerQueue, printingJob, prodQty, projMap, projName, salesOrders, saveState, setModal, setTab, startPrinting, stopPrinting, stockTotal, theme, unpaidSales } = useApp();
   const raiz = useRef(null), canvas = useRef(null), pontos = useRef(null), jan = useRef(null), linha = useRef(null), mapaImg = useRef(null), mapaCaixa = useRef(null), dica = useRef(null), kpis = useRef(null), painel = useRef(null), nav = useRef(null), corpo = useRef(null);
   const cena = useRef(null), agora = useRef({});
   const [pronta, setPronta] = useState(false);
@@ -34,8 +34,30 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
   const q = printerQueue();
   const trab = data.printers.map((p, i) => { const c = q.cols[i]; return { p, c, pj: printingJob(p.id), j: c ? printerJob(c) : null }; });
   const estoque = data.products.filter((x) => num(x.qty) > 0 && projMap[x.projectId]).map((x) => ({ id: x.projectId, n: projMap[x.projectId].name, q: num(x.qty), foto: projMap[x.projectId].image }));
-  const naEstante = (() => { const vistos = new Set(), l = []; const poe = (id, n, foto) => { if (id && !vistos.has(id) && l.length < 10) { vistos.add(id); l.push({ id, n: String(n).trim(), foto: foto ? fotoUrl(foto) : "" }); } }; estoque.forEach((x) => poe(x.id, x.n, x.foto)); return l; })();
-  const tips = assistantTips(q).filter((t) => canMoney || t.k !== "pay");
+  /* lista de espera: um pedido por linha, na ordem da entrega. O que está imprimindo agora sai da conta; o que falta do mesmo pedido continua esperando */
+  const hoje = todayISO();
+  const espera = (() => {
+    const m = new Map();
+    [...q.cols, q.none].forEach((c) => c.items.forEach((it) => {
+      const o = it.o; let h = it.hours, n = Math.max(0, num(o.qty) - printedOf(o));
+      if (o.quickQ) { if (it.run) return; n = num(o.qty); }
+      else if (it.parts) {
+        if (it.run) { h = 0; it.pids.forEach((id) => { const pt = it.p.parts.find((x) => x.id === id), r = (o.printing || []).find((x) => x.partId === id); h += num(pt.hours) * Math.max(0, num(o.qty) - partPrinted(o, id) - (r ? Math.max(1, num(r.qty)) : 0)); }); if (h <= 0) return; }
+      } else {
+        const naMaq = (o.printing || []).reduce((s, x) => s + Math.max(1, num(x.qty)), 0);
+        n = Math.max(0, n - naMaq); if (n <= 0) return; h = (it.p ? num(it.p.hours) : 0) * n;
+      }
+      const e = m.get(o.id) || { o, n, h: 0, imps: [], aperto: false };
+      e.h += h; e.aperto = e.aperto || it.late;
+      const nome = c.pr ? c.pr.name : "sem impressora"; if (!e.imps.includes(nome)) e.imps.push(nome); m.set(o.id, e);
+    }));
+    return [...m.values()].map((e) => ({ ...e, atrasado: !!(e.o.dueDate && e.o.dueDate < hoje) })).sort((a, b) => ((a.o.dueDate || "9999") + a.o.date < (b.o.dueDate || "9999") + b.o.date ? -1 : 1));
+  })();
+  const nomeFila = (e) => String(projName(e.o)).trim() + (e.n > 1 ? ` × ${fmtN(e.n)}` : "");
+  const subFila = (e) => [cliMap[e.o.clientId] ? cliMap[e.o.clientId].name : e.o.dest === "estoque" ? "para estoque" : "", e.imps.join(" + ")].filter(Boolean).join(" · ");
+  const horasFila = (e) => e.h > 0 ? `~${fmtN(e.h, 1)} h` : "sem tempo";
+  const entFila = (e) => e.o.dueDate ? (e.atrasado ? "atrasado " : "entrega ") + fmtDM(e.o.dueDate) : "sem data";
+  const tips = assistantTips(q).filter((t) => canMoney || !["pay", "fix"].includes(t.k));
   const humor = filHumor(tips[0]);
   const paraSala = {
     fil: data.filaments.map((f) => ({ id: f.id, n: String(f.name).trim(), c: f.colorHex || "#8FA3A5", g: Math.round(num(f.stockG)), q: num(f.qtyG) || 1000, low: isFilLow(f, data.settings) })),
@@ -43,7 +65,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     tar: (data.tasks || []).filter((t) => !t.done).slice().sort((a, b) => num(a.pos) - num(b.pos)).map((t) => ({ t: t.text, k: ({ orc: "Orçamento", resp: "Responder", imp: "Imprimir", ent: "Entregar", cob: "Cobrar", comp: "Comprar" })[t.type] || "Tarefa" })),
     cli: canMoney ? clientes.slice(0, 5).map((x) => ({ n: x.name, v: fmt(x.v) })) : [], semDinheiro: !canMoney,
     tv: canMoney ? { titulo: "Vendas · " + String(nomePeriodo).toLowerCase(), total: fmt(vendas.rev), sub: `${vendas.sales.length} venda${vendas.sales.length === 1 ? "" : "s"}`, meses: last6.map((m) => ({ m: String(m.mes).replace(".", ""), v: num(m.Faturamento) })) } : null,
-    pro: naEstante, fila: pendingOrdersList.length, humor,
+    fila: pendingOrdersList.length, humor, espera: { l: espera.slice(0, 5).map((e) => ({ n: nomeFila(e), sub: subFila(e), ent: entFila(e), tempo: horasFila(e), late: e.atrasado || e.aperto })), n: espera.length, imp: trab.filter((x) => x.pj).length, h: fmtN(espera.reduce((s, e) => s + e.h, 0), 0), atr: espera.filter((e) => e.atrasado).length },
   };
   const prontas = trab.filter((x) => x.pj && x.pj.hours > 0 && x.pj.left <= 0); /* impressão que já deve ter terminado: é o recado mais urgente */
   agora.current = { abre, tem, modal, temFala: prontas.length + tips.length + lowMaterials.length > 0 };
@@ -142,7 +164,8 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
       {estoque.slice().sort((a, b) => b.q - a.q).map((x) => <button key={x.id} className={"esc-li" + (sel.item === x.id ? " on" : "")} onClick={() => abre("pro", x.id)}>{x.foto && <img src={fotoUrl(x.foto)} alt="" loading="lazy" />}<div><b>{x.n}</b></div><span>{fmtN(x.q)} un</span></button>)}
       <Ir id="prod">Abrir Estoque de Produtos</Ir>{pecas.rankProdutos && <>{pecas.periodo}{pecas.rankProdutos}</>}
     </>,
-    exp: () => <><h3>Fila das impressoras</h3><PrinterQueueBoard /><CommandCenter so="linha" /><Ir id="ped">Abrir Pedidos</Ir><Ir id="pen">Abrir Pendências</Ir></>,
+    exp: () => <><h3>Próximas impressões<small>{espera.length} pedido{espera.length === 1 ? "" : "s"}</small></h3>{espera.length === 0 && <div className="neo-tip">Nada esperando impressão.</div>}{espera.map((e, i) => <button key={e.o.id} data-esc-espera={e.o.id} title="Registrar impressão" className="esc-li" onClick={() => setModal({ type: "print", orderId: e.o.id })}><i style={{ width: 28, height: 28, flex: "none", borderRadius: 99, display: "grid", placeItems: "center", font: "700 14px 'Space Grotesk',sans-serif", color: "#fff", background: e.atrasado || e.aperto ? "#C9560A" : "#0C7F7C" }}>{i + 1}</i><div><b>{nomeFila(e)}</b><small style={{ display: "block" }}>{subFila(e)}</small><small style={{ display: "block" }} className={e.atrasado || e.aperto ? "lar" : ""}>{entFila(e)}{e.aperto && !e.atrasado ? " · pode não dar tempo" : ""}</small></div><span>{horasFila(e)}</span></button>)}
+      <h3>Organizar por impressora</h3><PrinterQueueBoard /><CommandCenter so="linha" /><Ir id="ped">Abrir Pedidos</Ir><Ir id="pen">Abrir Pendências</Ir></>,
     mat: () => <><h3>Materiais e embalagens<small>{lowMaterials.length ? `${lowMaterials.length} acabando` : "tudo em dia"}</small></h3>{data.materials.slice().sort((a, b) => num(a.stock) / Math.max(1, num(a.minStock)) - num(b.stock) / Math.max(1, num(b.minStock))).map((m) => { const low = lowMaterials.some((x) => x.id === m.id); return <button key={m.id} className="esc-li" onClick={() => setModal({ type: "buy", materialId: m.id })} title="Onde comprar"><div><b>{String(m.name).trim()}</b><small>mínimo {fmtN(m.minStock)} · onde comprar</small></div><span className={low ? "lar" : ""}>{fmtN(m.stock)} un</span></button>; })}<Ir id="stk">Abrir Estoque de Material</Ir></>,
     fil0: () => <CommandCenter so="avisos" />,
   };
@@ -150,9 +173,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     /* impressora não abre janelinha: ela cobria a animação, e o painel já mostra tudo */
     if (sel.id === "fil") return filSel ? [String(filSel.name).trim(), <><Ln a="Restam" b={fmtN(filSel.stockG) + " g"} /><Barra pct={num(filSel.stockG) / Math.max(1, num(filSel.qtyG)) * 100} tom={isFilLow(filSel, data.settings) ? "o" : ""} /></>] : ["Filamentos", <><Ln a="Carretéis" b={data.filaments.length} /><Ln a="Acabando" b={lowStock.length} c={lowStock.length ? "lar" : ""} /></>];
     if (sel.id === "cli") { const x = clientes[sel.item]; return x && [x.name, <><Ln a="Posição" b={sel.item + 1 + "º lugar"} /><Ln a="Comprou" b={fmt(x.v)} /><Ln a="Período" b={nomePeriodo} /></>]; }
-    if (sel.id === "pro") return proSel && [proSel.name, <Ln a="No estoque" b={fmtN(prodQty(proSel.id)) + " un"} />];
     if (sel.id === "cxa") return ["A receber", <><Ln a="Total" b={fmt(receber)} c="lar" /><Ln a="Clientes" b={porCliente.length} /></>];
-    if (sel.id === "exp") return ["Fila e pedidos", <><Ln a="Em produção" b={pendingOrdersList.length} /><Ln a="Tempo de fila" b={fmtN(q.cols.reduce((s, c) => s + c.hours, 0) + q.none.hours, 1) + " h"} /></>];
     return null;
   };
   const b = janela ? balao() : null;

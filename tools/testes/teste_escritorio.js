@@ -56,6 +56,15 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(await p.locator(`[data-esc-fil]`).count() === 1, t("clicar numa caixa abre um filamento"));
     const ruim = await p.evaluate(() => document.querySelector(".esc").__cena.confere());
     check(!ruim.length, t("impressoras da estante completas em todos os formatos de peça" + (ruim.length ? ": " + ruim.join(", ") : "")));
+    /* lista de espera: a mesma fila no monitor e no painel, sem o que já está imprimindo, na ordem da entrega */
+    const feito = ["Concluído", "Entregue", "Cancelado"], dia = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), pj = d.projects.find((x) => !(x.parts || []).length && +x.hours > 0), i1 = d.printers[0].id;
+    const novo = (id, qty, due, extra) => ({ id, ts: "2026-01-01T10:00", date: "2026-01-01", qty, price: "10", cost: "1", dest: "venda", status: "Em produção", dueDate: due, clientId: d.clients[0].id, printerId: i1, projectId: pj.id, ...extra });
+    d.orders = d.orders.filter((o) => feito.includes(o.status)).concat([novo("z2", 1, dia(9)), novo("z1", 2, dia(-3)), novo("z4", 1, ""), novo("z3", 5, dia(20), { printing: [{ partId: "", printerId: i1, qty: 2, at: new Date().toISOString() }] }), novo("z5", 1, dia(2), { printerId: d.printers[1].id, printing: [{ partId: "", printerId: d.printers[1].id, qty: 1, at: new Date().toISOString() }] })]);
+    await p.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(d)]); await p.reload(); await p.waitForFunction(() => document.querySelector(".esc") && document.querySelector(".esc").__cena); await p.waitForTimeout(2500);
+    await p.noObjeto("exp"); const lin = p.locator("[data-esc-espera]"), ids = await lin.evaluateAll((l) => l.map((x) => x.dataset.escEspera)), txt = await lin.allInnerTexts();
+    check(ids.join() === "z1,z2,z3,z4", t("clicar no monitor abre a lista de espera na ordem da entrega" + (ids.join() === "z1,z2,z3,z4" ? "" : ": " + ids.join())));
+    check(/atrasado/.test(txt[0]) && /× 3/.test(txt[2]) && /sem data/.test(txt[3]), t("lista mostra atrasado, só o que falta imprimir e pedido sem data")); await p.foto("pc_espera");
+    await lin.first().click(); await p.waitForTimeout(600); check(await p.locator(".neo-ov, .neo-dlg").count() > 0, t("clicar num pedido da lista abre o registro")); await p.reload(); await p.waitForFunction(() => document.querySelector(".esc") && document.querySelector(".esc").__cena); await p.waitForTimeout(2500);
     /* tarefa */
     await p.setor("tar"); const antes = (d.tasks || []).length;
     const cx = p.locator(".esc-corpo .tk-in").first();

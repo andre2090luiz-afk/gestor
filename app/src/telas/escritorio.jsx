@@ -8,15 +8,17 @@ import { PhotoPrinter } from "../ui/comando-pecas.jsx";
 import { filHumor } from "../ui/mascote.jsx";
 import { isFilLow } from "../base/acabamentos.js";
 import { CommandCenter, PrinterQueueBoard } from "./comando.jsx";
+import { PainelSite, resumoSite } from "./escritorio-site.jsx";
+import { fotoDoSite } from "../base/site.js";
 
-const SETORES = [["geral", "Visão geral"], ["imp", "Impressoras"], ["fil", "Filamentos"], ["tar", "Tarefas"], ["cli", "Clientes"], ["ven", "Vendas"], ["cxa", "Caixa"], ["pro", "Produtos"], ["exp", "Lista de espera"], ["mat", "Embalagens"]];
+const SETORES = [["geral", "Visão geral"], ["imp", "Impressoras"], ["fil", "Filamentos"], ["tar", "Tarefas"], ["cli", "Clientes"], ["ven", "Vendas"], ["cxa", "Caixa"], ["site", "Site"], ["pro", "Produtos"], ["exp", "Lista de espera"], ["mat", "Embalagens"]];
 const TITULO = { ...Object.fromEntries(SETORES), cli: "Melhores clientes", cxa: "A receber", fil0: "Recados do Fil" };
 const DINHEIRO = ["cli", "ven", "cxa"];
 const Ln = ({ a, b, c }) => <div className="esc-ln"><span>{a}</span><b className={c || ""}>{b}</b></div>;
 const Barra = ({ pct, tom }) => <div className="esc-bar"><i className={tom || ""} style={{ width: Math.max(0, Math.min(100, pct)) + "%" }} /></div>;
 
 export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, vendas, diasMes, meta, maquinas, onClassico }) {
-  const { animPref, assistantTips, canMoney, canTab, changeTheme, cliMap, colorName, data, fmtDM, fmtDur, isPartsProj, last6, lowMaterials, lowStock, modal, monthRevenue, notify, partPrinted, pendingOrdersList, printedOf, printerJob, printerQueue, printingJob, prodQty, projMap, projName, salesOrders, saveState, setModal, setTab, startPrinting, stopPrinting, stockTotal, theme, unpaidSales } = useApp();
+  const { animPref, assistantTips, canMoney, canTab, changeTheme, cliMap, colorName, data, fmtDM, fmtDur, isPartsProj, last6, lowMaterials, lowStock, modal, monthRevenue, notify, partPrinted, pendingOrdersList, printedOf, printerJob, printerQueue, printingJob, prodQty, projMap, projName, salesOrders, saveState, setModal, setTab, site: siteReal, startPrinting, stopPrinting, stockTotal, theme, unpaidSales } = useApp();
   const raiz = useRef(null), canvas = useRef(null), pontos = useRef(null), jan = useRef(null), linha = useRef(null), mapaImg = useRef(null), mapaCaixa = useRef(null), dica = useRef(null), kpis = useRef(null), painel = useRef(null), nav = useRef(null), corpo = useRef(null);
   const cena = useRef(null), agora = useRef({});
   const [pronta, setPronta] = useState(false);
@@ -27,7 +29,9 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
   const [janela, setJanela] = useState(true);
   const [, bate] = useState(0);
   useEffect(() => { const t = setInterval(() => bate((x) => x + 1), 20000); return () => clearInterval(t); }, []);
-  const tem = (id) => canMoney || !DINHEIRO.includes(id);
+  const tem = (id) => id === "site" ? canTab("site") : canMoney || !DINHEIRO.includes(id);
+  /* cópia de teste não tem nuvem: lá o build cria window.__siteExemplo (tools/build_teste.js). No oficial isso não existe */
+  const exemplo = window.__siteExemplo, site = exemplo ? { ...exemplo, pecas: data.projects.filter((p) => p.active !== false).sort((a, b) => !!b.image - !!a.image).slice(0, 26).map((p, i) => ({ id: p.id, nome: p.name, publicado: i < 24, fotos: p.image ? { frente: p.id } : {} })) } : siteReal;
   const abre = (id, item = null, ponto = null) => { if (!tem(id)) return; setSel({ id, item, ponto }); setJanela(true); setAberto(id !== "geral"); };
 
   /* ---- dados que a sala mostra ---- */
@@ -65,10 +69,10 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     tar: (data.tasks || []).filter((t) => !t.done).slice().sort((a, b) => num(a.pos) - num(b.pos)).map((t) => ({ t: t.text, k: ({ orc: "Orçamento", resp: "Responder", imp: "Imprimir", ent: "Entregar", cob: "Cobrar", comp: "Comprar" })[t.type] || "Tarefa" })),
     cli: canMoney ? clientes.slice(0, 5).map((x) => ({ n: x.name, v: fmt(x.v) })) : [], semDinheiro: !canMoney,
     tv: canMoney ? { titulo: "Vendas · " + String(nomePeriodo).toLowerCase(), total: fmt(vendas.rev), sub: `${vendas.sales.length} venda${vendas.sales.length === 1 ? "" : "s"}`, meses: last6.map((m) => ({ m: String(m.mes).replace(".", ""), v: num(m.Faturamento) })) } : null,
-    fila: pendingOrdersList.length, humor, espera: { l: espera.slice(0, 5).map((e) => ({ n: nomeFila(e), sub: subFila(e), ent: entFila(e), tempo: horasFila(e), late: e.atrasado || e.aperto })), n: espera.length, imp: trab.filter((x) => x.pj).length, h: fmtN(espera.reduce((s, e) => s + e.h, 0), 0), atr: espera.filter((e) => e.atrasado).length },
+    site: canTab("site") ? resumoSite(site) : null, fila: pendingOrdersList.length, humor, espera: { l: espera.slice(0, 5).map((e) => ({ n: nomeFila(e), sub: subFila(e), ent: entFila(e), tempo: horasFila(e), late: e.atrasado || e.aperto })), n: espera.length, imp: trab.filter((x) => x.pj).length, h: fmtN(espera.reduce((s, e) => s + e.h, 0), 0), atr: espera.filter((e) => e.atrasado).length },
   };
   const prontas = trab.filter((x) => x.pj && x.pj.hours > 0 && x.pj.left <= 0); /* impressão que já deve ter terminado: é o recado mais urgente */
-  agora.current = { abre, tem, modal, temFala: prontas.length + tips.length + lowMaterials.length > 0 };
+  agora.current = { abre, tem, modal, fotoSite: (id) => exemplo ? fotoUrl((projMap[id] || {}).image) : fotoDoSite(id), temFala: prontas.length + tips.length + lowMaterials.length > 0 };
   const chave = JSON.stringify(paraSala);
 
   useEffect(() => {
@@ -77,7 +81,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
       if (!vivo || !canvas.current) return;
       const cel = () => window.matchMedia("(max-width:980px)").matches; /* mesmo limite do estilo */
       cena.current = criarEscritorio(T, {
-        canvas: canvas.current, pontos: pontos.current, cel, parado: animPref === "off", logo: LOGO_NAV, pausa: () => !!agora.current.modal,
+        canvas: canvas.current, pontos: pontos.current, cel, parado: animPref === "off", logo: LOGO_NAV, fotoSite: (id) => agora.current.fotoSite(id), pausa: () => !!agora.current.modal,
         balao: () => balaoRef.current, temFala: () => agora.current.temFala, falaPresa: () => presa.current, onFala: (v) => { presa.current = false; setFala(v ? falas.current++ : null); },
         onMexeu: () => { try { localStorage.setItem("gestor3d-sala-ajuda", "1"); } catch (e) {} setAjuda(false); },
         area: () => cel()
@@ -167,6 +171,7 @@ export function Escritorio({ pecas, periodo, nomePeriodo, clientes, produtos, ve
     exp: () => <><h3>Próximas impressões<small>{espera.length} pedido{espera.length === 1 ? "" : "s"}</small></h3>{espera.length === 0 && <div className="neo-tip">Nada esperando impressão.</div>}{espera.map((e, i) => <button key={e.o.id} data-esc-espera={e.o.id} title="Registrar impressão" className="esc-li" onClick={() => setModal({ type: "print", orderId: e.o.id })}><i style={{ width: 28, height: 28, flex: "none", borderRadius: 99, display: "grid", placeItems: "center", font: "700 14px 'Space Grotesk',sans-serif", color: "#fff", background: e.atrasado || e.aperto ? "#C9560A" : "#0C7F7C" }}>{i + 1}</i><div><b>{nomeFila(e)}</b><small style={{ display: "block" }}>{subFila(e)}</small><small style={{ display: "block" }} className={e.atrasado || e.aperto ? "lar" : ""}>{entFila(e)}{e.aperto && !e.atrasado ? " · pode não dar tempo" : ""}</small></div><span>{horasFila(e)}</span></button>)}
       <h3>Organizar por impressora</h3><PrinterQueueBoard /><CommandCenter so="linha" /><Ir id="ped">Abrir Pedidos</Ir><Ir id="pen">Abrir Pendências</Ir></>,
     mat: () => <><h3>Materiais e embalagens<small>{lowMaterials.length ? `${lowMaterials.length} acabando` : "tudo em dia"}</small></h3>{data.materials.slice().sort((a, b) => num(a.stock) / Math.max(1, num(a.minStock)) - num(b.stock) / Math.max(1, num(b.minStock))).map((m) => { const low = lowMaterials.some((x) => x.id === m.id); return <button key={m.id} className="esc-li" onClick={() => setModal({ type: "buy", materialId: m.id })} title="Onde comprar"><div><b>{String(m.name).trim()}</b><small>mínimo {fmtN(m.minStock)} · onde comprar</small></div><span className={low ? "lar" : ""}>{fmtN(m.stock)} un</span></button>; })}<Ir id="stk">Abrir Estoque de Material</Ir></>,
+    site: () => <PainelSite site={site} canMoney={canMoney} exemplo={!!exemplo} onAbrir={() => setTab("site")} />,
     fil0: () => <CommandCenter so="avisos" />,
   };
   const balao = () => {

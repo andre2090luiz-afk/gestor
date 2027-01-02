@@ -40,9 +40,9 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
   const setores = async () => {
     const p = await abrir({ viewport: { width: 1440, height: 860 }, quieto: true }), t = (m) => "computador: " + m;
     const painel = () => p.locator(".esc-corpo").innerText();
-    check(await p.locator(".esc-nav [data-setor]").count() === 10, t("10 setores na barra"));
+    check(await p.locator(".esc-nav [data-setor]").count() === 11, t("11 setores na barra"));
     await p.foto("pc_geral");
-    for (const s of ["imp", "fil", "tar", "cli", "ven", "cxa", "pro", "exp", "mat"]) { await p.setor(s); check((await painel()).length > 20 && !p.erros.length, t("setor " + s + " abre" + (p.erros[0] ? ": " + p.erros[0] : ""))); await p.foto("pc_" + s); }
+    for (const s of ["imp", "fil", "tar", "cli", "ven", "cxa", "site", "pro", "exp", "mat"]) { await p.setor(s); check((await painel()).length > 20 && !p.erros.length, t("setor " + s + " abre" + (p.erros[0] ? ": " + p.erros[0] : ""))); await p.foto("pc_" + s); }
     const nao = await p.evaluate(() => { const e = document.querySelector(".esc-dir"); return [...e.querySelectorAll(".esc-corpo *")].some((x) => x.getBoundingClientRect().right > e.getBoundingClientRect().right + 1 && !x.closest("svg")); });
     check(!nao, t("nada vaza para fora do painel"));
     check(!p.erros.length, t("nenhum erro nos setores"));
@@ -65,6 +65,13 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     check(ids.join() === "z1,z2,z3,z4", t("clicar no monitor abre a lista de espera na ordem da entrega" + (ids.join() === "z1,z2,z3,z4" ? "" : ": " + ids.join())));
     check(/atrasado/.test(txt[0]) && /× 3/.test(txt[2]) && /sem data/.test(txt[3]), t("lista mostra atrasado, só o que falta imprimir e pedido sem data")); await p.foto("pc_espera");
     await lin.first().click(); await p.waitForTimeout(600); check(await p.locator(".neo-ov, .neo-dlg").count() > 0, t("clicar num pedido da lista abre o registro")); await p.reload(); await p.waitForFunction(() => document.querySelector(".esc") && document.querySelector(".esc").__cena); await p.waitForTimeout(2500);
+    /* totem do Site (v5.46): na cópia de teste os dados são de exemplo */
+    await p.noObjeto("site"); const vis = () => p.locator("[data-site-visitas]").innerText(), tot = await p.evaluate(() => { const h = window.__siteExemplo.historico, s = (n) => h.slice(0, n).reduce((a, x) => a + x.pessoas, 0).toLocaleString("pt-BR"); return [["Hoje", s(1)], ["7 dias", s(7)], ["30 dias", s(30)], ["3 meses", s(90)], ["Tudo", s(999)]]; }), erradas = [];
+    check(await p.locator(".esc-per").count() === 1 && await p.locator("[data-esc-site]").count() === 4, t("clicar no totem abre o Site com o que falta responder"));
+    for (const [n, v] of tot) { await p.getByRole("button", { name: n, exact: true }).click(); if (!(await vis()).includes("\n" + v + "\n")) erradas.push(n + " " + v); }
+    check(!erradas.length, t("visitas somadas certo em todos os períodos" + (erradas.length ? ": " + erradas.join(", ") : ""))); await p.foto("pc_site");
+    const tm0 = () => p.evaluate(() => document.querySelector(".esc").__cena.info().totem); let tm = await tm0(); for (let i = 0; i < 20 && !tm.foto; i++) { await p.waitForTimeout(300); tm = await tm0(); } check(tm.ve && tm.fotos > 1 && !!tm.foto, t("a vitrine do totem mostra a foto de uma peça" + (tm.foto ? "" : ": " + JSON.stringify(tm))));
+    await p.locator("[data-esc-site]").first().click(); await p.waitForTimeout(500); check(await p.locator(".neo-site").count() === 1, t("clicar num pedido abre a área Site")); await p.reload(); await p.waitForFunction(() => document.querySelector(".esc") && document.querySelector(".esc").__cena); await p.waitForTimeout(2500);
     /* tarefa */
     await p.setor("tar"); const antes = (d.tasks || []).length;
     const cx = p.locator(".esc-corpo .tk-in").first();
@@ -107,6 +114,7 @@ const srv = http.createServer((q, s) => { const f = path.join(dir, decodeURIComp
     /* adianta 40 s do passeio dele (sem placa de vídeo o relógio da sala anda devagar) */
     await p.evaluate(() => { const c = document.querySelector(".esc").__cena; for (let i = 0; i < 1000; i++) c.fil.anda(0.04); }); const f1 = await fil();
     check(Math.hypot(f1.fil.x - f0.fil.x, f1.fil.z - f0.fil.z) >= 0.3, t("o Fil anda pela sala"));
+    const f1a = f1.totem.foto; let f2 = f1; for (let i = 0; i < 40 && f2.totem.foto === f1a; i++) { await p.waitForTimeout(500); f2 = await fil(); } check(f2.totem.foto !== f1a, t("a vitrine do totem troca de peça sozinha"));
     await p.setor("imp"); check(await p.locator(".esc-dir.v").count() === 1, t("tocar no setor sobe o painel")); await p.foto("cel_imp");
     await p.locator(".esc-x").click(); await p.waitForTimeout(500); check(await p.locator(".esc-dir.v").count() === 0, t("X fecha o painel"));
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t("a tela não anda para o lado"));

@@ -65,11 +65,21 @@ export function ajustesDoSite(pecas, dados) {
   }).filter(Boolean);
 }
 
+/* visitas somadas: hoje, 7 e 30 dias. hoje = AAAA-MM-DD */
+export function somarVisitas(linhas, hoje) {
+  const desde = (n) => { const d = new Date(hoje + "T12:00:00"); d.setDate(d.getDate() - (n - 1)); return d.toISOString().slice(0, 10); };
+  return [["Hoje", 1], ["7 dias", 7], ["30 dias", 30]].map(([nome, n]) => {
+    const l = linhas.filter((x) => x.dia >= desde(n) && x.dia <= hoje);
+    return { nome, pessoas: l.reduce((s, x) => s + x.pessoas, 0), acessos: l.reduce((s, x) => s + x.acessos, 0) };
+  });
+}
+
 export function useSite({ ligado, podeVer, notify }) {
   const [pecas, setPecas] = useState([]);
   const [entradas, setEntradas] = useState([]);
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [textos, setTextos] = useState(null); /* {id: texto}; null = a tabela dos textos não respondeu */
+  const [painel, setPainel] = useState(null); /* {endereco, visitas, mexido}; null = ainda não respondeu */
   const [estado, setEstado] = useState("carregando"); /* carregando | ok | erro */
   const [atrasado, setAtrasado] = useState(false); /* preço ou estoque não chegou ao site */
   const igual = (set) => (v) => set((a) => (JSON.stringify(a) === JSON.stringify(v) ? a : v));
@@ -78,19 +88,24 @@ export function useSite({ ligado, podeVer, notify }) {
   const carregar = async () => {
     if (!ver) return;
     try {
-      const [p, e, a, t] = await Promise.all([
+      const [p, e, a, t, end, vis] = await Promise.all([
         sb.from("site_pecas").select("*").order("nome", { ascending: true }),
         sb.from("site_entradas").select("*").order("criada_em", { ascending: false }).limit(500),
         sb.from("site_avaliacoes").select("*").order("aprovada_em", { ascending: false }),
         sb.from("site_textos").select("*"),
+        sb.from("site_endereco").select("*"),
+        sb.from("site_visitas").select("*").order("dia", { ascending: false }).limit(31),
       ]);
       if (!t.error) igual(setTextos)(Object.fromEntries((t.data || []).map((x) => [x.id, x.texto]))); /* falhou: fica o que já estava na tela */
+      /* última mudança que o cliente vê: peça ou frase */
+      const mexido = [...(p.data || []).filter((x) => x.publicado_em), ...(t.data || [])].map((x) => x.atualizado_em).filter(Boolean).sort((x, y) => Date.parse(y) - Date.parse(x))[0] || null;
+      if (!end.error && !vis.error) igual(setPainel)({ endereco: ((end.data || [])[0] || {}).endereco || "", visitas: (vis.data || []).map(({ dia, pessoas, acessos }) => ({ dia: String(dia).slice(0, 10), pessoas, acessos })), mexido });
       igual(setPecas)(erroDe(p) || []); igual(setEntradas)(erroDe(e) || []); igual(setAvaliacoes)(erroDe(a) || []);
       setEstado("ok");
     } catch (x) { setEstado("erro"); }
   };
   useEffect(() => {
-    if (!ver) { setPecas([]); setEntradas([]); setAvaliacoes([]); setTextos(null); setEstado("carregando"); return; }
+    if (!ver) { setPecas([]); setEntradas([]); setAvaliacoes([]); setTextos(null); setPainel(null); setEstado("carregando"); return; }
     carregar();
     const vai = () => { if (document.visibilityState === "visible") carregar(); };
     const t = setInterval(vai, 60000);
@@ -175,5 +190,5 @@ export function useSite({ ligado, podeVer, notify }) {
   };
   const fotoRecebida = async (nome) => erroDe(await sb.storage.from(SITE_RECEBIDAS).createSignedUrl(nome, 600)).signedUrl;
 
-  return { ligado, estado, atrasado, pecas, entradas, avaliacoes, textos, salvarTextos, pendentes: entradas.filter((e) => e.situacao === "pendente").length, carregar, sincronizar, salvarPeca, tirarDoSite, apagarPeca, decidir, apagarEntrada, fotoRecebida };
+  return { ligado, estado, atrasado, pecas, entradas, avaliacoes, textos, painel, salvarTextos, pendentes: entradas.filter((e) => e.situacao === "pendente").length, carregar, sincronizar, salvarPeca, tirarDoSite, apagarPeca, decidir, apagarEntrada, fotoRecebida };
 }

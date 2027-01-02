@@ -1,7 +1,7 @@
 /* v5.44 — Tela "Site": o que chegou pelo site, peças publicadas e a janela "Site" de cada projeto */
 import { ColorDot, projNiches } from "../base/cores-kits.jsx";
 import { BoxSellIc, ClipboardIc, CopyIc, Plus, TagIc, Trash2, addDays, fmt, fotoUrl, num, todayISO, uid, useEffect, useMemo, useState } from "../base/ordenacao-icones-nuvem.jsx";
-import { SITE_CATEGORIAS, SITE_EPOCAS, SITE_QUADROS, SITE_TIPOS, categoriaDoNicho, faltaNoSite, fotoDoSite, materialDe, prepararFoto, semAcento, slug } from "../base/site.js";
+import { SITE_CATEGORIAS, SITE_EPOCAS, SITE_QUADROS, SITE_TIPOS, categoriaDoNicho, faltaNoSite, fotoDoSite, materialDe, prepararFoto, semAcento, slug, somarVisitas } from "../base/site.js";
 import { TEXTOS } from "../base/site-textos.js";
 import { useApp } from "../contexto.jsx";
 import { Btn, Card, Combo, Empty, In, L, Modal, Row, Sel, askConfirm, inputStyle } from "../ui/janelas-campos.jsx";
@@ -249,6 +249,28 @@ function Textos() {
   );
 }
 
+/* faixa do topo: link, última atualização e visitas */
+function PainelDoLink() {
+  const { notify, site } = useApp();
+  const { endereco, visitas, mexido } = site.painel;
+  const curto = endereco.replace("https://", "");
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Cuiaba" });
+  const copiar = async () => { try { await navigator.clipboard.writeText(endereco); notify("Link do catálogo copiado"); } catch (x) { notify("Não consegui copiar. O link é " + endereco); } };
+  return (
+    <section className="st-painel" aria-label="Link e visitas do catálogo">
+      <div className="st-link">
+        {endereco ? <div><a href={endereco + "/?loja"} target="_blank" rel="noreferrer" title="Abrir o catálogo. Aparelhos que abrem por aqui não entram na contagem.">{curto} ↗</a>
+          <button type="button" onClick={copiar} title="Copiar o link" aria-label="Copiar o link do catálogo"><CopyIc size={15} /></button></div>
+          : <b>Catálogo ainda fora do ar</b>}
+        <small>{mexido ? "Atualizado em " + new Date(mexido).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(", ", " às ") : "Nenhuma peça publicada ainda"}</small>
+      </div>
+      <dl title="Visitas: cada aparelho conta uma vez por dia. Acessos: quantas vezes o catálogo foi aberto.">
+        {somarVisitas(visitas, hoje).map((v) => <div key={v.nome}><dt>{v.nome}</dt><dd><b>{v.pessoas.toLocaleString("pt-BR")}</b> {v.pessoas === 1 ? "visita" : "visitas"}</dd><dd><small>{v.acessos.toLocaleString("pt-BR")} {v.acessos === 1 ? "acesso" : "acessos"}</small></dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
 export function Site() {
   const { site } = useApp();
   const [aba, setAbaS] = useState(ABA.v);
@@ -256,7 +278,7 @@ export function Site() {
   const noAr = site.pecas.filter((x) => x.publicado).length;
   return (
     <div className="neo-site">
-      <div className="neo-pagehead"><span className="neo-code">SITE</span><h2>Site da PrintAR 3D</h2></div>
+      <div className="neo-pagehead"><span className="neo-code">SITE</span><h2>Site da PrintAR 3D</h2>{site.painel && <PainelDoLink />}</div>
       {!site.ligado ? <Card><Empty icon={TagIc} text="Entre na sua conta para usar esta tela" hint="O site conversa com o Gestor pela nuvem." /></Card>
         : site.estado === "erro" && !site.pecas.length && !site.entradas.length ? <Card><Empty icon={TagIc} text="Não consegui falar com o site agora" hint="Confira a internet." action="Tentar de novo" onAction={site.carregar} /></Card>
         : site.estado === "carregando" ? <Card><Empty icon={TagIc} text="Abrindo…" /></Card>

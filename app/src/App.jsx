@@ -3,9 +3,9 @@
 import { ACT_CAT, ACT_DELTA_FIELDS, ACT_ENT, ACT_FIELD, ACT_HIDE_FIELDS, ACT_KEY_ORDER, FIN_UI, actFmtVal, actNumLike, actStrip, actionsLoad, actionsSave, diffData, stableComponent, undoChanges } from "./base/acoes-historico.jsx";
 import { CalcModal } from "./base/calculadora.jsx";
 import { ColorDot, DEFAULTS, LOGO_NAV, LOGO_NAV_L, LOGO_WIDE, STATUSES, STATUS_STYLE, THEME, applyTheme, ca, colorKey, hasNiche, nichesText, normalizeData, projNiches } from "./base/cores-kits.jsx";
-import { APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_KEY, BACKUP_STAMP, BanknoteIc, BoxSellIc, Boxes, CalendarIc, CheckCircle2, ClipboardIc, ClockIc, DownloadIc, FileTextIc, LAST_BACKUP_KEY, LAST_CLOUD_PUSH, LayoutDashboard, InstagramIc, ReceiptIc, STORAGE_KEY, SettingsIc, ShoppingCart, UsersIc, Wallet, WarehouseIc, addDays, cloudDownloadPhotos, cloudGetData, cloudListPhotoKeys, cloudPutData, cloudUploadPhotos, fmt, fmtDate, fmtN, hydratePhotos, idbAllKeys, idbGetMany, idbPutMany, monthKey, nowStamp, num, sb, stripPhotos, todayISO, uid, useEffect, useMemo, useRef, useState } from "./base/ordenacao-icones-nuvem.jsx";
+import { TagIc, APP_VERSION, AUTOBACKUP_DAYS, AUTOBACKUP_KEY, BACKUP_EVERY_MS, BACKUP_KEY, BACKUP_STAMP, BanknoteIc, BoxSellIc, Boxes, CalendarIc, CheckCircle2, ClipboardIc, ClockIc, DownloadIc, FileTextIc, LAST_BACKUP_KEY, LAST_CLOUD_PUSH, LayoutDashboard, InstagramIc, ReceiptIc, STORAGE_KEY, SettingsIc, ShoppingCart, UsersIc, Wallet, WarehouseIc, addDays, cloudDownloadPhotos, cloudGetData, cloudListPhotoKeys, cloudTrocaData, cloudUploadPhotos, fmt, fmtDate, fmtN, hydratePhotos, idbAllKeys, idbGetMany, idbPutMany, monthKey, nowStamp, num, sb, stripPhotos, todayISO, uid, useEffect, useMemo, useRef, useState } from "./base/ordenacao-icones-nuvem.jsx";
 import { PIX_TYPES, pixReady } from "./base/pix.jsx";
-import { LAST_CLOUD_STORE, collectRefs, mergeData } from "./base/sincronizar.jsx";
+import { LAST_CLOUD_STORE, collectRefs, emOrdem, mergeData, mesmosDados } from "./base/sincronizar.jsx";
 import { AppCtx } from "./contexto.jsx";
 import { entradaEstoque, mexeEstoque } from "./base/estoque-falta.js";
 import { filMinG, finTxt, isFilLow, lowTxt } from "./base/acabamentos.js";
@@ -27,6 +27,8 @@ import { CashflowModal, Financeiro, FixedCostModal } from "./telas/financeiro.js
 import { MaintModal, PrinterModal, Printers } from "./telas/impressoras.jsx";
 import { ExpenseModal, Expenses } from "./telas/investimentos.jsx";
 import { PixModal, PrintQuoteDoc, QuoteModal, Quotes } from "./telas/orcamentos.jsx";
+import { Site, SiteModal } from "./telas/site.jsx";
+import { useSite } from "./base/site.js";
 import { CalibrationModal, FailModal, KitRow, OrderModal, Orders, PayModal, PrintModal, QuickDoneModal, QuickPrintModal, QuickRegModal } from "./telas/pedidos.jsx";
 import { Pendencias } from "./telas/pendencias.jsx";
 import { CatalogModal, KitModal, KitsTab, PrintCatalogDoc, ProjectModal, ProjectViewModal, Projects } from "./telas/projetos.jsx";
@@ -274,39 +276,86 @@ export function App() {
     let map = {}; try { map = await idbGetMany([...refs]); } catch (e) { /* sem IndexedDB */ }
     return normalizeData(hydratePhotos(light, { ...local, ...dl, ...map }));
   };
-  const takeRemote = async (id, row, msg) => {
-    const hydrated = await hydrateLight(id, row.data);
-    await saveBase(id, row.data, row.updated_at || new Date().toISOString());
-    localStorage.setItem(LAST_CLOUD_PUSH, row.updated_at || new Date().toISOString()); localStorage.setItem(LAST_CLOUD_STORE, id);
-    if (cloudIdRef.current === id) { setDataQuiet(hydrated); if (msg) notify(msg); }
+  /* v5.44: põe na tela os dados juntados sem apagar o que foi digitado enquanto eles chegavam, e espera gravar no aparelho */
+  const aplicar = async (id, enviado, novo) => {
+    const hydrated = await hydrateLight(id, novo);
+    if (cloudIdRef.current !== id) return;
+    const antes = saveSeq.current;
+    setDataQuiet((d) => {
+      const fotos = {}; const agora = stripPhotos(d, fotos);
+      if (emOrdem(agora) === emOrdem(enviado)) return hydrated;
+      const juntado = mergeData(enviado, agora, stripPhotos(hydrated, fotos));
+      return normalizeData(hydratePhotos(juntado, fotos));
+    });
+    for (let i = 0; i < 100 && saveSeq.current === antes; i++) await new Promise((r) => setTimeout(r, 20));
+  };
+  const agendarEnvio = (ms) => { clearTimeout(cloudTimer.current); cloudTimer.current = setTimeout(() => { if (cloudIdRef.current) pushToCloud(cloudIdRef.current, dataRef.current).catch(() => {}); }, ms); };
+  const marcarEnvio = (id, atISO) => { try { localStorage.setItem(LAST_CLOUD_PUSH, atISO); localStorage.setItem(LAST_CLOUD_STORE, id); } catch (e) { /* espaço cheio */ } };
+  const takeRemote = async (id, row, msg, antes) => {
+    pushingRef.current = true;
+    try {
+      await aplicar(id, antes, row.data); /* antes = como o aparelho estava quando pediu os dados */
+      if (cloudIdRef.current !== id) return;
+      const at = row.updated_at || new Date().toISOString();
+      await saveBase(id, row.data, at); marcarEnvio(id, at);
+      if (msg) notify(msg); siteRef.current.sincronizar(row.data);
+      agendarEnvio(1200); /* o que foi digitado no meio do caminho sobe logo depois */
+    } finally { pushingRef.current = false; }
   };
 
   /* ---------- nuvem: envia estado atual (texto + fotos novas); se outro aparelho salvou antes, junta as alterações ---------- */
   const pushingRef = useRef(false);
+  const siteRef = useRef(null); /* v5.44: site (preenchido mais abaixo, em useSite) */
+  const perdidoRef = useRef(null); /* v5.44: gravação cuja resposta não voltou (internet caiu no meio) */
   const pushToCloud = async (uid, curData) => {
-    if (pushingRef.current) { clearTimeout(cloudTimer.current); cloudTimer.current = setTimeout(() => { if (cloudIdRef.current) pushToCloud(cloudIdRef.current, dataRef.current).catch(() => {}); }, 1500); return; }
+    if (pushingRef.current) { agendarEnvio(1500); return; }
     pushingRef.current = true;
     try {
-      const photos = {}; let light = stripPhotos(curData, photos);
-      const { data: meta } = await sb.from("stores").select("updated_at").eq("id", uid).maybeSingle();
-      const cloudAt = meta && meta.updated_at ? Date.parse(meta.updated_at) : 0;
-      if (cloudAt && syncRef.current.id === uid && cloudAt > syncRef.current.at + 1) {
-        const row = await cloudGetData(uid);
-        if (row && row.data) {
-          light = mergeData(syncRef.current.base ? JSON.parse(syncRef.current.base) : row.data, light, row.data);
-          const hydrated = await hydrateLight(uid, light);
-          if (cloudIdRef.current === uid) { setDataQuiet(hydrated); notify("Juntei suas alterações com as do outro aparelho ✓"); }
+      const photos = {}; const enviado = stripPhotos(curData, photos);
+      const concluir = async (de, light, juntou, atISO) => {
+        /* primeiro a tela e o aparelho, só depois a base: se fechar no meio, a próxima abertura junta de novo sem apagar nada */
+        if (juntou) await aplicar(uid, de, light);
+        await saveBase(uid, light, atISO); marcarEnvio(uid, atISO); perdidoRef.current = null;
+        siteRef.current.sincronizar(light);
+      };
+      await loadBase(uid);
+      let base = syncRef.current.id === uid && syncRef.current.base ? JSON.parse(syncRef.current.base) : null;
+      let baseAt = base ? syncRef.current.at : 0, light = enviado, juntou = false, cloudKeys = null;
+      for (let vez = 0; vez < 8; vez++) {
+        const { data: meta, error } = await sb.from("stores").select("updated_at").eq("id", uid).maybeSingle();
+        if (error) throw error;
+        const visto = meta ? meta.updated_at : null;
+        const cloudAt = visto ? Date.parse(visto) : 0;
+        const pp = perdidoRef.current;
+        if (pp && pp.uid === uid && Date.parse(pp.atISO) === cloudAt) { await concluir(pp.de, pp.light, pp.juntou, pp.atISO); agendarEnvio(300); return; } /* tinha gravado, sim */
+        if (meta && (!base || cloudAt !== baseAt)) {
+          const row = await cloudGetData(uid);
+          if (!row) continue;
+          if (row.updated_at !== visto) continue;
+          const dela = row.data || {};
+          /* sem base (nunca conferiu com a nuvem): junta as duas listas e, no que bate, vale a nuvem */
+          light = base ? mergeData(base, light, dela) : mergeData({}, dela, light);
+          base = dela; baseAt = cloudAt; juntou = true;
         }
+        if (meta && emOrdem(base) === emOrdem(light)) {
+          if (juntou) await concluir(enviado, light, true, visto); else siteRef.current.sincronizar(light);
+          return; /* nada novo para enviar */
+        }
+        if (!cloudKeys) cloudKeys = await cloudListPhotoKeys(uid);
+        const refs = new Set(); collectRefs(light, refs);
+        const toUp = Object.entries(photos).filter(([k]) => refs.has(k) && !cloudKeys.has(k));
+        if (toUp.length) { await cloudUploadPhotos(uid, toUp); toUp.forEach(([k]) => cloudKeys.add(k)); }
+        const atISO = new Date(Math.max(Date.now(), cloudAt + 10)).toISOString(); /* sempre depois do que está lá, mesmo com o relógio atrasado */
+        perdidoRef.current = { uid, atISO, de: enviado, light, juntou };
+        if (await cloudTrocaData(uid, light, atISO, visto)) {
+          await concluir(enviado, light, juntou, atISO);
+          if (juntou) { notify("Juntei suas alterações com as do outro aparelho ✓"); agendarEnvio(1200); }
+          return;
+        }
+        perdidoRef.current = null; /* outro aparelho gravou antes: lê de novo, junta e tenta outra vez */
+        await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (vez + 1)));
       }
-      if (syncRef.current.id === uid && syncRef.current.base === JSON.stringify(light) && cloudAt && cloudAt <= syncRef.current.at + 1) return; /* nada novo para enviar */
-      const cloudKeys = await cloudListPhotoKeys(uid);
-      const refs = new Set(); collectRefs(light, refs);
-      const toUp = Object.entries(photos).filter(([k]) => refs.has(k) && !cloudKeys.has(k));
-      if (toUp.length) await cloudUploadPhotos(uid, toUp);
-      const nowISO = new Date().toISOString();
-      await cloudPutData(uid, light, nowISO);
-      await saveBase(uid, light, nowISO);
-      localStorage.setItem(LAST_CLOUD_PUSH, nowISO); localStorage.setItem(LAST_CLOUD_STORE, uid);
+      agendarEnvio(3000);
     } finally { pushingRef.current = false; }
   };
 
@@ -317,9 +366,10 @@ export function App() {
     try {
       const { data: meta } = await sb.from("stores").select("updated_at").eq("id", id).maybeSingle();
       const cloudAt = meta && meta.updated_at ? Date.parse(meta.updated_at) : 0;
-      if (!cloudAt || syncRef.current.id !== id || cloudAt <= syncRef.current.at + 1) return;
+      const b = await loadBase(id);
+      if (!cloudAt || (b && b.base && cloudAt === b.at)) return;
       const photos = {}; const localLight = stripPhotos(dataRef.current, photos);
-      if (syncRef.current.base === JSON.stringify(localLight)) { const row = await cloudGetData(id); if (row && row.data) await takeRemote(id, row, "Dados atualizados de outro aparelho"); }
+      if (syncRef.current.id === id && mesmosDados(syncRef.current.base, localLight)) { const row = await cloudGetData(id); if (row && row.data) await takeRemote(id, row, "Dados atualizados de outro aparelho", localLight); }
       else await pushToCloud(id, dataRef.current);
     } catch (e) { /* sem conexão: tenta depois */ }
   };
@@ -373,32 +423,27 @@ export function App() {
     (async () => {
       const id = cloudId;
       try {
+        const localLight = stripPhotos(dataRef.current, {});
         const row = await cloudGetData(id);
         const b = await loadBase(id);
-        const photos = {}; const localLight = stripPhotos(dataRef.current, photos);
         const cloudMs = row && row.updated_at ? Date.parse(row.updated_at) : 0;
         if (!row || !row.data || !Object.keys(row.data).length) {
           if (id === session.user.id) { pulledRef.current = true; await pushToCloud(id, dataRef.current); }
         } else if (b && b.base) {
-          if (b.base !== JSON.stringify(localLight)) {
+          if (!mesmosDados(b.base, localLight)) {
             /* mudei coisas offline: junta com o que está na nuvem e envia */
-            syncRef.current = { id, base: b.base, at: b.at };
-            const merged = mergeData(JSON.parse(b.base), localLight, row.data);
-            const hydrated = await hydrateLight(id, merged);
-            if (alive) setDataQuiet(hydrated);
-            await saveBase(id, row.data, row.updated_at);
             pulledRef.current = true;
-            await pushToCloud(id, hydrated);
+            await pushToCloud(id, dataRef.current);
             if (alive) notify("Dados sincronizados com a nuvem");
-          } else if (cloudMs > b.at + 1) { if (alive) await takeRemote(id, row, "Dados sincronizados da nuvem"); }
+          } else if (cloudMs !== b.at) { if (alive) await takeRemote(id, row, "Dados sincronizados da nuvem", localLight); }
         } else {
           const localPush = Date.parse(localStorage.getItem(LAST_CLOUD_PUSH) || "") || 0;
           const lastStore = localStorage.getItem(LAST_CLOUD_STORE);
           const sameStore = lastStore ? lastStore === id : id === session.user.id;
           if (sameStore && localPush > cloudMs) { pulledRef.current = true; syncRef.current = { id, base: JSON.stringify(row.data), at: cloudMs }; await pushToCloud(id, dataRef.current); }
-          else if (alive) await takeRemote(id, row, "Dados sincronizados da nuvem");
+          else if (alive) await takeRemote(id, row, "Dados sincronizados da nuvem", localLight);
         }
-        pulledRef.current = true;
+        pulledRef.current = true; agendarEnvio(1200);
       } catch (e) { pulledRef.current = true; if (alive) notify("Sem conexão com a nuvem — usando dados do aparelho"); }
     })();
     return () => { alive = false; };
@@ -778,6 +823,9 @@ export function App() {
   const canMoney = !perm || perm.money !== false;
   const canDel = !perm || perm.del !== false;
   useEffect(() => { if (!canTab(tab)) setTab("dash"); }, [tab, perm]);
+  /* v5.44: ligação com o site (peças publicadas e o que os clientes enviam) */
+  const site = useSite({ ligado: !!(sb && session && cloudId && !offlineMode && profile && (profile.approved || profile.is_admin)), podeVer: canTab("site"), notify });
+  siteRef.current = site;
   const delItem = (key, id) => {
     if (!canDel) { notify("Sua conta não tem permissão para excluir. Peça ao administrador."); return; }
     const snap = data;
@@ -1313,6 +1361,7 @@ export function App() {
     ]},
     /* v5.36: o painel do Instagram fica no Muse (Meta). O botão só abre o site em outra janela; nenhum dado passa entre os dois */
     { group: "Marketing", items: [
+      { id: "site", label: "Site", icon: TagIc, badge: site.pendentes },
       { id: "muse", label: "Abrir o Muse ↗", icon: InstagramIc, action: () => window.open(MUSE_URL, "_blank", "noopener"), hint: "Abre o painel do Instagram, no Muse, em outra janela" },
     ]},
     { group: "Produção", items: [
@@ -2196,7 +2245,7 @@ SC,
   const CFG_UI = { sec: "empresa" };
 
   /* etapa 2: tudo que as telas usam do App, entregue pelo contexto (ver contexto.jsx) */
-  const appCtx = { saveState, NAV_ALL, precosAuto, precosSt, precosBusy, precosNuvem, conferirPrecos, desgasteEntre, equipValorEm, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
+  const appCtx = { site, saveState, NAV_ALL, precosAuto, precosSt, precosBusy, precosNuvem, conferirPrecos, desgasteEntre, equipValorEm, canDel, canMoney, canTab, perm, ACT_CAT_COL, ACT_CAT_IC, ACT_FILTERS, ACT_TYPES, AG_DRAG, ActDiff, CC_DRAG, CFG_INDEX, CFG_SECS, CFG_UI, ECAT_COLOR, ECAT_ICON, FIN_SRC, GIFT_GROUPS, ITEM_SORTS, InfoTip, KANBAN_COLS, LS_LIMITE, LayerBar, MOVE_STYLE, PEN_DRAG, QUEUE_VIEW, Q_EVENT_TXT, Q_TONE, RDelta, REP_TILES, STOCK_CATS, Switch, actPreview, actRef, actType, activeProjects, addFails, addNiche, animPref, assistantTips, availableQty, backlogHours, buildInteractiveCatalog, cardCfg, cardDue, cardFee, cardNet, cardWaitList, cardWaitTotal, cardWaiting, catEntry, ccSendTo, changeProductStock, changeTheme, clampRange, cliMap, clientOrders, cloudId, cobrarMsg, colorName, comebackMsg, data, daysSince, daysUntil, delItem, destPill, downloadFile, estimateDeadline, exportBackup, failCostOf, filCostPerPiece, filMap, filOptionsFor, filPerG, finishQuick, firstName, fixDue, fixPaid, fmtDM, fmtDur, giftFilterText, giftReport, heldFor, heldSales, importBackup, importRef, isDone, isHeld, isPartsProj, isPrintingNow, isSale, itemColors, itemColorsLine, itemColorsText, itemFilterText, itemReport, kitCost, kitItemsText, kitLines, kitMap, kitReady, kitSum, last6, lateOrders, logAs, lowMaterials, lowStock, maintDue, marginTone, matMap, materialMovement, modal, monthDays, monthFixedTotal, monthHours, monthProfit, monthRevenue, monthStatement, newPay, nextQuoteCode, notify, oldestStockDate, openPix, orderFilaments, orderPrinterHours, orderType, orderUnitCost, parallelFinishHours, partFils, partPrinted, partPrinterOf, payBox, payFinal, payLabel, pendingOrdersList, piecesPrinted, printedOf, printerJob, printerPayback, printerQueue, printerUsage, printingJob, prodHistory, prodQty, profile, profitLine, projColors, projFilaments, projMap, projName, projOwnColors, projSlots, projWallHours, qComplete, qDone, qKeys, qName, qPart, qPrinter, qRemain, qUse, quoteEvent, quoteHours, quoteState, quoteTotal, realProfit, refPrice, registerPrint, registerQuick, remindMsg, removeFail, removePrint, removeQPrint, reservedQty, restoreInternal, salesOrders, saveItem, sellFromStock, session, setAnimPref, setData, setDataQuiet, setModal, setOfflineMode, setOrderStatus, setProfile, setQuoteStatus, setRecoveryMode, setTab, shiftMonth, startPrinting, startQuickPart, statusMsg, statusSel, stockTotal, stockTxt, stopPrinting, stopQuickPart, storePix, tdMono, thR, theme, thisMonth, undoAction, unpaidSales, up, upcomingFixed, waLink, waOpen };
   /* cada abertura de janela ganha uma chave propria: abrir outra janela do mesmo tipo comeca do zero */
   const modalKey = modal ? (modal.__k || (modal.__k = uid())) : "none";
   if (sb && recoveryMode) return <AppCtx.Provider value={appCtx}><ResetPasswordScreen /></AppCtx.Provider>;
@@ -2299,6 +2348,7 @@ SC,
         {tab === "stk" && <Stock />}
         {tab === "prod" && <Products />}
         {tab === "rec" && <Receitas />}
+        {tab === "site" && <Site />}
         {tab === "inv" && <Expenses />}
         {tab === "fin" && <Financeiro />}
         {tab === "ped" && <Orders />}
@@ -2329,6 +2379,7 @@ SC,
       {modal && modal.type === "maint" && <MaintModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "expense" && <ExpenseModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "projectView" && <ProjectViewModal key={modalKey} item={modal.item} />}
+      {modal && modal.type === "site" && <SiteModal key={modalKey} projectId={modal.projectId} />}
       {modal && modal.type === "kit" && <KitModal key={modalKey} item={modal.item} isCopy={modal.isCopy} />}
       {modal && modal.type === "print" && <PrintModal key={modalKey} orderId={modal.orderId} />}
       {modal && modal.type === "order" && <OrderModal key={modalKey} item={modal.item} presetProject={modal.projectId} />}
@@ -2340,7 +2391,7 @@ SC,
       {modal && modal.type === "quickReg" && <QuickRegModal key={modalKey} />}
       {modal && modal.type === "client" && <ClientModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "clientDetail" && <ClientDetailModal key={modalKey} item={modal.item} />}
-      {modal && modal.type === "quote" && <QuoteModal key={modalKey} item={modal.item} presetClient={modal.clientId} presetProject={modal.projectId} />}
+      {modal && modal.type === "quote" && <QuoteModal key={modalKey} novo={modal.novo} item={modal.item} presetClient={modal.clientId} presetProject={modal.projectId} />}
       {modal && modal.type === "fixedCost" && <FixedCostModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "cashflow" && <CashflowModal key={modalKey} item={modal.item} />}
       {modal && modal.type === "catalog" && <CatalogModal key={modalKey} />}

@@ -144,6 +144,7 @@ export function Pendencias() {
                 <div className="neo-ottl">
                   <div className="t"><span className="neo-stpill" style={{ color: (STATUS_STYLE[o.status] || {}).fg }}>{o.status}</span>{projName(o)} <span>× {fmtN(o.qty)}</span></div>
                   {p && itemColors(p, o.filChoices).length > 0 && <div className="prod-color">{itemColorsLine(p, o.filChoices)}</div>}
+                  {o.siteNote && <div className="st-pedido">🛒 {o.siteNote}</div>}
                   <div className="m">{destText(o, c)}
                     {!o.fromStock && (prs && prs.length ? [...new Set(prs)].map((n) => <span key={n} className="neo-pchip">{n}</span>) : noPr.has(o.id) ? <span className="neo-pchip none">sem impressora</span> : null)}
                     {p && isPartsProj(p) && <span className="neo-pchip">{p.parts.length} PARTES</span>}
@@ -258,6 +259,7 @@ export function Pendencias() {
                       onDragStart={(e) => { PEN_DRAG.id = o.id; try { e.dataTransfer.setData("text/plain", o.id); e.dataTransfer.effectAllowed = "move"; } catch (er) { /* jsdom */ } }}>
                       <div className="t">{cs[0] && cs[0].fil && <span className="cdot" style={{ background: cs[0].fil.colorHex || "var(--t267)" }} />}{projName(o)} <span>× {fmtN(total)}</span></div>
                       <div className="m">{destText(o, c)}</div>
+                      {o.siteNote && <div className="st-pedido">🛒 {o.siteNote}</div>}
                       {!o.fromStock && <><LayerBar pct={total > 0 ? (done / total) * 100 : 0} tone={p && isPartsProj(p) ? "o" : "t"} /><div className="m2"><span>{fmtN(done)}/{fmtN(total)}</span><span className={late ? "late" : ""}>{o.dueDate ? (late ? "⚠ " : "") + fmtDate(o.dueDate).slice(0, 5) : "sem prazo"}</span></div></>}
                       {!o.fromStock && <button className="neo-kreg" onClick={() => setModal({ type: "print", orderId: o.id })}><Plus size={12} />Registrar</button>}
                     </div>

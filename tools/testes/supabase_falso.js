@@ -26,6 +26,7 @@
       }
       if (table === "stores") {
         if (st.op === "upsert") { localStorage.setItem("__fake_store", JSON.stringify({ data: st.payload.data, updated_at: st.payload.updated_at })); return { data: null, error: null }; }
+        if (st.op === "update") { var v = getStore(); if (!v || (st.filters.updated_at && st.filters.updated_at !== v.updated_at)) return { data: [], error: null }; localStorage.setItem("__fake_store", JSON.stringify(Object.assign(v, st.payload))); return { data: [{ id: st.filters.id }], error: null }; }
         var s = getStore(); return { data: st.single ? s : (s ? [s] : []), error: null };
       }
       if (table === "precos") { var P = precosFalso(); return P ? { data: P.rows || [], error: null } : { data: null, error: { message: "relation precos does not exist" } }; }

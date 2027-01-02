@@ -236,7 +236,7 @@ export function Quotes() {
   );
 }
 
-export function QuoteModal({ item, presetClient, presetProject }) {
+export function QuoteModal({ item, novo, presetClient, presetProject }) {
   const { activeProjects, availableQty, backlogHours, data, estimateDeadline, filMap, filOptionsFor, kitLines, kitMap, nextQuoteCode, notify, orderUnitCost, prodQty, projMap, projSlots, quoteHours, quoteTotal, refPrice, reservedQty, saveItem, setModal } = useApp();
   const sugPrice = (p) => p ? (num(p.salePrice) > 0 ? num(p.salePrice).toFixed(2) : (num(p.cost) * (1 + num(data.settings.defaultMargin) / 100)).toFixed(2)) : "";
   const [f, setF] = useState(item ? { discount: 0, notes: "", ...item } : {
@@ -263,7 +263,7 @@ export function QuoteModal({ item, presetClient, presetProject }) {
   const est = estimateDeadline(hrs);
   const total = quoteTotal(f);
   return (
-    <Modal title={item ? `Editar orçamento ${f.code}` : `Novo orçamento ${f.code}`} onClose={() => setModal(null)} wide>
+    <Modal title={item && !novo ? `Editar orçamento ${f.code}` : `Novo orçamento ${f.code}`} onClose={() => setModal(null)} wide>
       <Row cols={3}>
         <div><L>Cliente</L>
           <div style={{ display: "flex", gap: 8 }}>
@@ -371,7 +371,7 @@ export function QuoteModal({ item, presetClient, presetProject }) {
         <Btn disabled={f.items.length === 0} onClick={() => {
           const items = f.items.map((it) => { const av = it.fromStock ? availableQty(it.projectId, f.id) : 0; const { stockQty, ...rest } = it; return it.fromStock && av > 0 ? { ...rest, stockQty: Math.min(num(it.qty), av) } : { ...rest, fromStock: false }; });
           saveItem("quotes", { ...f, items, deadline: f.deadline || est.date });
-          setModal(null); notify(item ? "Orçamento atualizado" : `Orçamento ${f.code} criado`);
+          setModal(null); notify(item && !novo ? "Orçamento atualizado" : `Orçamento ${f.code} criado`);
         }}>Salvar orçamento</Btn>
       </div>
     </Modal>

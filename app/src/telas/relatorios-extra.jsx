@@ -16,7 +16,7 @@ export function ChannelPick({ value, onChange, small }) {
   const { data } = useApp();
   return (
     <div className={"ch-pick" + (small ? " sm" : "")}>
-      {channelsOf(data).map((c) => (
+      {[...channelsOf(data), ...(value && !channelsOf(data).includes(value) ? [value] : [])].map((c) => (
         <button type="button" key={c} className={value === c ? "on" : ""} style={value === c ? { borderColor: channelColor(data, c), color: channelColor(data, c) } : undefined}
           onClick={() => onChange(value === c ? "" : c)}>{c}</button>
       ))}

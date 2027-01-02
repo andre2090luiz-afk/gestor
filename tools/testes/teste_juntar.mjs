@@ -1,0 +1,23 @@
+/* Confere a conta que junta alterações de dois aparelhos. Uso: node tools/testes/teste_juntar.mjs */
+import { createRequire } from "node:module";import path from "node:path";import { fileURLToPath } from "node:url";
+const aqui = path.dirname(fileURLToPath(import.meta.url)), app = path.join(aqui, "../../app"), req = createRequire(path.join(app, "package.json"));
+const { build } = req("esbuild");
+const r = await build({ entryPoints: [path.join(app, "src/base/sincronizar.jsx")], bundle: true, write: false, format: "cjs", platform: "node", logLevel: "silent" });
+globalThis.React = {}; const m = { exports: {} }; new Function("module", "exports", "require", r.outputFiles[0].text)(m, m.exports, req); const { mergeData: j, emOrdem } = m.exports;
+let ok = 0, mal = 0; const ve = (t, a, b) => { const c = emOrdem(a) === emOrdem(b); c ? ok++ : mal++; console.log(`  ${c ? "✓" : "✗"} ${t}${c ? "" : " → " + JSON.stringify(a)}`); };
+const L = (...x) => ({ orders: x });
+ve("dois pedidos novos, um em cada aparelho", j(L(), L({ id: 1 }), L({ id: 2 })), L({ id: 2 }, { id: 1 }));
+ve("mesmo pedido: um muda o status, o outro a observação", j(L({ id: 1, s: "a", o: "" }), L({ id: 1, s: "b", o: "" }), L({ id: 1, s: "a", o: "x" })), L({ id: 1, s: "b", o: "x" }));
+ve("os dois mudam o mesmo campo: fica o último a salvar", j(L({ id: 1, s: "a" }), L({ id: 1, s: "b" }), L({ id: 1, s: "c" })), L({ id: 1, s: "b" }));
+ve("filamento: 1000 g, um gasta 100 e o outro 50", j({ filaments: [{ id: 1, stockG: 1000 }] }, { filaments: [{ id: 1, stockG: 900 }] }, { filaments: [{ id: 1, stockG: 950 }] }), { filaments: [{ id: 1, stockG: 850 }] });
+ve("estoque guardado como texto continua texto", j({ products: [{ id: 1, qty: "5" }] }, { products: [{ id: 1, qty: "4" }] }, { products: [{ id: 1, qty: "3" }] }), { products: [{ id: 1, qty: "2" }] });
+ve("estoque não fica negativo", j({ products: [{ id: 1, qty: 1 }] }, { products: [{ id: 1, qty: 0 }] }, { products: [{ id: 1, qty: 0.5 }] }), { products: [{ id: 1, qty: 0 }] });
+ve("os dois já com o mesmo estoque: não desconta duas vezes", j({ products: [{ id: 1, qty: 5 }] }, { products: [{ id: 1, qty: 3 }] }, { products: [{ id: 1, qty: 3 }] }), { products: [{ id: 1, qty: 3 }] });
+ve("quantidade de pedido não soma", j(L({ id: 1, qty: 1 }), L({ id: 1, qty: 2 }), L({ id: 1, qty: 3 })), L({ id: 1, qty: 2 }));
+ve("apagado aqui sai, mesmo com os campos em outra ordem na nuvem", j(L({ id: 1, a: 1, b: { c: 1, d: 2 } }), L(), L({ b: { d: 2, c: 1 }, a: 1, id: 1 })), L());
+ve("apagado lá sai daqui", j(L({ id: 1 }, { id: 2 }), L({ id: 1 }, { id: 2 }, { id: 3 }), L({ id: 1 })), L({ id: 1 }, { id: 3 }));
+ve("apagado aqui e alterado lá: fica", j(L({ id: 1, s: 1 }), L(), L({ id: 1, s: 2 })), L({ id: 1, s: 2 }));
+ve("alterado aqui e apagado lá: fica", j(L({ id: 1, s: 1 }), L({ id: 1, s: 2 }), L()), L({ id: 1, s: 2 }));
+ve("itens dentro do pedido: um acrescenta em cada aparelho", j(L({ id: 1, items: [{ id: "a" }] }), L({ id: 1, items: [{ id: "a" }, { id: "b" }] }), L({ id: 1, items: [{ id: "a" }, { id: "c" }] })), L({ id: 1, items: [{ id: "a" }, { id: "c" }, { id: "b" }] }));
+ve("configurações: cada um muda uma", j({ settings: { a: 1, b: 1 } }, { settings: { a: 2, b: 1 } }, { settings: { a: 1, b: 2 } }), { settings: { a: 2, b: 2 } });
+console.log(`Resultado: ${ok} passaram, ${mal} falharam`); process.exit(mal ? 1 : 0);

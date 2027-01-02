@@ -340,7 +340,7 @@ export function KitModal({ item, isCopy }) {
 
 /* v5.17: janela J2.2 "Production Studio" — foto à esquerda, números no topo, fluxo das partes e preços por canal */
 export function ProjectViewModal({ item: p }) {
-  const { colorName, data, filMap, isDone, isPartsProj, isSale, marginTone, prodQty, projColors, projFilaments, projWallHours, setModal } = useApp();
+  const { canTab, site, colorName, data, filMap, isDone, isPartsProj, isSale, marginTone, prodQty, projColors, projFilaments, projWallHours, setModal } = useApp();
   const [big, setBig] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [tall, setTall] = useState(false);
@@ -478,6 +478,7 @@ export function ProjectViewModal({ item: p }) {
 
       <div className="j2-foot">
         <Btn kind="ghost" onClick={() => setModal(null)}>Fechar</Btn>
+        {site.ligado && canTab("site") && <Btn kind="ghost" title="Preparar e publicar esta peça no site" onClick={() => setModal({ type: "site", projectId: p.id })}>{site.pecas.some((x) => x.projeto_id === p.id && x.publicado) ? "● No site" : "Pôr no site"}</Btn>}
         <Btn onClick={() => setModal({ type: "project", item: p })}><Pencil size={14} />Editar projeto</Btn>
       </div>
       {zoom && photo && <div className="j2-zoom" onClick={() => setZoom(false)} title="Clique para fechar"><img src={fotoUrl(photo)} alt={p.name} /></div>}

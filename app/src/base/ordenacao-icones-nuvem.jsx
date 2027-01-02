@@ -122,8 +122,8 @@ export const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.
 export const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 export const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-export const APP_VERSION = "5.42";
-export const APP_UPDATED = "05/12/2026";
+export const APP_VERSION = "5.44";
+export const APP_UPDATED = "01/01/2027";
 export const STORAGE_KEY = "gestor3d-data-v1";
 export const BACKUP_KEY = "gestor3d-data-v1__bak";        // copia de seguranca interna (so rotaciona de vez em quando)
 export const BACKUP_STAMP = "gestor3d-data-v1__bakts";    // quando a copia interna foi gravada
@@ -160,7 +160,19 @@ export function fotoUrl(src) {
 }
 export function blobToDataURL(bl) { return new Promise((res) => { const r = new FileReader(); r.onerror = () => res(null); r.onload = () => res(r.result); r.readAsDataURL(bl); }); }
 export async function cloudGetData(uid) { const { data, error } = await sb.from("stores").select("data, updated_at").eq("id", uid).maybeSingle(); if (error) throw error; return data; }
-export async function cloudPutData(uid, light, updatedISO) { const { error } = await sb.from("stores").upsert({ id: uid, data: light, updated_at: updatedISO }); if (error) throw error; }
+/* v5.44: só grava se a nuvem ainda estiver como este aparelho viu (visto = updated_at lido, null = loja ainda vazia).
+   Devolve false quando outro aparelho gravou no meio; quem chamou lê de novo, junta e tenta outra vez. */
+export async function cloudTrocaData(uid, light, updatedISO, visto) {
+  if (visto == null) {
+    const { error } = await sb.from("stores").insert({ id: uid, data: light, updated_at: updatedISO });
+    if (error && error.code === "23505") return false;
+    if (error) throw error;
+    return true;
+  }
+  const { data, error } = await sb.from("stores").update({ data: light, updated_at: updatedISO }).eq("id", uid).eq("updated_at", visto).select("id");
+  if (error) throw error;
+  return !!(data && data.length);
+}
 export async function cloudListPhotoKeys(uid) { try { const { data, error } = await sb.storage.from(CLOUD_BUCKET).list(uid, { limit: 100000 }); if (error) return new Set(); return new Set((data || []).map((o) => o.name)); } catch (e) { return new Set(); } }
 export async function cloudUploadPhotos(uid, entries) { for (const pair of entries) { const key = pair[0], url = pair[1]; const blob = dataURLtoBlob(url); const { error } = await sb.storage.from(CLOUD_BUCKET).upload(uid + "/" + key, blob, { upsert: true, contentType: blob.type }); if (error && !/exists|duplicate/i.test(error.message || "")) throw error; } }
 export async function cloudDownloadPhotos(uid, keys) { const map = {}; for (const key of keys) { try { const { data, error } = await sb.storage.from(CLOUD_BUCKET).download(uid + "/" + key); if (!error && data) { const u = await blobToDataURL(data); if (u) map[key] = u; } } catch (e) {} } return map; }
